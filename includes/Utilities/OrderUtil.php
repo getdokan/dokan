@@ -165,7 +165,6 @@ class OrderUtil {
      * Get admin order edit page url
      *
      * @since 3.8.0
-     * @since DOKAN_SINCE Returns the base edit URL without an order lookup when no order ID is given.
      *
      * @param int $order_id
      *
