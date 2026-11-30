@@ -165,6 +165,7 @@ class OrderUtil {
      * Get admin order edit page url
      *
      * @since 3.8.0
+     * @since DOKAN_SINCE Returns the base edit URL without an order lookup when no order ID is given.
      *
      * @param int $order_id
      *
@@ -175,8 +176,9 @@ class OrderUtil {
             return admin_url( 'post.php?post=' . absint( $order_id ) ) . '&action=edit';
         }
 
+        // WooCommerce looks the order up and writes a debug log entry when it is missing, so skip that without an order.
         if ( empty( $order_id ) ) {
-            return admin_url( 'admin.php?page=wc-orders&action=edit&id=' . absint( $order_id ) );
+            return admin_url( 'admin.php?page=wc-orders&action=edit&id=0' );
         }
 
         return WCOrderUtil::get_order_admin_edit_url( $order_id );
