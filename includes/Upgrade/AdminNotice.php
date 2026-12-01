@@ -20,7 +20,26 @@ class AdminNotice {
      * @return array
      */
     public static function show_notice( $notices ) {
-        if ( ! current_user_can( 'update_plugins' ) || dokan()->upgrades->has_ongoing_process() ) {
+        if ( ! current_user_can( 'update_plugins' ) ) {
+            return $notices;
+        }
+
+        if ( dokan()->upgrades->has_ongoing_process() ) {
+            $notices[] = [
+                'type'        => 'info',
+                'title'       => __( 'Dokan Data Update In Progress', 'dokan-lite' ),
+                'description' => __( 'Dokan is updating your data in the background. The update may take a little while, so please be patient.', 'dokan-lite' ),
+                'priority'    => 1,
+                'scope'       => 'global',
+                'actions'     => [
+                    [
+                        'type'   => 'primary',
+                        'text'   => __( 'In Progress', 'dokan-lite' ),
+                        'action' => StatusSection::get_progress_url(),
+                    ],
+                ],
+            ];
+
             return $notices;
         }
 
@@ -31,6 +50,29 @@ class AdminNotice {
              * @since 3.0.0
              */
             do_action( 'dokan_upgrade_is_not_required' );
+
+            if ( get_option( Manager::DONE_OPTION ) ) {
+                $notices[] = [
+                    'type'              => 'success',
+                    'title'             => __( 'Dokan Data Update Complete', 'dokan-lite' ),
+                    'description'       => __( 'Dokan data update complete. Thank you for updating to the latest version!', 'dokan-lite' ),
+                    'priority'          => 1,
+                    'scope'             => 'global',
+                    'show_close_button' => true,
+                    'ajax_data'         => [
+                        'action' => 'dokan_dismiss_data_update_notice',
+                        'nonce'  => wp_create_nonce( 'dokan_admin' ),
+                    ],
+                    'actions'           => [
+                        [
+                            'type'   => 'primary',
+                            'text'   => __( 'View Log', 'dokan-lite' ),
+                            'action' => admin_url( 'admin.php?page=dokan-dashboard#/status' ),
+                        ],
+                    ],
+                ];
+            }
+
             return $notices;
         }
 
@@ -88,5 +130,24 @@ class AdminNotice {
         } catch ( Exception $e ) {
             self::send_response_error( $e );
         }
+    }
+
+    /**
+     * Ajax handler method to dismiss the update complete notice
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return void
+     */
+    public static function dismiss_done_notice() {
+        check_ajax_referer( 'dokan_admin', 'nonce' );
+
+        if ( ! current_user_can( 'update_plugins' ) ) {
+            wp_send_json_error( __( 'You are not authorize to perform this operation.', 'dokan-lite' ), 403 );
+        }
+
+        delete_option( Manager::DONE_OPTION );
+
+        wp_send_json_success();
     }
 }
