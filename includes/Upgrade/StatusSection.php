@@ -4,7 +4,7 @@ namespace WeDevs\Dokan\Upgrade;
 
 use ActionScheduler;
 use ActionScheduler_Store;
-use Exception;
+use Throwable;
 use WeDevs\Dokan\Admin\Status\StatusSchema;
 
 class StatusSection {
@@ -104,8 +104,8 @@ class StatusSection {
         foreach ( $action_ids as $action_id ) {
             try {
                 $rows[] = self::get_row( $action_id );
-            } catch ( Exception $e ) {
-                // The job was deleted after it was listed.
+            } catch ( Throwable $e ) {
+                // The job was deleted after it was listed, or its arguments are not an upgrader's.
                 continue;
             }
         }

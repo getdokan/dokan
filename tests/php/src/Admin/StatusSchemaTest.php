@@ -308,6 +308,25 @@ class StatusSchemaTest extends DokanTestCase {
         as_unschedule_all_actions( '', [], Manager::GROUP );
     }
 
+    public function test_a_job_the_log_cannot_read_is_skipped() {
+        as_schedule_single_action(
+            time(),
+            Manager::UPDATE_HOOK,
+            [
+                'upgrader' => [ 'not a class name' ],
+                'require'  => null,
+            ],
+            Manager::GROUP
+        );
+        as_schedule_single_action( time() + 1, Manager::FINISH_HOOK, [], Manager::GROUP );
+
+        $table = $this->find( StatusSection::add_section( [] ), 'data_update_jobs' );
+
+        $this->assertSame( [ 'Finish update' ], array_column( $table['rows'], 0 ), 'The readable job is still listed.' );
+
+        as_unschedule_all_actions( '', [], Manager::GROUP );
+    }
+
     public function test_table_page_is_a_page_number() {
         $this->assertSame( 3, StatusSchema::get_table_page( [ 'tables' => [ 'probe' => '-3' ] ], 'probe' ) );
         $this->assertSame( 1, StatusSchema::get_table_page( [], 'probe' ) );

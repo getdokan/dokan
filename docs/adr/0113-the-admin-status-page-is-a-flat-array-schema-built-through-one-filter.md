@@ -23,5 +23,5 @@ Dokan → Status (`#/status` on the React admin dashboard) used to be an object 
 
 ## Risks
 
-- A provider that throws hides every other section, because a filter chain cannot keep the elements added before the failure; the page shows the error section and the error is in the WooCommerce `dokan` log. `Upgrade\StatusSection` skips a job that was deleted after it was listed, so its own table cannot be that provider.
+- A provider that throws hides every other section, because a filter chain cannot keep the elements added before the failure; the page shows the error section and the error is in the WooCommerce `dokan` log. `Upgrade\StatusSection` skips a job that was deleted after it was listed or whose arguments it cannot read, so its own table does not take the page down.
 - On a failed request the page keeps the elements it already shows; when it has none it says the status could not be loaded, not that Dokan is up to date. A table renders as many columns as its widest row, so a row shorter or longer than the headers, or a table without headers, still shows.
