@@ -59,7 +59,7 @@ Every table is created with `CREATE TABLE IF NOT EXISTS ... ENGINE=InnoDB {$wpdb
 | `WeDevs\Dokan\Install\Installer` | `lite:includes/Install/Installer.php` | Install routine: DDL for six tables, `seller` role, default pages, initial options, daily cron |
 | `WeDevs\Dokan\ReverseWithdrawal\InstallerHelper` | `lite:includes/ReverseWithdrawal/InstallerHelper.php` | DDL for `dokan_reverse_withdrawal`; creates the hidden Reverse withdrawal payment product |
 | `WeDevs\Dokan\Upgrade\Upgrades` | `lite:includes/Upgrade/Upgrades.php` | Static registry of Lite upgraders; decides whether an upgrade is needed |
-| `WeDevs\Dokan\Upgrade\Manager` | `lite:includes/Upgrade/Manager.php` | Collects upgraders through filters, runs them, stores progress in `dokan_is_upgrading_db` |
+| `WeDevs\Dokan\Upgrade\Manager` | `lite:includes/Upgrade/Manager.php` | Collects upgraders through filters and queues one Action Scheduler job per upgrader in the group `dokan-db-updates`; progress is read from that queue |
 | `WeDevs\Dokan\Abstracts\DokanUpgrader` | `lite:includes/Abstracts/DokanUpgrader.php` | Runs every public static method of an upgrader class, then writes the version derived from the class name |
 | `WeDevs\Dokan\Models\BaseModel` / `Models\DataStore\BaseDataStore` | `lite:includes/Models/BaseModel.php`, `lite:includes/Models/DataStore/BaseDataStore.php` | `WC_Data`-style model and data store over a custom table |
 | `WeDevs\Dokan\Models\VendorBalance` | `lite:includes/Models/VendorBalance.php` | Model for one `dokan_vendor_balance` row; `TRN_TYPE_*` constants |
@@ -411,12 +411,12 @@ When a Vendor order is deleted, `Order\Manager::delete_seller_order()` (`lite:in
 ```mermaid
 flowchart TD
     A["Installer::do_install() or AJAX dokan_do_upgrade"] --> B["Upgrade Manager::do_upgrade()"]
-    B --> C["get_upgrades(): option dokan_is_upgrading_db, else filter dokan_upgrade_upgrades"]
+    B --> C["get_upgrades(): filter dokan_upgrade_upgrades"]
     C --> D["Upgrades::get_upgrades(): every registry version greater than dokan_theme_version"]
-    D --> E["uksort by version_compare, save to dokan_is_upgrading_db"]
-    E --> F["for each upgrader: DokanUpgrader::run() calls every public static method"]
+    D --> E["uksort by version_compare, queue one job per upgrader (dokan_run_update_callback) and a last job (dokan_run_update_finish)"]
+    E --> F["each job: DokanUpgrader::run() calls every public static method"]
     F --> G["DokanUpgrader::update_db_version(): dokan_theme_version = version parsed from class name V_x_y_z"]
-    G --> H["delete_option dokan_is_upgrading_db"]
+    G --> H["last job: Manager::finish_update() waits for running upgrader jobs"]
     H --> I["do_action dokan_upgrade_finished -> Upgrades::update_db_dokan_version() sets DOKAN_PLUGIN_VERSION"]
 ```
 
@@ -453,7 +453,7 @@ Some upgraders run as background processes. Their class name and file path are s
 | Option | Written by | Purpose |
 |---|---|---|
 | `dokan_theme_version` | `Installer::do_install`, `DokanUpgrader::update_db_version`, `Upgrades::update_db_dokan_version` | Lite DB schema version (`WeDevs_Dokan::$db_version_key`) |
-| `dokan_is_upgrading_db` | `Upgrade\Manager::get_upgrades` | Pending upgrader list. Its presence means an upgrade is in progress (`has_ongoing_process`). |
+| `dokan_data_update_completed` | `Upgrade\Manager::finish_update` | Unix time the last data update finished. Shows the "Dokan Data Update Complete" notice until an administrator dismisses it. |
 | `dokan_background_processes` | `DokanBackgroundProcesses` | Map of background-process class to file path |
 | `dokan_installed_time` | `Installer::add_version_info`, `V_3_3_1::add_version_info` | Unix time of first install |
 | `dokan_pages_created` | `Installer::setup_pages` | Guard so pages are created only once |

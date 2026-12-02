@@ -152,7 +152,7 @@ Hooks fired by [Lite]:
 | `dokan_show_admin_bar_visit_dashboard` | filter | `AdminBar::__construct` | Toggle the "Visit Vendor Dashboard" toolbar link. |
 | `dokan_render_admin_toolbar` | action | `AdminBar::dokan_admin_toolbar` | Extend the toolbar. |
 | `dokan_after_pointer_setup`, `dokan_pointer_{screen_id}` | action / filter | `Pointers` | Pointer tour extension. |
-| `dokan_status_after_describing_elements` | action | `Status::describe` | Add status sections; consumed by `VendorNavMenuChecker::add_status_section`. |
+| `dokan_status_after_describing_elements` | action | `Status::describe` | Add status sections; consumed by `VendorNavMenuChecker::add_status_section` and `Upgrade\StatusSection::add_section`. |
 | `dokan_caches_cleared` | action | `ToolsActions::clear_dokan_caches` | After the Tools "clear caches" action. |
 | `dokan_recommended_plugins_list`, `dokan_recommended_plugin_is_active`, `dokan_recommended_inactive_plugins` | filter | `RecommendedPlugins` | Recommended-plugin list. |
 
