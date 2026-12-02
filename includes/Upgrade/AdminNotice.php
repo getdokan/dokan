@@ -147,7 +147,8 @@ class AdminNotice {
             return;
         }
 
-        if ( ! dokan()->upgrades->is_upgrade_required() && ! dokan()->upgrades->has_ongoing_process() ) {
+        // The completed toast can also show on the first page loaded after the update finished.
+        if ( ! dokan()->upgrades->is_upgrade_required() && ! dokan()->upgrades->has_ongoing_process() && ! get_option( Manager::DONE_OPTION ) ) {
             return;
         }
 
