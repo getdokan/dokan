@@ -190,7 +190,7 @@ All providers live in `lite:includes/DependencyManagement/Providers/`. `ServiceP
 
 | Provider | Tag(s) | Shared? | Services |
 |---|---|---|---|
-| `AdminServiceProvider` | `admin-service` | shared | `Admin\Hooks`, `Admin\Menu`, `Admin\AdminBar`, `Admin\Pointers`, `Admin\Settings`, `Admin\UserProfile`, `Admin\UserList`, `Admin\SetupWizard`, `Admin\Status\Status`. Its `provides()` lists only the tag, `Status` and `Settings`. |
+| `AdminServiceProvider` | `admin-service` | shared | `Admin\Hooks`, `Admin\Menu`, `Admin\AdminBar`, `Admin\Pointers`, `Admin\Settings`, `Admin\UserProfile`, `Admin\UserList`, `Admin\SetupWizard`. Its `provides()` lists only the tag and `Settings`. |
 | `CommonServiceProvider` | `common-service` + interfaces | shared | `Withdraw\Hooks`, `Product\Hooks`, `ProductCategory\Hooks`, `Upgrade\Hooks`, `Vendor\Hooks`, `Vendor\UserSwitch`, `CacheInvalidate`, `Shipping\Hooks`, `Privacy`, `VendorNavMenuChecker`, `Commission\RecalculateCommissions`, `Order\RefundHandler`, `Exceptions\Handler`, `Shortcodes\FullWidthVendorLayout`, `Vendor\ApiMeta`, `Abilities\ProductAbilityScope`, `Abilities\OrderAbilityScope`, `Abilities\DokanAbilityRegistrar` |
 | `FrontendServiceProvider` | `frontend-service` | shared | `Vendor\StoreListsFilter`, `ThemeSupport\Manager` |
 | `AjaxServiceProvider` | `ajax-service` | shared | `Ajax` |

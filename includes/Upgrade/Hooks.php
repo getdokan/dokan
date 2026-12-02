@@ -26,7 +26,7 @@ class Hooks {
         add_action( 'dokan_upgrade_finished', [ Upgrades::class, 'update_db_dokan_version' ] );
         add_action( Manager::UPDATE_HOOK, [ dokan()->upgrades, 'run_update_callback' ], 10, 2 );
         add_action( Manager::FINISH_HOOK, [ dokan()->upgrades, 'finish_update' ] );
-        add_action( 'dokan_status_after_describing_elements', [ StatusSection::class, 'add_section' ] );
+        add_filter( 'dokan_get_admin_status_schema', [ StatusSection::class, 'add_section' ] );
 
         $p_scheduler = new Update_Product_Commission();
         $v_scheduler = new Update_Vendor_Commission();

@@ -1,0 +1,193 @@
+<?php
+
+namespace WeDevs\Dokan\Admin\Status;
+
+use Throwable;
+
+/**
+ * Flat array schema for the admin Status page.
+ *
+ * Like the admin settings schema, every element is a plain array and names
+ * its parent with one of `tab_id`, `section_id` or `subsection_id`; an
+ * element without one is top level. Top level tabs show as one tab row, and
+ * the other top level elements show in the first tab. Element types and
+ * their keys:
+ *
+ * - `tab`, `section`, `subsection`: `title`, `description`.
+ * - `heading`: `title`, `description`.
+ * - `paragraph`: `title`.
+ * - `link`: `title`, `url`.
+ * - `button`: `title`, `endpoint`, `request` (`GET` or `POST`), `payload`.
+ * - `table`: `headers`, and `rows` where each row is a list of cells. A cell
+ *   is a line or a list of lines, and a line is a text or `[ 'code' => text ]`.
+ *
+ * Any element can set `priority` (default 10) to change its place among the
+ * others. All text is plain text; the page escapes it.
+ *
+ * Extension point: `apply_filters( 'dokan_get_admin_status_schema', $elements )`
+ *
+ * @since DOKAN_SINCE
+ */
+class StatusSchema {
+
+    /**
+     * Parent keys from the most to the least specific
+     *
+     * @since DOKAN_SINCE
+     */
+    const PARENT_KEYS = [ 'subsection_id', 'section_id', 'tab_id' ];
+
+    /**
+     * Get the Status page schema.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return array Flat array of status elements.
+     */
+    public static function get_schema(): array {
+        // The Status page fired this action before the flat schema; its callbacks no longer run.
+        if ( has_action( 'dokan_status_after_describing_elements' ) ) {
+            _deprecated_hook( 'dokan_status_after_describing_elements', 'DOKAN_SINCE', 'dokan_get_admin_status_schema' );
+        }
+
+        try {
+            /**
+             * Filter the admin Status page schema.
+             *
+             * Lite, Pro and extensions append their elements to this array.
+             *
+             * @since DOKAN_SINCE
+             *
+             * @param array $elements Flat array of status elements.
+             */
+            $elements = (array) apply_filters( 'dokan_get_admin_status_schema', [] );
+        } catch ( Throwable $e ) {
+            // A failing provider must not take the page down.
+            dokan_log( sprintf( 'Dokan Status page: %s in %s:%d', $e->getMessage(), $e->getFile(), $e->getLine() ), 'error' );
+
+            return [];
+        }
+
+        $schema = [];
+
+        foreach ( $elements as $element ) {
+            // Skip anything that is not an element; the first element with an id wins.
+            if ( is_array( $element ) && ! empty( $element['id'] ) && ! empty( $element['type'] ) ) {
+                $schema[ (string) $element['id'] ] ??= self::normalize( $element );
+            }
+        }
+
+        return self::sort_by_priority( array_values( $schema ) );
+    }
+
+    /**
+     * Give an element the shape the page expects
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param array $element Status element
+     *
+     * @return array
+     */
+    protected static function normalize( array $element ): array {
+        $element['id']   = (string) $element['id'];
+        $element['type'] = (string) $element['type'];
+
+        // Keep only the most specific parent key, so the element renders once; tabs are top level.
+        $parent = [];
+
+        foreach ( self::PARENT_KEYS as $key ) {
+            if ( ! $parent && ! empty( $element[ $key ] ) && 'tab' !== $element['type'] ) {
+                $parent = [ $key => (string) $element[ $key ] ];
+            }
+
+            unset( $element[ $key ] );
+        }
+
+        foreach ( [ 'title', 'description' ] as $key ) {
+            if ( isset( $element[ $key ] ) ) {
+                $element[ $key ] = self::text( $element[ $key ] );
+            }
+        }
+
+        if ( isset( $element['url'] ) ) {
+            $element['url'] = esc_url_raw( (string) $element['url'] );
+        }
+
+        if ( 'table' === $element['type'] ) {
+            $element['headers'] = array_map( [ self::class, 'text' ], array_values( (array) ( $element['headers'] ?? [] ) ) );
+            $element['rows']    = array_map(
+                fn( $row ) => array_map( [ self::class, 'cell' ], array_values( (array) $row ) ),
+                array_values( (array) ( $element['rows'] ?? [] ) )
+            );
+        }
+
+        return array_merge( $element, $parent );
+    }
+
+    /**
+     * Turn a table cell into a line or a list of lines
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param mixed $cell Table cell
+     *
+     * @return string|array
+     */
+    protected static function cell( $cell ) {
+        if ( is_array( $cell ) && ! isset( $cell['code'] ) ) {
+            return array_map( [ self::class, 'line' ], array_values( $cell ) );
+        }
+
+        return self::line( $cell );
+    }
+
+    /**
+     * Turn a table cell line into a text or a code line
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param mixed $line Cell line
+     *
+     * @return string|array
+     */
+    protected static function line( $line ) {
+        if ( is_array( $line ) && isset( $line['code'] ) ) {
+            return [ 'code' => self::text( $line['code'] ) ];
+        }
+
+        return self::text( $line );
+    }
+
+    /**
+     * Turn a value into plain text
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param mixed $text Text
+     *
+     * @return string
+     */
+    protected static function text( $text ): string {
+        // The page escapes the text, so entities from translations become characters here.
+        return html_entity_decode( is_scalar( $text ) ? (string) $text : '', ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+    }
+
+    /**
+     * Sort elements by priority, keeping the order they were added in for equal priorities
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param array $elements Status elements
+     *
+     * @return array
+     */
+    protected static function sort_by_priority( array $elements ): array {
+        $priorities = array_map( fn( $element ) => (int) ( $element['priority'] ?? 10 ), $elements );
+        $order      = array_keys( $elements );
+
+        array_multisort( $priorities, SORT_NUMERIC, $order, SORT_NUMERIC, $elements );
+
+        return $elements;
+    }
+}

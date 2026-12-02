@@ -1,0 +1,27 @@
+# The admin Status page is a flat array schema built through one filter
+
+Status: Accepted
+
+## Context
+
+Dokan → Status (`#/status` on the React admin dashboard) used to be an object tree: `Abstracts\StatusElement` and 13 `Admin\Status\*` classes built with `StatusElementFactory` through the `dokan_status_after_describing_elements` action. Providers passed HTML strings that the page printed with `RawHTML`, and table rows and columns were separate elements. The admin and vendor settings had already moved to flat array schemas ([ADR-0002](0002-flat-dokan-admin-settings-as-canonical-store.md) for storage; `SettingsSchema`, `StoreSettingsSchema` for presentation), and the data update log ([ADR-0019](0019-schema-migrations-are-version-named-upgrader-classes.md)) made the Status page a real consumer.
+
+## Decision
+
+- `Admin\Status\StatusSchema::get_schema()` (`lite:includes/Admin/Status/StatusSchema.php`) collects plain arrays through the `dokan_get_admin_status_schema` filter, and `GET dokan/v1/admin/dashboard/status` returns the result as a JSON list.
+- An element names its parent with one of `tab_id`, `section_id` or `subsection_id`, like the settings schema. Element types: `tab`, `section`, `subsection`, `heading`, `paragraph`, `link`, `button` and `table`. A table is one element with `headers` and `rows`; a cell is a line or a list of lines, and a line is a text or `[ 'code' => text ]`.
+- All text is plain. `get_schema()` decodes entities and React escapes the text, so providers build no HTML.
+- `get_schema()` normalises what providers send: non-elements, elements without `id` or `type` and repeated ids are dropped; ids and parent keys become strings; only the most specific parent key is kept; table headers, rows and cells become lists; `url` goes through `esc_url_raw()`; elements are ordered by `priority` (default 10) and then by the order they were added.
+- A provider that throws is caught and logged (`dokan_log`, level `error`); the page then gets an empty schema instead of a server error.
+- In React (`src/Status`), `Children.tsx` resolves an element's children from the flat list. Top level tabs show as one `@wedevs/plugin-ui` tab row, like the Extensions page, and the other top level elements show in the first tab. There is one tab level: the old side menu of pages is gone.
+
+## Consequences
+
+- One filter is the only extension point, as for the vendor settings schema. There are no per-node child filters and no `hook_key`.
+- The old classes, `StatusElementFactory` and the `dokan_status_after_describing_elements` action were removed without a bridge, because nothing in Lite or Pro used them. A callback still hooked to the action triggers a deprecated-hook notice. A class that extends `Abstracts\StatusElement` fatals.
+- `dokan_status_custom_element` (JS) receives the element and the flat list instead of an element with nested `children`.
+
+## Risks
+
+- A provider that throws hides every section, because a filter chain cannot keep the elements added before the failure. The error is in the WooCommerce `dokan` log.
+- On a failed request the page shows its "Your Dokan is up-to-date." empty state (pre-existing behaviour).
