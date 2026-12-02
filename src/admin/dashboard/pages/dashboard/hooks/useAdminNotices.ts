@@ -33,7 +33,9 @@ export const useAdminNotices = ( {
     const toast = useToast();
 
     // Toast each notice this browser has not toasted yet, e.g. the data update started or completed.
-    const showToasts = ( newNotices: AdminNoticesData ) => {
+    const showToasts = (
+        newNotices: Array< { toast?: string; type?: string } >
+    ) => {
         getNewNoticeToasts( newNotices, endpoint, scope ).forEach(
             ( notice ) => {
                 toast( {
@@ -44,10 +46,13 @@ export const useAdminNotices = ( {
         );
     };
 
-    // Fetch notices function
-    const fetchNotices = async () => {
+    // Fetch notices; a failed poll keeps the list that is on screen.
+    const fetchNotices = async ( isPoll = false ) => {
         try {
-            setError( null );
+            if ( ! isPoll ) {
+                setError( null );
+            }
+
             const response = await fetchAdminNotices( endpoint, scope );
 
             // Add close action to notices with show_close_button (like Vue component)
@@ -85,9 +90,13 @@ export const useAdminNotices = ( {
                 prev > processedNotices.length ? 1 : prev
             );
         } catch ( err ) {
-            setError(
-                err instanceof Error ? err.message : 'Failed to fetch notices'
-            );
+            if ( ! isPoll ) {
+                setError(
+                    err instanceof Error
+                        ? err.message
+                        : 'Failed to fetch notices'
+                );
+            }
         } finally {
             setLoading( false );
         }
@@ -103,7 +112,11 @@ export const useAdminNotices = ( {
             return;
         }
 
-        const timer = setInterval( fetchNotices, refreshInterval * 1000 );
+        // A hidden tab waits; it catches up at its next tick after it is shown again.
+        const timer = setInterval(
+            () => document.hidden || fetchNotices( true ),
+            refreshInterval * 1000
+        );
 
         return () => clearInterval( timer );
     }, [ refreshInterval ] );
@@ -231,6 +244,6 @@ export const useAdminNotices = ( {
         closeNotice,
         executeAction,
         actionLoading,
-        refetch: fetchNotices,
+        refetch: () => fetchNotices(),
     };
 };

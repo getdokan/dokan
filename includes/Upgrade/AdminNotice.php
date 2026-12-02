@@ -152,9 +152,9 @@ class AdminNotice {
             return;
         }
 
+        // The toast's own styles ship with the notice component; Lite's Tailwind bundle would restyle the form fields of other admin screens.
         wp_enqueue_script( 'wp-element' );
         wp_enqueue_script( 'dokan-ui' );
-        wp_enqueue_style( 'dokan-tailwind' );
     }
 
     /**

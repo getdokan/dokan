@@ -16,9 +16,11 @@ export const getNewNoticeToasts = < T extends { toast?: string } >(
     notices: T[],
     endpoint: string,
     scope = ''
-): T[] => {
+): Array< T & { toast: string } > => {
     const key = `dokan_notice_toasts_${ endpoint }_${ scope }`;
-    const toasts = notices.filter( ( notice ) => notice.toast );
+    const toasts = notices.filter(
+        ( notice ): notice is T & { toast: string } => !! notice.toast
+    );
 
     try {
         const shown: string[] = JSON.parse(

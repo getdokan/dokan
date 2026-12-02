@@ -91,7 +91,8 @@ export default {
             clearInterval( this.refresh_timer );
 
             if ( seconds ) {
-                this.refresh_timer = setInterval( () => this.fetch(), seconds * 1000 );
+                // A hidden tab waits; it catches up at its next tick after it is shown again.
+                this.refresh_timer = setInterval( () => document.hidden || this.fetch(), seconds * 1000 );
             }
         }
     },
@@ -142,6 +143,11 @@ export default {
                 this.current_notice = Math.min( this.current_notice, notices.length ) || 1;
                 this.startAutoSlide();
                 this.showToasts( notices );
+            } ).fail( ( xhr ) => {
+                // The session or its nonce is gone, so every further request would fail the same way.
+                if ( [ 401, 403 ].includes( xhr.status ) ) {
+                    clearInterval( this.refresh_timer );
+                }
             } );
         },
 
