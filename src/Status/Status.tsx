@@ -1,11 +1,12 @@
 import { useEffect, useState } from '@wordpress/element';
-import Menu from './Menu';
-import Tab from './Tab';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@wedevs/plugin-ui';
+import Children, { StatusContext, getChildren } from './Children';
 import SettingsParser from './SettingsParser';
-import { StatusContext, getChildren } from './Children';
 import apiFetch from '@wordpress/api-fetch';
 import { __ } from '@wordpress/i18n';
-import { twMerge } from 'tailwind-merge';
+
+// A table cell line: a text, or a text shown as code.
+type StatusLine = string | { code: string };
 
 // One element of the flat Status schema, see StatusSchema.php.
 export type StatusElement = {
@@ -13,12 +14,11 @@ export type StatusElement = {
     type: string;
     title?: string;
     description?: string;
-    page_id?: string;
     tab_id?: string;
     section_id?: string;
     subsection_id?: string;
     headers?: string[];
-    rows?: Array< Array< string | string[] > >;
+    rows?: Array< Array< StatusLine | StatusLine[] > >;
     url?: string;
     request?: string;
     endpoint?: string;
@@ -28,8 +28,6 @@ export type StatusElement = {
 const Status = () => {
     const [ elements, setElements ] = useState< StatusElement[] >( [] );
     const [ loading, setLoading ] = useState< boolean >( true );
-    const [ selectedPage, setSelectedPage ] = useState< string >( '' );
-    const [ selectedTab, setSelectedTab ] = useState< string >( '' );
 
     useEffect( () => {
         apiFetch< StatusElement[] >( {
@@ -40,19 +38,13 @@ const Status = () => {
             .finally( () => setLoading( false ) );
     }, [] );
 
-    // Without a page or tab, getChildren() returns the top level elements.
-    const pages = getChildren( elements ).filter(
-        ( element ) => 'page' === element.type
-    );
-    const page =
-        pages.find( ( item ) => item.id === selectedPage ) ?? pages[ 0 ];
-    const tabs = getChildren( elements, page ).filter(
-        ( element ) => 'tab' === element.type
-    );
-    const tab = tabs.find( ( item ) => item.id === selectedTab ) ?? tabs[ 0 ];
-    const content = getChildren( elements, tab ?? page ).filter(
-        ( element ) => ! [ 'page', 'tab' ].includes( element.type )
-    );
+    const topLevel = getChildren( elements );
+    const tabs = topLevel.filter( ( element ) => 'tab' === element.type );
+    const content = topLevel
+        .filter( ( element ) => 'tab' !== element.type )
+        .map( ( element ) => (
+            <SettingsParser key={ element.id } element={ element } />
+        ) );
 
     if ( loading ) {
         return (
@@ -159,161 +151,160 @@ const Status = () => {
                 { __( 'Status', 'dokan-lite' ) }
             </h2>
             <main className="max-w-full mx-auto pb-10 lg:py-5 lg:px-0">
-                <div className="lg:grid lg:grid-cols-12 lg:gap-x-5">
-                    { pages.length > 0 && (
-                        <Menu
-                            pages={ pages }
-                            loading={ loading }
-                            activePage={ page.id }
-                            onMenuClick={ setSelectedPage }
-                        />
-                    ) }
-
-                    <div
-                        className={ twMerge(
-                            'space-y-6 sm:px-6 lg:px-0 ',
-                            pages.length ? 'lg:col-span-9' : 'lg:col-span-12'
+                <div className="space-y-6 sm:px-6 lg:px-0">
+                    <StatusContext.Provider value={ elements }>
+                        { tabs.length > 0 ? (
+                            // Top level tabs show as plugin-ui tabs; the other top level elements show in the first one.
+                            <Tabs
+                                defaultValue={ tabs[ 0 ].id }
+                                className="gap-8"
+                            >
+                                <TabsList className="bg-[#E2E2E7]! h-11! gap-2">
+                                    { tabs.map( ( tab ) => (
+                                        <TabsTrigger
+                                            key={ tab.id }
+                                            value={ tab.id }
+                                            className="data-active:text-[#7047EB]!"
+                                        >
+                                            { tab.title }
+                                        </TabsTrigger>
+                                    ) ) }
+                                </TabsList>
+                                { tabs.map( ( tab, index ) => (
+                                    <TabsContent
+                                        key={ tab.id }
+                                        value={ tab.id }
+                                    >
+                                        <Children parent={ tab } />
+                                        { 0 === index && content }
+                                    </TabsContent>
+                                ) ) }
+                            </Tabs>
+                        ) : (
+                            content
                         ) }
-                    >
-                        { tabs.length > 0 && (
-                            <Tab
-                                tabs={ tabs }
-                                loading={ loading }
-                                selectedTab={ tab.id }
-                                onTabClick={ setSelectedTab }
-                            />
-                        ) }
-
-                        <StatusContext.Provider value={ elements }>
-                            { content.map( ( element ) => (
-                                <SettingsParser
-                                    key={ element.id }
-                                    element={ element }
+                    </StatusContext.Provider>
+                    { elements.length === 0 && (
+                        <div className="bg-white text-center rounded-lg shadow-sm p-6 flex flex-col items-center justify-center min-h-screen">
+                            <svg
+                                width="146"
+                                height="99"
+                                viewBox="0 0 146 99"
+                                fill="none"
+                                xmlns="http://www.w3.org/2000/svg"
+                                className="mb-4"
+                            >
+                                <rect
+                                    y="16.4844"
+                                    width="134.29"
+                                    height="82.1135"
+                                    rx="5.48497"
+                                    fill="#EFEAFF"
                                 />
-                            ) ) }
-                        </StatusContext.Provider>
-                        { content.length === 0 && (
-                            <div className="bg-white text-center rounded-lg shadow-sm p-6 flex flex-col items-center justify-center min-h-screen">
-                                <svg
-                                    width="146"
-                                    height="99"
-                                    viewBox="0 0 146 99"
-                                    fill="none"
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    className="mb-4"
-                                >
-                                    <rect
-                                        y="16.4844"
-                                        width="134.29"
-                                        height="82.1135"
-                                        rx="5.48497"
-                                        fill="#EFEAFF"
-                                    />
-                                    <path
-                                        d="M0 21.9693C0 18.9401 2.4557 16.4844 5.48497 16.4844H21.0309C24.0601 16.4844 26.5158 18.9401 26.5158 21.9693V93.1169C26.5158 96.144 24.0619 98.5979 21.0348 98.5979H5.48098C2.45392 98.5979 0 96.144 0 93.1169V21.9693Z"
-                                        fill="#DFD7FA"
-                                    />
-                                    <rect
-                                        x="46.1914"
-                                        y="43.8438"
-                                        width="54.7424"
-                                        height="5.1321"
-                                        rx="2.56605"
-                                        fill="white"
-                                    />
-                                    <rect
-                                        x="46.1914"
-                                        y="54.1094"
-                                        width="54.7424"
-                                        height="5.1321"
-                                        rx="2.56605"
-                                        fill="white"
-                                    />
-                                    <rect
-                                        x="46.1914"
-                                        y="64.375"
-                                        width="54.7424"
-                                        height="5.1321"
-                                        rx="2.56605"
-                                        fill="white"
-                                    />
-                                    <rect
-                                        x="46.1914"
-                                        y="74.6406"
-                                        width="54.7424"
-                                        height="5.1321"
-                                        rx="2.56605"
-                                        fill="white"
-                                    />
-                                    <path
-                                        d="M117.279 64.2304C117.279 61.7085 119.324 59.6641 121.846 59.6641H141.434C143.956 59.6641 146.001 61.7085 146.001 64.2304V81.8607C146.001 84.3826 143.956 86.4271 141.434 86.4271H121.846C119.324 86.4271 117.279 84.3827 117.279 81.8607V64.2304Z"
-                                        fill="#7047EB"
-                                    />
-                                    <path
-                                        d="M137.591 73.5331C137.591 77.2536 134.987 79.1139 131.891 80.1928C131.729 80.2477 131.553 80.2451 131.393 80.1854C128.29 79.1139 125.686 77.2536 125.686 73.5331V68.3244C125.686 68.127 125.764 67.9378 125.903 67.7982C126.043 67.6587 126.232 67.5803 126.43 67.5803C127.918 67.5803 129.778 66.6874 131.073 65.5563C131.23 65.4217 131.431 65.3477 131.638 65.3477C131.846 65.3477 132.046 65.4217 132.204 65.5563C133.506 66.6948 135.359 67.5803 136.847 67.5803C137.044 67.5803 137.234 67.6587 137.373 67.7982C137.513 67.9378 137.591 68.127 137.591 68.3244V73.5331Z"
-                                        stroke="white"
-                                        strokeWidth="1.30504"
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                    />
-                                    <rect
-                                        x="117.279"
-                                        y="59.3516"
-                                        width="28.7213"
-                                        height="27.3854"
-                                        rx="4.67256"
-                                        fill="#7047EB"
-                                    />
-                                    <path
-                                        d="M138.118 68.5918L129.743 76.9673L125.936 73.1602"
-                                        stroke="white"
-                                        strokeWidth="1.33539"
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                    />
-                                    <rect
-                                        x="42.3242"
-                                        width="28.7213"
-                                        height="27.3854"
-                                        rx="4.67256"
-                                        fill="#7047EB"
-                                    />
-                                    <path
-                                        d="M63.1591 9.24023L54.7836 17.6157L50.9766 13.8087"
-                                        stroke="white"
-                                        strokeWidth="1.33539"
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                    />
-                                </svg>
+                                <path
+                                    d="M0 21.9693C0 18.9401 2.4557 16.4844 5.48497 16.4844H21.0309C24.0601 16.4844 26.5158 18.9401 26.5158 21.9693V93.1169C26.5158 96.144 24.0619 98.5979 21.0348 98.5979H5.48098C2.45392 98.5979 0 96.144 0 93.1169V21.9693Z"
+                                    fill="#DFD7FA"
+                                />
+                                <rect
+                                    x="46.1914"
+                                    y="43.8438"
+                                    width="54.7424"
+                                    height="5.1321"
+                                    rx="2.56605"
+                                    fill="white"
+                                />
+                                <rect
+                                    x="46.1914"
+                                    y="54.1094"
+                                    width="54.7424"
+                                    height="5.1321"
+                                    rx="2.56605"
+                                    fill="white"
+                                />
+                                <rect
+                                    x="46.1914"
+                                    y="64.375"
+                                    width="54.7424"
+                                    height="5.1321"
+                                    rx="2.56605"
+                                    fill="white"
+                                />
+                                <rect
+                                    x="46.1914"
+                                    y="74.6406"
+                                    width="54.7424"
+                                    height="5.1321"
+                                    rx="2.56605"
+                                    fill="white"
+                                />
+                                <path
+                                    d="M117.279 64.2304C117.279 61.7085 119.324 59.6641 121.846 59.6641H141.434C143.956 59.6641 146.001 61.7085 146.001 64.2304V81.8607C146.001 84.3826 143.956 86.4271 141.434 86.4271H121.846C119.324 86.4271 117.279 84.3827 117.279 81.8607V64.2304Z"
+                                    fill="#7047EB"
+                                />
+                                <path
+                                    d="M137.591 73.5331C137.591 77.2536 134.987 79.1139 131.891 80.1928C131.729 80.2477 131.553 80.2451 131.393 80.1854C128.29 79.1139 125.686 77.2536 125.686 73.5331V68.3244C125.686 68.127 125.764 67.9378 125.903 67.7982C126.043 67.6587 126.232 67.5803 126.43 67.5803C127.918 67.5803 129.778 66.6874 131.073 65.5563C131.23 65.4217 131.431 65.3477 131.638 65.3477C131.846 65.3477 132.046 65.4217 132.204 65.5563C133.506 66.6948 135.359 67.5803 136.847 67.5803C137.044 67.5803 137.234 67.6587 137.373 67.7982C137.513 67.9378 137.591 68.127 137.591 68.3244V73.5331Z"
+                                    stroke="white"
+                                    strokeWidth="1.30504"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                />
+                                <rect
+                                    x="117.279"
+                                    y="59.3516"
+                                    width="28.7213"
+                                    height="27.3854"
+                                    rx="4.67256"
+                                    fill="#7047EB"
+                                />
+                                <path
+                                    d="M138.118 68.5918L129.743 76.9673L125.936 73.1602"
+                                    stroke="white"
+                                    strokeWidth="1.33539"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                />
+                                <rect
+                                    x="42.3242"
+                                    width="28.7213"
+                                    height="27.3854"
+                                    rx="4.67256"
+                                    fill="#7047EB"
+                                />
+                                <path
+                                    d="M63.1591 9.24023L54.7836 17.6157L50.9766 13.8087"
+                                    stroke="white"
+                                    strokeWidth="1.33539"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                />
+                            </svg>
 
-                                <p className="text-gray-700 text-lg font-bold">
-                                    { __(
-                                        'Your Dokan is up-to-date.',
-                                        'dokan-lite'
-                                    ) }
-                                </p>
-                                <p className="text-center text-[#828282] text-[14px] font-normal leading-[140%] mt-2">
-                                    { __( 'Latest Version:', 'dokan-lite' ) }{ ' ' }
-                                    <span className="text-[#7047EB]">
-                                        { __( 'Lite:', 'dokan-lite' ) }{ ' ' }
-                                        { dokanAdminDashboardSettings?.header_info?.lite_version }
-                                    </span>
-                                    { dokanAdminDashboardSettings?.header_info?.is_pro_exists && (
-                                        <>
-                                            <span className="mx-1 text-[#7047EB]">|</span>
-                                            <span className="text-[#7047EB]">
-                                                { dokanAdminDashboardSettings?.header_info?.license_plan
-                                                    ? __( dokanAdminDashboardSettings.header_info.license_plan, 'dokan-lite' )
-                                                    : __( 'Pro:', 'dokan-lite' ) }{ ' ' }
-                                                { dokanAdminDashboardSettings?.header_info?.pro_version }
-                                            </span>
-                                        </>
-                                    ) }
-                                </p>
-                            </div>
-                        ) }
-                    </div>
+                            <p className="text-gray-700 text-lg font-bold">
+                                { __(
+                                    'Your Dokan is up-to-date.',
+                                    'dokan-lite'
+                                ) }
+                            </p>
+                            <p className="text-center text-[#828282] text-[14px] font-normal leading-[140%] mt-2">
+                                { __( 'Latest Version:', 'dokan-lite' ) }{ ' ' }
+                                <span className="text-[#7047EB]">
+                                    { __( 'Lite:', 'dokan-lite' ) }{ ' ' }
+                                    { dokanAdminDashboardSettings?.header_info?.lite_version }
+                                </span>
+                                { dokanAdminDashboardSettings?.header_info?.is_pro_exists && (
+                                    <>
+                                        <span className="mx-1 text-[#7047EB]">|</span>
+                                        <span className="text-[#7047EB]">
+                                            { dokanAdminDashboardSettings?.header_info?.license_plan
+                                                ? __( dokanAdminDashboardSettings.header_info.license_plan, 'dokan-lite' )
+                                                : __( 'Pro:', 'dokan-lite' ) }{ ' ' }
+                                            { dokanAdminDashboardSettings?.header_info?.pro_version }
+                                        </span>
+                                    </>
+                                ) }
+                            </p>
+                        </div>
+                    ) }
                 </div>
             </main>
         </div>

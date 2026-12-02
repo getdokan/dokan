@@ -350,7 +350,7 @@ class VendorNavMenuChecker {
                 'section_id' => 'overridden_features',
                 'headers'    => [ __( 'Template', 'dokan-lite' ) ],
                 'rows'       => array_map(
-                    fn( $template ) => [ [ $template, __( 'Please Remove the above file to enable new features.', 'dokan-lite' ) ] ],
+                    fn( $template ) => [ [ [ 'code' => $template ], __( 'Please Remove the above file to enable new features.', 'dokan-lite' ) ] ],
                     array_values( $overridden_templates )
                 ),
             ];
@@ -360,7 +360,7 @@ class VendorNavMenuChecker {
             $rows = [];
 
             foreach ( $overridden_routes as $route => $clearance ) {
-                $rows[] = [ $route, $clearance ? __( 'Forcefully enabled new feature.', 'dokan-lite' ) : __( 'Forcefully disabled new feature.', 'dokan-lite' ) ];
+                $rows[] = [ [ 'code' => $route ], $clearance ? __( 'Forcefully enabled new feature.', 'dokan-lite' ) : __( 'Forcefully disabled new feature.', 'dokan-lite' ) ];
             }
 
             $elements[] = [

@@ -35,7 +35,7 @@ const Table = ( { element }: { element: StatusElement } ) => {
                                     key={ cellIndex }
                                     className="!px-6 !py-8 text-sm text-[#25252D] whitespace-nowrap"
                                 >
-                                    { /* A cell is a text or a list of text lines. */ }
+                                    { /* A cell is a line or a list of lines; a line is a text or a code line. */ }
                                     { ( Array.isArray( cell )
                                         ? cell
                                         : [ cell ]
@@ -44,7 +44,11 @@ const Table = ( { element }: { element: StatusElement } ) => {
                                             key={ lineIndex }
                                             className="text-xs text-gray-500 max-w-[465px] whitespace-normal break-words"
                                         >
-                                            { line }
+                                            { 'string' === typeof line ? (
+                                                line
+                                            ) : (
+                                                <code>{ line.code }</code>
+                                            ) }
                                         </p>
                                     ) ) }
                                 </td>

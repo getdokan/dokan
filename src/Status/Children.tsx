@@ -2,11 +2,10 @@ import { createContext, useContext } from '@wordpress/element';
 import SettingsParser from './SettingsParser';
 import type { StatusElement } from './Status';
 
-type ParentKey = 'page_id' | 'tab_id' | 'section_id' | 'subsection_id';
+type ParentKey = 'tab_id' | 'section_id' | 'subsection_id';
 
 // The key each container type's children point to it with, as in the settings schema.
 const PARENT_KEYS: Record< string, ParentKey > = {
-    page: 'page_id',
     tab: 'tab_id',
     section: 'section_id',
     subsection: 'subsection_id',

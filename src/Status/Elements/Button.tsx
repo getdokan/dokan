@@ -8,18 +8,18 @@ const Button = ( { element }: { element: StatusElement } ) => {
     const onClick = () => {
         setIsClicked( true );
 
-        const path =
-            'GET' === element.request
-                ? addQueryArgs( element.endpoint, element.payload )
-                : element.endpoint;
+        const method = element.request || 'GET';
 
-        const args = {
-            path,
-            method: element.request,
-            data: 'GET' !== element.request ? element.payload : {},
-        };
+        // A GET request sends its payload as query args; it cannot carry a body.
+        const args =
+            'GET' === method
+                ? {
+                      path: addQueryArgs( element.endpoint, element.payload ),
+                      method,
+                  }
+                : { path: element.endpoint, method, data: element.payload };
 
-        apiFetch( args ).then( () => setIsClicked( false ) );
+        apiFetch( args ).finally( () => setIsClicked( false ) );
     };
     return (
         <div className="status-button-wrapper">
