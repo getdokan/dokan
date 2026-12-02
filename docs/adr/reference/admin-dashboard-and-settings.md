@@ -39,7 +39,7 @@ Every subsystem in this document is wired through the Lite DI container. Two loa
 | Provider | File | Registers | Load path |
 |---|---|---|---|
 | `ServiceProvider` | `lite:includes/DependencyManagement/Providers/ServiceProvider.php` | Named aliases in `ServiceProvider::$services` (`lite:includes/DependencyManagement/Providers/ServiceProvider.php::$services`) including `email` (`Emails\Manager`), `dashboard` (`Dashboard\Manager`), `dummy_data_importer`, `admin_notices` (`Admin\Notices\Manager`); boots every provider below (`lite:includes/DependencyManagement/Providers/ServiceProvider.php::boot()`) | `container-service` tag, Path B |
-| `AdminServiceProvider` | `lite:includes/DependencyManagement/Providers/AdminServiceProvider.php` | `Admin\Hooks`, `Admin\Menu`, `Admin\AdminBar`, `Admin\Pointers`, `Admin\Settings`, `Admin\UserProfile`, `Admin\UserList`, `Admin\SetupWizard`, `Admin\Status\Status` | `admin-service` tag, Path B (admin requests only) |
+| `AdminServiceProvider` | `lite:includes/DependencyManagement/Providers/AdminServiceProvider.php` | `Admin\Hooks`, `Admin\Menu`, `Admin\AdminBar`, `Admin\Pointers`, `Admin\Settings`, `Admin\UserProfile`, `Admin\UserList`, `Admin\SetupWizard` | `admin-service` tag, Path B (admin requests only) |
 | `AdminSettingsServiceProvider` | `lite:includes/DependencyManagement/Providers/AdminSettingsServiceProvider.php::register()` | `SettingsRegistry`, `SchemaValidator`, `SettingsRepository`, `LegacySettingsBridge`, `LegacySettingsRepository`, `BridgeBootstrap`, `LegacyMirror`; passes the shared `SettingsRepository` (and, for `LegacySettingsRepository`, the shared `LegacySettingsBridge`) as explicit constructor arguments, because the container does not autowire; binds the two repository interfaces to the shared concrete instances | `BridgeBootstrap` and `LegacyMirror` are `Hookable` (Path A); the rest are lazy |
 | `AdminDashboardServiceProvider` | `lite:includes/DependencyManagement/Providers/AdminDashboardServiceProvider.php` | `Admin\Dashboard\Dashboard`, `LegacySwitcher`, and the page services (`Modules`, `Tools`, `Status`, `ProFeatures`, the seasonal `BlackFriday` page, `Withdraw`, `Vendors`, `ReverseWithdrawal`, `Extensions`, `SetupGuide`, `Settings`) | All `Hookable`, Path A |
 | `AdminSetupGuideServiceProvider` | `lite:includes/DependencyManagement/Providers/AdminSetupGuideServiceProvider.php` | `AdminSetupGuide` and the steps `BasicStep`, `CommissionStep`, `WithdrawStep`, `AppearanceStep` | Steps are `Hookable` (Path A); `AdminSetupGuide` is lazy |
@@ -73,7 +73,7 @@ Procedural files: `includes/reports.php` is required only when the premium add-o
 | `Admin\UserList::__construct()` | `lite:includes/Admin/UserList.php::__construct()` | `admin-service` |
 | `Admin\AdminBar::__construct()` | `lite:includes/Admin/AdminBar.php::__construct()` | `admin-service` |
 | `Admin\Pointers::__construct()` | `lite:includes/Admin/Pointers.php::__construct()` | `admin-service` |
-| `Admin\Status\Status::describe()` | `lite:includes/Admin/Status/Status.php::describe()` | Called by `AdminDashboardController` for `GET dokan/v1/admin/dashboard/status` |
+| `Admin\Status\StatusSchema::get_schema()` | `lite:includes/Admin/Status/StatusSchema.php::get_schema()` | Called by `AdminDashboardController` for `GET dokan/v1/admin/dashboard/status` |
 | `Admin\Tools\ToolsActions` | `lite:includes/Admin/Tools/ToolsActions.php` | Instantiated on demand in `Ajax` (`lite:includes/Ajax.php::create_pages()`, `::check_all_dokan_pages_exists()`, `::clear_caches()`) and by `ToolsController` |
 
 ### 2.3 Key classes
@@ -89,7 +89,7 @@ Procedural files: `includes/reports.php` is required only when the premium add-o
 | `Admin\Hooks` | `lite:includes/Admin/Hooks.php` | Vendor meta box on the product edit screen, product-author override on save, vendor search AJAX for the author picker, per-product Commission bulk-edit field, the `dokan_pages` merge on save (`lite:includes/Admin/Hooks.php::update_pages()`: `array_replace_recursive` of the submitted row over the stored one; classic AJAX save only, see 3.4), and the pending-to-publish notification bridge. |
 | `Admin\UserProfile` | `lite:includes/Admin/UserProfile.php` | Renders and saves Dokan Store fields on the WordPress user profile for Store Admins. Since 5.3.4 it reports a taken store URL on `user_profile_update_errors` (`lite:includes/Admin/UserProfile.php::validate_store_url()`), and `::save_meta_fields()` renames `user_nicename` only when the URL is available. |
 | `Admin\UserList` | `lite:includes/Admin/UserList.php` | Adds a "pending vendors" view and an "Approve Vendors" bulk action (offered only on that view) to `users.php`. Approval skips users the current admin cannot manage (`lite:includes/Admin/UserList.php::handle_bulk_actions()` calls `lite:includes/Utilities/VendorUtil.php::current_user_can_manage_vendor()`: on multisite, a non-super-admin only approves members of the current site who are not super admins). |
-| `Admin\Status\Status` and `Admin\Status\*` | `lite:includes/Admin/Status/Status.php` | Composite element tree (Page, Tab, Section, Table, ...) describing the status report; extended through `dokan_status_after_describing_elements`. |
+| `Admin\Status\StatusSchema` | `lite:includes/Admin/Status/StatusSchema.php` | Flat array of status elements (page, tab, section, subsection, heading, paragraph, link, button, table), each naming its parent with `page_id`, `tab_id`, `section_id` or `subsection_id` like the settings schema; built through the `dokan_get_admin_status_schema` filter. Text is plain; `src/Status` resolves children from the flat list and escapes it. |
 | `Admin\Tools\ToolsActions` | `lite:includes/Admin/Tools/ToolsActions.php` | Create default Dokan pages, check their existence, clear Dokan caches (fires `dokan_caches_cleared`). |
 | `Admin\WithdrawLogExporter` | `lite:includes/Admin/WithdrawLogExporter.php` | CSV exporter for Withdraw logs; used by `WithdrawController` (`lite:includes/REST/WithdrawController.php::get_items()`) and `Withdraw\Hooks` (`lite:includes/Withdraw/Hooks.php::download_withdraw_log_export_file()`). |
 | `Admin\RecommendedPlugins` | `lite:includes/Admin/RecommendedPlugins.php` | List of recommended plugins for the setup wizard and onboarding app. |
@@ -152,7 +152,7 @@ Hooks fired by [Lite]:
 | `dokan_show_admin_bar_visit_dashboard` | filter | `AdminBar::__construct` | Toggle the "Visit Vendor Dashboard" toolbar link. |
 | `dokan_render_admin_toolbar` | action | `AdminBar::dokan_admin_toolbar` | Extend the toolbar. |
 | `dokan_after_pointer_setup`, `dokan_pointer_{screen_id}` | action / filter | `Pointers` | Pointer tour extension. |
-| `dokan_status_after_describing_elements` | action | `Status::describe` | Add status sections; consumed by `VendorNavMenuChecker::add_status_section` and `Upgrade\StatusSection::add_section`. |
+| `dokan_get_admin_status_schema` | filter | `StatusSchema::get_schema` | Append Status page elements; consumed by `VendorNavMenuChecker::add_status_section` and `Upgrade\StatusSection::add_section`. |
 | `dokan_caches_cleared` | action | `ToolsActions::clear_dokan_caches` | After the Tools "clear caches" action. |
 | `dokan_recommended_plugins_list`, `dokan_recommended_plugin_is_active`, `dokan_recommended_inactive_plugins` | filter | `RecommendedPlugins` | Recommended-plugin list. |
 
@@ -218,7 +218,7 @@ The admin menu, every `dokan/v1/admin/*` controller derived from `DokanBaseAdmin
 
 ### 2.9 WooCommerce touchpoints
 
-Product meta save and bulk edit hooks (2.5). The Status page reads WooCommerce state through its element tree; the Tools page creates Dokan pages next to WooCommerce pages.
+Product meta save and bulk edit hooks (2.5). The Status page reads WooCommerce state through its flat element schema; the Tools page creates Dokan pages next to WooCommerce pages.
 
 ### 2.10 Dependencies
 
@@ -229,7 +229,7 @@ Internal: container, `Admin\Settings` (localized data), `Withdraw` (pending-coun
 - Add a React admin page: subclass `Admin\Dashboard\Pages\AbstractPage`, implement `get_id()`, `menu()`, `settings()`, `scripts()`, `styles()`, `register()`, and register it as a shared `Hookable` service. Return `'hidden' => true` from `menu()` to place the submenu yourself.
 - Add a legacy submenu: hook `dokan_admin_menu`, `dokan_admin_menu_after_help` or `dokan_admin_menu_after_settings`.
 - Add a notice: return an array from a `dokan_admin_notices` filter callback (priority-sorted by `Helper`).
-- Add a status section: hook `dokan_status_after_describing_elements` and use `StatusElementFactory`.
+- Add a status section: filter `dokan_get_admin_status_schema` and append a `section` element plus its children (a table is one element with `headers` and `rows`).
 
 ---
 
@@ -658,7 +658,7 @@ Fired by [Lite]:
 | `dokan_get_dashboard_nav_template_dependency`, `dokan_get_dashboard_nav_template_dependency_resolutions`, `dokan_is_dashboard_nav_dependency_resolved`, `dokan_get_url_for_react_route` | filter | `VendorNavMenuChecker` |
 | `dokan_store_profile_settings_args` (filter), `dokan_store_profile_saved` (action) | | `Templates\Settings::insert_settings_info` |
 
-Consumed by [Lite]: `dokan_get_dashboard_nav` (999, `VendorNavMenuChecker`; `Templates\Orders::add_pending_order_count`), `dokan_get_navigation_url` (5), `dokan_admin_notices`, `dokan_status_after_describing_elements`, `dokan_query_var_filter` (`NewDashboard`), `dokan_load_custom_template` (`NewDashboard`, `Templates\Withdraw`), `wp_enqueue_scripts`, `template_redirect` (`Templates\Orders::handle_order_export`, `Templates\Withdraw`), `body_class`, `wp_footer` (`MultiStepCategories`).
+Consumed by [Lite]: `dokan_get_dashboard_nav` (999, `VendorNavMenuChecker`; `Templates\Orders::add_pending_order_count`), `dokan_get_navigation_url` (5), `dokan_admin_notices`, `dokan_get_admin_status_schema`, `dokan_query_var_filter` (`NewDashboard`), `dokan_load_custom_template` (`NewDashboard`, `Templates\Withdraw`), `wp_enqueue_scripts`, `template_redirect` (`Templates\Orders::handle_order_export`, `Templates\Withdraw`), `body_class`, `wp_footer` (`MultiStepCategories`).
 
 ### 5.6 Data storage
 
@@ -1188,7 +1188,7 @@ Permissions: inherited from callers. WooCommerce touchpoints: `WC_Data`, `SqlQue
 
 - The per-report `QueryFilter` and `WcDataStore` subclasses under `includes/Analytics/Reports/{Products,Variations,Categories,Taxes,Coupons,Customers,Stock}` were not read individually; only the Orders filter, `BaseQueryFilter`, the modifiers and the Orders stats data store were verified.
 - The individual semantics of each `Settings\Migration\Transformer\*` class, and the complete list of canonical field ids and `legacy_key` mappings in `SettingsSchema` (2,899 lines), are not enumerated here beyond the withdraw, refund and product fields in 3.6.
-- `Admin\Status\*` element classes, `Admin\Promotion` and `AdminExtensionsController::check_install_permission` were not read in detail.
+- `Admin\Promotion` and `AdminExtensionsController::check_install_permission` were not read in detail.
 - `Emails\Manager::register_email_actions()` registers `dokan_after_withdraw_request`, while `VendorWithdrawRequest` hooks `dokan_withdraw_created`, which is not in that list. Whether the WooCommerce mailer is always instantiated before `dokan_withdraw_created` fires (so the trigger is attached) was not determined from source. Likewise, how deferred transactional emails (`woocommerce_defer_transactional_emails`) interact with Dokan emails that listen on the raw action rather than on `{action}_notification` was not verified. (Deferral is handled for WooCommerce's own customer status emails on synced orders: since 5.3.4 `Order\EmailHooks` checks them at send time through `woocommerce_email_enabled_{id}` and the `_dokan_synced_status` order meta, `lite:includes/Order/EmailHooks.php::__construct()`, `::skip_synced_status_email()`.)
 - The JavaScript consumers of `dokan_admin_localize_script`, `dokanAdminDashboardSettings`, `onboardingData` and the React setup guide were not traced; endpoint usage is inferred from PHP route registration only.
 - The `AdminSetupGuideController` request/response shapes were not read in detail.
