@@ -37,9 +37,9 @@ class StatusSection {
      * @return void
      */
     public static function add_section( Status $status ) {
-        $jobs = self::get_jobs();
+        $action_ids = self::get_action_ids();
 
-        if ( empty( $jobs ) ) {
+        if ( empty( $action_ids ) ) {
             return;
         }
 
@@ -53,8 +53,8 @@ class StatusSection {
                 ]
             );
 
-        foreach ( $jobs as $job ) {
-            $table->add( self::get_row( $job ) );
+        foreach ( $action_ids as $action_id ) {
+            $table->add( self::get_row( $action_id ) );
         }
 
         $status->add(
@@ -71,13 +71,13 @@ class StatusSection {
     }
 
     /**
-     * Get the latest data update jobs as plain rows, in the order they run
+     * Get the latest data update jobs, in the order they run
      *
      * @since DOKAN_SINCE
      *
-     * @return array[]
+     * @return int[]
      */
-    protected static function get_jobs() {
+    protected static function get_action_ids() {
         $action_ids = as_get_scheduled_actions(
             [
                 'group'    => Manager::GROUP,
@@ -88,33 +88,7 @@ class StatusSection {
             'ids'
         );
 
-        return array_map( [ self::class, 'get_job' ], array_reverse( $action_ids ) );
-    }
-
-    /**
-     * Get one data update job as a plain row
-     *
-     * @since DOKAN_SINCE
-     *
-     * @param int $action_id Scheduled action id
-     *
-     * @return array
-     */
-    protected static function get_job( $action_id ) {
-        $store  = ActionScheduler::store();
-        $action = $store->fetch_action( $action_id );
-        $args   = $action->get_args();
-        $date   = $action->get_schedule()->get_date();
-        $status = $store->get_status( $action_id );
-        $labels = $store->get_status_labels();
-
-        return [
-            'id'     => $action_id,
-            'update' => isset( $args['upgrader'] ) ? self::get_upgrader_label( $args['upgrader'] ) : __( 'Finish update', 'dokan-lite' ),
-            'status' => $labels[ $status ] ?? $status,
-            'date'   => $date ? dokan_format_datetime( $date->getTimestamp() ) : '',
-            'log'    => self::get_log( $action_id ),
-        ];
+        return array_reverse( $action_ids );
     }
 
     /**
@@ -157,16 +131,23 @@ class StatusSection {
      *
      * @since DOKAN_SINCE
      *
-     * @param array $job Job row from get_job()
+     * @param int $action_id Scheduled action id
      *
      * @return StatusElement
      */
-    protected static function get_row( array $job ) {
-        return StatusElementFactory::table_row( 'job_' . $job['id'] )
-            ->add( self::get_column( 'update', [ $job['update'] ] ) )
-            ->add( self::get_column( 'status', [ $job['status'] ] ) )
-            ->add( self::get_column( 'date', [ $job['date'] ] ) )
-            ->add( self::get_column( 'log', $job['log'] ) );
+    protected static function get_row( $action_id ) {
+        $store  = ActionScheduler::store();
+        $action = $store->fetch_action( $action_id );
+        $args   = $action->get_args();
+        $date   = $action->get_schedule()->get_date();
+        $status = $store->get_status( $action_id );
+        $labels = $store->get_status_labels();
+
+        return StatusElementFactory::table_row( 'job_' . $action_id )
+            ->add( self::get_column( 'update', [ isset( $args['upgrader'] ) ? self::get_upgrader_label( $args['upgrader'] ) : __( 'Finish update', 'dokan-lite' ) ] ) )
+            ->add( self::get_column( 'status', [ $labels[ $status ] ?? $status ] ) )
+            ->add( self::get_column( 'date', [ $date ? dokan_format_datetime( $date->getTimestamp() ) : '' ] ) )
+            ->add( self::get_column( 'log', self::get_log( $action_id ) ) );
     }
 
     /**

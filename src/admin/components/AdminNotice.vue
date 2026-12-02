@@ -44,6 +44,7 @@
 <script>
 import $ from 'jquery';
 import Mixin from '../../utils/Mixin';
+import { getNewNoticeToasts } from '@src/utilities/getNewNoticeToasts';
 
 export default {
     name: "AdminNotice",
@@ -89,17 +90,19 @@ export default {
         refreshInterval( seconds ) {
             clearInterval( this.refresh_timer );
 
-            this.$nextTick( () => {
-                // The React dashboard keeps a hidden copy of these notices, which must not poll or toast.
-                if ( seconds && this.$el.offsetParent ) {
-                    this.refresh_timer = setInterval( () => this.fetch(), seconds * 1000 );
-                }
-            } );
+            if ( seconds ) {
+                this.refresh_timer = setInterval( () => this.fetch(), seconds * 1000 );
+            }
         }
     },
 
     created() {
         this.fetch();
+    },
+
+    beforeDestroy() {
+        clearInterval( this.timer );
+        clearInterval( this.refresh_timer );
     },
 
     methods: {
@@ -138,7 +141,7 @@ export default {
                 this.notices = notices;
                 this.current_notice = Math.min( this.current_notice, notices.length ) || 1;
                 this.startAutoSlide();
-                this.$nextTick( () => this.showToasts( notices ) );
+                this.showToasts( notices );
             } );
         },
 
@@ -146,12 +149,11 @@ export default {
         showToasts( notices ) {
             const dokanUI = window.dokan && window.dokan.dokanUI;
 
-            // The React dashboard keeps a hidden copy of these notices, which must not toast.
-            if ( ! dokanUI || ! this.$el.offsetParent ) {
+            if ( ! dokanUI ) {
                 return;
             }
 
-            this.getNewToasts( notices ).forEach( ( notice ) => {
+            getNewNoticeToasts( notices, this.endpoint, this.scope ).forEach( ( notice ) => {
                 this.mountToaster( dokanUI );
                 // dokan-ui's useToast is a plain function, so it can be called outside React.
                 dokanUI.useToast()( {
@@ -159,22 +161,6 @@ export default {
                     title: notice.toast,
                 } );
             } );
-        },
-
-        // Remember the toasts on screen, so each one shows once on whichever admin page is open.
-        getNewToasts( notices ) {
-            const key = `dokan_notice_toasts_${ this.endpoint }_${ this.scope }`;
-            const toasts = notices.filter( ( notice ) => notice.toast );
-
-            try {
-                const shown = JSON.parse( localStorage.getItem( key ) || '[]' );
-
-                localStorage.setItem( key, JSON.stringify( toasts.map( ( notice ) => notice.toast ) ) );
-
-                return toasts.filter( ( notice ) => ! shown.includes( notice.toast ) );
-            } catch ( e ) {
-                return [];
-            }
         },
 
         // Mount the dokan-ui toaster the React pages use, once per page.

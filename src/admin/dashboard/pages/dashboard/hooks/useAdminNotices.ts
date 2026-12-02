@@ -1,6 +1,7 @@
 import { useState, useEffect } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { useToast } from '@getdokan/dokan-ui';
+import { getNewNoticeToasts } from '@src/utilities/getNewNoticeToasts';
 import { AdminNoticesData, AdminNotice } from '../types';
 import {
     fetchAdminNotices,
@@ -31,45 +32,21 @@ export const useAdminNotices = ( {
     } >( {} );
     const toast = useToast();
 
-    // Remember the toasts on screen, so each one shows once on whichever admin page is open.
-    const getNewToasts = ( newNotices: AdminNoticesData ) => {
-        const key = `dokan_notice_toasts_${ endpoint }_${ scope }`;
-        const toasts = newNotices.filter( ( notice ) => notice.toast );
-
-        try {
-            const shown: string[] = JSON.parse(
-                window.localStorage.getItem( key ) || '[]'
-            );
-
-            window.localStorage.setItem(
-                key,
-                JSON.stringify( toasts.map( ( notice ) => notice.toast ) )
-            );
-
-            return toasts.filter(
-                ( notice ) => ! shown.includes( notice.toast )
-            );
-        } catch ( e ) {
-            return [];
-        }
-    };
-
     // Toast each notice this browser has not toasted yet, e.g. the data update started or completed.
     const showToasts = ( newNotices: AdminNoticesData ) => {
-        getNewToasts( newNotices ).forEach( ( notice ) => {
-            toast( {
-                type: 'success' === notice.type ? 'success' : 'info',
-                title: notice.toast,
-            } );
-        } );
+        getNewNoticeToasts( newNotices, endpoint, scope ).forEach(
+            ( notice ) => {
+                toast( {
+                    type: 'success' === notice.type ? 'success' : 'info',
+                    title: notice.toast,
+                } );
+            }
+        );
     };
 
-    // Fetch notices function; a refresh keeps the current notices on screen while it loads.
-    const fetchNotices = async ( refresh = false ) => {
+    // Fetch notices function
+    const fetchNotices = async () => {
         try {
-            if ( ! refresh ) {
-                setLoading( true );
-            }
             setError( null );
             const response = await fetchAdminNotices( endpoint, scope );
 
@@ -126,10 +103,7 @@ export const useAdminNotices = ( {
             return;
         }
 
-        const timer = setInterval(
-            () => fetchNotices( true ),
-            refreshInterval * 1000
-        );
+        const timer = setInterval( fetchNotices, refreshInterval * 1000 );
 
         return () => clearInterval( timer );
     }, [ refreshInterval ] );
@@ -195,7 +169,7 @@ export const useAdminNotices = ( {
 
             // Fetch the notices again instead of reloading the page.
             if ( action.refresh ) {
-                await fetchNotices( true );
+                await fetchNotices();
                 return;
             }
 
@@ -241,6 +215,7 @@ export const useAdminNotices = ( {
 
     // Initial fetch
     useEffect( () => {
+        setLoading( true );
         fetchNotices();
     }, [ endpoint, scope ] );
 

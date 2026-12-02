@@ -37,8 +37,8 @@ class Manager {
      * @return bool
      */
     public function has_ongoing_process() {
-        return as_has_scheduled_action( self::UPDATE_HOOK, null, self::GROUP )
-            || as_has_scheduled_action( self::FINISH_HOOK, null, self::GROUP );
+        // The group holds only the update and finish jobs.
+        return as_has_scheduled_action( '', null, self::GROUP );
     }
 
     /**
