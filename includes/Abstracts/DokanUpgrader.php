@@ -58,7 +58,10 @@ abstract class DokanUpgrader {
         $base_class = $reflect->getShortName();
         $version = str_replace( [ 'V_', '_' ], [ '', '.' ], $base_class );
 
-        update_option( static::get_db_version_key(), $version );
+        // Background jobs can finish out of order, so the stored version is only ever raised.
+        if ( version_compare( (string) get_option( static::get_db_version_key(), '' ), $version, '<' ) ) {
+            update_option( static::get_db_version_key(), $version );
+        }
     }
 
     /**

@@ -444,7 +444,7 @@ Templates, all on `template_include` priority 99:
 | `dokan_template_path` | filter | `WeDevs_Dokan::template_path` | Theme override directory, default `dokan/`. |
 | `dokan_upgrade_is_upgrade_required` | filter | `Upgrade\Manager::is_upgrade_required` | `bool`. |
 | `dokan_upgrade_upgrades` | filter | `Upgrade\Manager::get_upgrades` | `array [ version => [ Class \| [require, upgrader] ] ]`. |
-| `dokan_upgrade_finished` | action | `Upgrade\Manager::do_upgrade` | After all upgraders run. |
+| `dokan_upgrade_finished` | action | `Upgrade\Manager::finish_update` | From the finish job, after all upgrader jobs ran. |
 | `dokan_upgrade_is_not_required` | action | `Upgrade\AdminNotice::show_notice` | When no upgrade is pending. |
 | `dokan_query_var_filter` | filter | `Rewrites::register_rule` | Dashboard endpoint list. |
 | `dokan_rewrite_rules_loaded` | action | `Rewrites::register_rule` | `string $custom_store_url`. |

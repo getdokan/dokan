@@ -2,6 +2,7 @@
 
 namespace WeDevs\Dokan\Upgrade;
 
+use Exception;
 use WeDevs\Dokan\Abstracts\DokanUpgrader;
 
 class Manager {
@@ -82,11 +83,13 @@ class Manager {
     public function do_upgrade() {
         delete_option( self::DONE_OPTION );
 
-        $upgrades       = $this->get_upgrades();
-        $scheduled_time = time();
-        $loop           = 0;
+        // The flag of the runner before DOKAN_SINCE; a crashed run left it behind.
+        delete_option( 'dokan_is_upgrading_db' );
 
-        foreach ( $upgrades as $version => $upgraders ) {
+        $scheduled_time = time();
+        $queued         = [];
+
+        foreach ( $this->get_upgrades() as $upgraders ) {
             foreach ( $upgraders as $upgrader ) {
                 $required_version = null;
 
@@ -96,7 +99,7 @@ class Manager {
                 }
 
                 WC()->queue()->schedule_single(
-                    $scheduled_time + $loop,
+                    $scheduled_time + count( $queued ),
                     self::UPDATE_HOOK,
                     [
                         'upgrader' => $upgrader,
@@ -104,11 +107,13 @@ class Manager {
                     ],
                     self::GROUP
                 );
-                ++$loop;
+
+                $queued[] = self::get_upgrader_id( $upgrader );
             }
         }
 
-        WC()->queue()->schedule_single( $scheduled_time + $loop, self::FINISH_HOOK, [], self::GROUP );
+        // The finish job gets the queued upgraders, so it can tell them from ones a plugin update adds during the run.
+        WC()->queue()->schedule_single( $scheduled_time + count( $queued ), self::FINISH_HOOK, [ 'queued' => $queued ], self::GROUP );
     }
 
     /**
@@ -128,9 +133,10 @@ class Manager {
      * @return void
      */
     public function run_update_callback( $upgrader, $required_version = null ) {
-        // A queued job may only run a Dokan upgrader class.
-        if ( ! is_subclass_of( $upgrader, DokanUpgrader::class ) ) {
-            return;
+        // A queued job may only run a Dokan upgrader class; the exception marks the job failed with this message.
+        if ( ! is_string( $upgrader ) || ! is_subclass_of( $upgrader, DokanUpgrader::class ) ) {
+            /* translators: %s: upgrader class name */
+            throw new Exception( esc_html( sprintf( __( '%s is not a Dokan upgrader.', 'dokan-lite' ), is_string( $upgrader ) ? $upgrader : gettype( $upgrader ) ) ) );
         }
 
         call_user_func( [ $upgrader, 'run' ], $required_version );
@@ -142,13 +148,20 @@ class Manager {
      *
      * @since DOKAN_SINCE
      *
+     * @param int[]|null $queued Ids of the upgraders this update queued, see get_upgrader_id()
+     *
      * @return void
      */
-    public function finish_update() {
+    public function finish_update( $queued = null ) {
         // A second queue runner can reach this job while a slow upgrader is still running.
         if ( as_has_scheduled_action( self::UPDATE_HOOK, null, self::GROUP ) ) {
-            WC()->queue()->schedule_single( time() + MINUTE_IN_SECONDS, self::FINISH_HOOK, [], self::GROUP );
+            WC()->queue()->schedule_single( time() + MINUTE_IN_SECONDS, self::FINISH_HOOK, [ 'queued' => $queued ], self::GROUP );
 
+            return;
+        }
+
+        // A plugin updated during the run can add upgraders that were not queued; the versions stay, so the notice asks for them.
+        if ( is_array( $queued ) && $this->has_upgrader_outside( $queued ) ) {
             return;
         }
 
@@ -163,5 +176,42 @@ class Manager {
         do_action( 'dokan_upgrade_finished' );
 
         update_option( self::DONE_OPTION, time(), false );
+    }
+
+    /**
+     * Get a short id of an upgrader class for the finish job's arguments
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param string $upgrader Upgrader class name
+     *
+     * @return int
+     */
+    protected static function get_upgrader_id( $upgrader ) {
+        // Class names of a long upgrader list would not fit in a job's arguments.
+        return crc32( ltrim( (string) $upgrader, '\\' ) );
+    }
+
+    /**
+     * Check for a pending upgrader that is not among the given ones
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param int[] $queued Upgrader ids, see get_upgrader_id()
+     *
+     * @return bool
+     */
+    protected function has_upgrader_outside( array $queued ) {
+        foreach ( $this->get_upgrades() as $upgraders ) {
+            foreach ( $upgraders as $upgrader ) {
+                $upgrader = is_array( $upgrader ) ? $upgrader['upgrader'] : $upgrader;
+
+                if ( ! in_array( self::get_upgrader_id( $upgrader ), $queued, true ) ) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 }
