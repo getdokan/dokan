@@ -137,7 +137,12 @@ const Table = ( { element }: { element: StatusElement } ) => {
     const rows = element.rows || [];
     const total = element.total ?? rows.length;
     const perPage = element.per_page || rows.length || 1;
-    const last = headers.length - 1;
+    // A provider's row can be shorter or longer than the headers, so the widest of them sets the columns.
+    const columns = Math.max(
+        headers.length,
+        ...rows.map( ( row ) => row.length )
+    );
+    const last = columns - 1;
     const page = element.page || 1;
     const wrapper = useRef< HTMLDivElement >( null );
     const [ styles, setStyles ] = useState( {} );
@@ -150,8 +155,7 @@ const Table = ( { element }: { element: StatusElement } ) => {
             return;
         }
 
-        const measure = () =>
-            setStyles( columnStyles( table, element.headers?.length ?? 0 ) );
+        const measure = () => setStyles( columnStyles( table, columns ) );
         const observer = new ResizeObserver( measure );
 
         // Measured before paint too, so the first frame already has the widths.
@@ -159,26 +163,29 @@ const Table = ( { element }: { element: StatusElement } ) => {
         observer.observe( table );
 
         return () => observer.disconnect();
-    }, [ element ] );
+    }, [ element, columns ] );
 
-    // Each header is a column; a cell is a line or a list of lines, and the first column leads the row.
-    const fields = headers.map( ( label, index ) => ( {
+    // A cell is a line or a list of lines, and the first column leads the row.
+    const fields = Array.from( { length: columns }, ( _, index ) => ( {
         id: `column_${ index }`,
-        label,
+        // DataViews shows the field id for an empty label, so a column without a header gets a blank one.
+        label: headers[ index ] || '\u00a0',
         enableSorting: false,
         enableHiding: false,
         render: ( { item }: { item: Row } ) => {
-            const cell = item.cells[ index ];
+            const cell = item.cells[ index ] ?? '';
             const lines = Array.isArray( cell ) ? cell : [ cell ];
             const more = lines.length > VISIBLE_LINES;
-            // The last column (the log) keeps its lines short, so a long line is cut and the tooltip carries it.
-            const clip = index === last && index > 0;
+            // A list in the last column (the log) keeps its lines short: a long line is cut and the tooltip carries it.
+            const clip = index === last && index > 0 && Array.isArray( cell );
             const tooltip = more || clip;
 
             // w-max lets the column measure its content.
             const shown = (
                 <div
                     data-status-column={ index }
+                    // Reachable by keyboard when it carries a tooltip.
+                    tabIndex={ tooltip ? 0 : undefined }
                     className={ `w-max whitespace-nowrap ${
                         0 === index
                             ? 'text-sm font-medium text-[#25252D]'
@@ -229,8 +236,10 @@ const Table = ( { element }: { element: StatusElement } ) => {
                 } }
                 // Not responsive: its narrow-screen switch to the list layout would come back through onChangeView.
                 responsive={ false }
-                onChangeView={ ( view ) =>
-                    view.page !== page && setTable( element.id, view.page )
+                onChangeView={ ( view: { page?: number } ) =>
+                    view.page &&
+                    view.page !== page &&
+                    setTable( element.id, view.page )
                 }
                 paginationInfo={ {
                     totalItems: total,

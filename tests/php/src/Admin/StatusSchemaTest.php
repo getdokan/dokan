@@ -196,7 +196,7 @@ class StatusSchemaTest extends DokanTestCase {
         $this->assertSame( [ 'probe_early', 'probe_default_1', 'probe_default_2', 'probe_late' ], $ids );
     }
 
-    public function test_a_failing_provider_does_not_take_the_page_down() {
+    public function test_a_failing_provider_shows_an_error_section_instead_of_breaking_the_page() {
         $provider = function () {
             throw new Exception( 'Provider failed' );
         };
@@ -205,7 +205,8 @@ class StatusSchemaTest extends DokanTestCase {
         $schema = StatusSchema::get_schema();
         remove_filter( 'dokan_get_admin_status_schema', $provider );
 
-        $this->assertSame( [], $schema );
+        $this->assertSame( [ 'status_error' ], array_column( $schema, 'id' ), 'An empty schema would read as "up-to-date".' );
+        $this->assertSame( 'section', $schema[0]['type'] );
     }
 
     public function test_a_callback_on_the_removed_action_is_reported_as_deprecated() {
@@ -283,7 +284,15 @@ class StatusSchemaTest extends DokanTestCase {
 
     public function test_data_update_jobs_are_paged_newest_first() {
         for ( $i = 0; $i < StatusSection::PER_PAGE + 3; $i++ ) {
-            as_schedule_single_action( time() + $i, Manager::FINISH_HOOK, [ $i ], Manager::GROUP );
+            as_schedule_single_action(
+                time() + $i,
+                Manager::UPDATE_HOOK,
+                [
+                    'upgrader' => 'WeDevs\Dokan\Upgrade\Upgrades\V_9_0_' . $i,
+                    'require'  => null,
+                ],
+                Manager::GROUP
+            );
         }
 
         $table = fn( $page ) => $this->find( StatusSection::add_section( [], [ 'tables' => [ 'data_update_jobs' => $page ] ] ), 'data_update_jobs' );
@@ -292,7 +301,8 @@ class StatusSchemaTest extends DokanTestCase {
         $this->assertSame( StatusSection::PER_PAGE + 3, $second['total'] );
         $this->assertSame( 2, $second['page'] );
         $this->assertSame( StatusSection::PER_PAGE, $second['per_page'] );
-        $this->assertCount( 3, $second['rows'] );
+        $this->assertSame( [ 'Dokan Lite 9.0.2', 'Dokan Lite 9.0.1', 'Dokan Lite 9.0.0' ], array_column( $second['rows'], 0 ), 'The oldest jobs come last.' );
+        $this->assertSame( 'Dokan Lite 9.0.12', $table( 1 )['rows'][0][0] );
         $this->assertSame( 2, $table( 99 )['page'], 'A page past the end shows the last page.' );
 
         as_unschedule_all_actions( '', [], Manager::GROUP );

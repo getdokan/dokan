@@ -4,6 +4,7 @@ namespace WeDevs\Dokan\Upgrade;
 
 use ActionScheduler;
 use ActionScheduler_Store;
+use Exception;
 use WeDevs\Dokan\Admin\Status\StatusSchema;
 
 class StatusSection {
@@ -72,7 +73,7 @@ class StatusSection {
                 __( 'Date', 'dokan-lite' ),
                 __( 'Log', 'dokan-lite' ),
             ],
-            'rows'       => array_map( [ self::class, 'get_row' ], $action_ids ),
+            'rows'       => self::get_rows( $action_ids ),
             'total'      => $total,
             'page'       => $page,
             'per_page'   => self::PER_PAGE,
@@ -86,6 +87,30 @@ class StatusSection {
         ];
 
         return $elements;
+    }
+
+    /**
+     * Get the table rows of the given jobs
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param int[] $action_ids Scheduled action ids
+     *
+     * @return array
+     */
+    protected static function get_rows( array $action_ids ) {
+        $rows = [];
+
+        foreach ( $action_ids as $action_id ) {
+            try {
+                $rows[] = self::get_row( $action_id );
+            } catch ( Exception $e ) {
+                // The job was deleted after it was listed.
+                continue;
+            }
+        }
+
+        return $rows;
     }
 
     /**

@@ -12,7 +12,7 @@ Dokan → Status (`#/status` on the React admin dashboard) used to be an object 
 - An element names its parent with one of `tab_id`, `section_id` or `subsection_id`, like the settings schema. Element types: `tab`, `section`, `subsection`, `heading`, `paragraph`, `link`, `button` and `table`. A table is one element with `headers` and `rows`; a cell is a line or a list of lines, and a line is a text, `[ 'code' => text ]`, a coloured `[ 'text' => text, 'tone' => tone ]` or a status pill `[ 'badge' => text, 'tone' => tone ]`. Columns take their content's width; the spare room is shared evenly by the columns before the last, so the last one ends at the table's edge. A cell with more than two lines shows its last two, the last column cuts long lines with an ellipsis, and a tooltip shows the whole cell; a failed data update job shows its last log line in red. Tables render as the admin `DataViews`; a provider can page its rows on the server by setting `total`, `page` and `per_page`, reading the requested page with `StatusSchema::get_table_page( $args, $table_id )` (the filter's second argument). The data update log lists 10 jobs per page, newest first.
 - All text is plain. `get_schema()` decodes entities and React escapes the text, so providers build no HTML.
 - `get_schema()` normalises what providers send: non-elements, elements without `id` or `type` and repeated ids are dropped; ids and parent keys become strings; only the most specific parent key is kept; table headers, rows and cells become lists; `url` goes through `esc_url_raw()`; elements are ordered by `priority` (default 10) and then by the order they were added.
-- A provider that throws is caught and logged (`dokan_log`, level `error`); the page then gets an empty schema instead of a server error.
+- A provider that throws is caught and logged (`dokan_log`, level `error`); the page then gets one `status_error` section saying the status could not be loaded, instead of a server error or an empty schema that would read as up to date.
 - In React (`src/Status`), `Children.tsx` resolves an element's children from the flat list. Top level tabs show as one `@wedevs/plugin-ui` tab row, like the Extensions page, and the other top level elements show in the first tab. There is one tab level: the old side menu of pages is gone.
 
 ## Consequences
@@ -23,5 +23,5 @@ Dokan → Status (`#/status` on the React admin dashboard) used to be an object 
 
 ## Risks
 
-- A provider that throws hides every section, because a filter chain cannot keep the elements added before the failure. The error is in the WooCommerce `dokan` log.
-- On a failed request the page shows its "Your Dokan is up-to-date." empty state (pre-existing behaviour).
+- A provider that throws hides every other section, because a filter chain cannot keep the elements added before the failure; the page shows the error section and the error is in the WooCommerce `dokan` log. `Upgrade\StatusSection` skips a job that was deleted after it was listed, so its own table cannot be that provider.
+- On a failed request the page keeps the elements it already shows; when it has none it says the status could not be loaded, not that Dokan is up to date. A table renders as many columns as its widest row, so a row shorter or longer than the headers, or a table without headers, still shows.

@@ -70,10 +70,17 @@ class StatusSchema {
              */
             $elements = (array) apply_filters( 'dokan_get_admin_status_schema', [], $args );
         } catch ( Throwable $e ) {
-            // A failing provider must not take the page down.
+            // A failing provider must not take the page down, and the page must not read as up to date.
             dokan_log( sprintf( 'Dokan Status page: %s in %s:%d', $e->getMessage(), $e->getFile(), $e->getLine() ), 'error' );
 
-            return [];
+            return [
+                [
+                    'id'          => 'status_error',
+                    'type'        => 'section',
+                    'title'       => __( 'Status could not be loaded', 'dokan-lite' ),
+                    'description' => __( 'A status section failed while loading. The error is in the Dokan log.', 'dokan-lite' ),
+                ],
+            ];
         }
 
         $schema = [];

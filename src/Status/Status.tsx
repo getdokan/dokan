@@ -36,21 +36,26 @@ export type StatusElement = {
 const Status = () => {
     const [ elements, setElements ] = useState< StatusElement[] >( [] );
     const [ loading, setLoading ] = useState< boolean >( true );
+    const [ failed, setFailed ] = useState< boolean >( false );
     const [ tables, setTables ] = useState< Record< string, number > >( {} );
 
     // Changing a table's page fetches the schema again; only the newest answer is kept.
     useEffect( () => {
         let stale = false;
-        const keep = ( data: StatusElement[] ) =>
-            ! stale && setElements( data );
 
         apiFetch< StatusElement[] >( {
             path: addQueryArgs( 'dokan/v1/admin/dashboard/status', {
                 tables,
             } ),
         } )
-            .then( keep )
-            .catch( () => keep( [] ) )
+            .then( ( data ) => {
+                if ( ! stale ) {
+                    setElements( data );
+                    setFailed( false );
+                }
+            } )
+            // The elements on screen stay; an empty page then says it failed, not that all is well.
+            .catch( () => stale || setFailed( true ) )
             .finally( () => setLoading( false ) );
 
         return () => {
@@ -303,10 +308,15 @@ const Status = () => {
                             </svg>
 
                             <p className="text-gray-700 text-lg font-bold">
-                                { __(
-                                    'Your Dokan is up-to-date.',
-                                    'dokan-lite'
-                                ) }
+                                { failed
+                                    ? __(
+                                          'The status could not be loaded. Please reload the page.',
+                                          'dokan-lite'
+                                      )
+                                    : __(
+                                          'Your Dokan is up-to-date.',
+                                          'dokan-lite'
+                                      ) }
                             </p>
                             <p className="text-center text-[#828282] text-[14px] font-normal leading-[140%] mt-2">
                                 { __( 'Latest Version:', 'dokan-lite' ) }{ ' ' }
