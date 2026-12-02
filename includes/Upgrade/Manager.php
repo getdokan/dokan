@@ -11,8 +11,6 @@ class Manager {
     const GROUP       = 'dokan-db-updates';
     const DONE_OPTION = 'dokan_data_update_completed';
 
-    private $is_upgrading_db_key = 'dokan_is_upgrading_db';
-
     /**
      * Checks if update is required or not
      *
@@ -51,12 +49,6 @@ class Manager {
      * @return array
      */
     public function get_upgrades() {
-        $upgrades = get_option( $this->is_upgrading_db_key, null );
-
-        if ( ! empty( $upgrades ) ) {
-            return $upgrades;
-        }
-
         /**
          * Filter upgrades
          *
@@ -71,8 +63,6 @@ class Manager {
 				return version_compare( $a, $b );
 			}
         );
-
-        update_option( $this->is_upgrading_db_key, $upgrades, false );
 
         return $upgrades;
     }
@@ -90,8 +80,6 @@ class Manager {
      * @return void
      */
     public function do_upgrade() {
-        // Build the list from the stored versions, not from one an interrupted run left behind.
-        delete_option( $this->is_upgrading_db_key );
         delete_option( self::DONE_OPTION );
 
         $upgrades       = $this->get_upgrades();
@@ -163,8 +151,6 @@ class Manager {
 
             return;
         }
-
-        delete_option( $this->is_upgrading_db_key );
 
         /**
          * Fires after finish the upgrading

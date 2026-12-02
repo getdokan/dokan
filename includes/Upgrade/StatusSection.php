@@ -3,11 +3,18 @@
 namespace WeDevs\Dokan\Upgrade;
 
 use ActionScheduler;
+use WeDevs\Dokan\Abstracts\StatusElement;
 use WeDevs\Dokan\Admin\Status\Status;
 use WeDevs\Dokan\Admin\Status\StatusElementFactory;
-use WeDevs\Dokan\Admin\Status\TableRow;
 
 class StatusSection {
+
+    /**
+     * How many of the latest data update jobs the Status page lists
+     *
+     * @since DOKAN_SINCE
+     */
+    const JOBS_LIMIT = 100;
 
     /**
      * Get the Scheduled Actions page that lists the data update jobs
@@ -21,36 +28,6 @@ class StatusSection {
     }
 
     /**
-     * Get a readable name for an upgrader class, e.g. Dokan Pro 5.1.3
-     *
-     * @since DOKAN_SINCE
-     *
-     * @param string $upgrader Upgrader class name
-     *
-     * @return string
-     */
-    public static function get_upgrader_label( $upgrader ) {
-        $upgrader = ltrim( $upgrader, '\\' );
-        $class    = substr( strrchr( '\\' . $upgrader, '\\' ), 1 );
-
-        if ( 0 !== strpos( $class, 'V_' ) ) {
-            return $class;
-        }
-
-        $version = str_replace( [ 'V_', '_' ], [ '', '.' ], $class );
-
-        if ( 0 === strpos( $upgrader, 'WeDevs\\DokanPro\\' ) ) {
-            return 'Dokan Pro ' . $version;
-        }
-
-        if ( 0 === strpos( $upgrader, 'WeDevs\\Dokan\\' ) ) {
-            return 'Dokan Lite ' . $version;
-        }
-
-        return $version;
-    }
-
-    /**
      * Show the data update jobs and their logs on the Dokan Status page
      *
      * @since DOKAN_SINCE
@@ -60,25 +37,13 @@ class StatusSection {
      * @return void
      */
     public static function add_section( Status $status ) {
-        $action_ids = as_get_scheduled_actions(
-            [
-                'group'    => Manager::GROUP,
-                'per_page' => 30,
-                'orderby'  => 'date',
-                'order'    => 'DESC',
-            ],
-            'ids'
-        );
+        $jobs = self::get_jobs();
 
-        if ( empty( $action_ids ) ) {
+        if ( empty( $jobs ) ) {
             return;
         }
 
-        // Oldest first, so the table reads in the order the updates ran.
-        sort( $action_ids, SORT_NUMERIC );
-
-        $date_format = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
-        $table       = StatusElementFactory::table( 'data_update_jobs' )
+        $table = StatusElementFactory::table( 'data_update_jobs' )
             ->set_headers(
                 [
                     __( 'Update', 'dokan-lite' ),
@@ -88,31 +53,8 @@ class StatusSection {
                 ]
             );
 
-        foreach ( $action_ids as $action_id ) {
-            $action     = ActionScheduler::store()->fetch_action( $action_id );
-            $job_status = ActionScheduler::store()->get_status( $action_id );
-            $args       = $action->get_args();
-            $date       = $action->get_schedule()->get_date();
-            $log        = [];
-
-            foreach ( ActionScheduler::logger()->get_logs( $action_id ) as $entry ) {
-                $log[] = esc_html( wp_date( 'H:i:s', $entry->get_date()->getTimestamp() ) . ' ' . $entry->get_message() );
-            }
-
-            // The last entry of a failed job holds its error.
-            if ( 'failed' === $job_status && $log ) {
-                $log[] = '<strong style="color:#cf222e">' . array_pop( $log ) . '</strong>';
-            }
-
-            $table->add(
-                self::get_row(
-                    'job_' . $action_id,
-                    isset( $args['upgrader'] ) ? self::get_upgrader_label( $args['upgrader'] ) : __( 'Finish update', 'dokan-lite' ),
-                    $job_status,
-                    $date ? wp_date( $date_format, $date->getTimestamp() ) : '',
-                    implode( '<br>', $log )
-                )
-            );
+        foreach ( $jobs as $job ) {
+            $table->add( self::get_row( $job ) );
         }
 
         $status->add(
@@ -129,43 +71,122 @@ class StatusSection {
     }
 
     /**
-     * Build one row of the data update table
+     * Get the latest data update jobs as plain rows, in the order they run
      *
      * @since DOKAN_SINCE
      *
-     * @param string $id         Row id
-     * @param string $label      Update name
-     * @param string $job_status Job status
-     * @param string $date       Formatted date
-     * @param string $log        Log lines as escaped HTML
-     *
-     * @return TableRow
+     * @return array[]
      */
-    protected static function get_row( $id, $label, $job_status, $date, $log ) {
-        $statuses = [
-            'complete'    => [ __( 'Complete', 'dokan-lite' ), '#1a7f37' ],
-            'failed'      => [ __( 'Failed', 'dokan-lite' ), '#cf222e' ],
-            'in-progress' => [ __( 'Running', 'dokan-lite' ), '#0969da' ],
-            'pending'     => [ __( 'Pending', 'dokan-lite' ), '#9a6700' ],
-            'canceled'    => [ __( 'Canceled', 'dokan-lite' ), '#57606a' ],
+    protected static function get_jobs() {
+        $action_ids = as_get_scheduled_actions(
+            [
+                'group'    => Manager::GROUP,
+                'per_page' => self::JOBS_LIMIT,
+                'orderby'  => 'date',
+                'order'    => 'DESC',
+            ],
+            'ids'
+        );
+
+        return array_map( [ self::class, 'get_job' ], array_reverse( $action_ids ) );
+    }
+
+    /**
+     * Get one data update job as a plain row
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param int $action_id Scheduled action id
+     *
+     * @return array
+     */
+    protected static function get_job( $action_id ) {
+        $store  = ActionScheduler::store();
+        $action = $store->fetch_action( $action_id );
+        $args   = $action->get_args();
+        $date   = $action->get_schedule()->get_date();
+        $status = $store->get_status( $action_id );
+        $labels = $store->get_status_labels();
+
+        return [
+            'id'     => $action_id,
+            'update' => isset( $args['upgrader'] ) ? self::get_upgrader_label( $args['upgrader'] ) : __( 'Finish update', 'dokan-lite' ),
+            'status' => $labels[ $status ] ?? $status,
+            'date'   => $date ? dokan_format_datetime( $date->getTimestamp() ) : '',
+            'log'    => self::get_log( $action_id ),
         ];
+    }
 
-        list( $status_label, $color ) = $statuses[ $job_status ] ?? [ $job_status, '#57606a' ];
+    /**
+     * Get the log lines of a job, each with the time it was written
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param int $action_id Scheduled action id
+     *
+     * @return string[]
+     */
+    protected static function get_log( $action_id ) {
+        return array_map(
+            function ( $entry ) {
+                return dokan_format_time( $entry->get_date()->getTimestamp(), 'H:i:s' ) . ' ' . $entry->get_message();
+            },
+            ActionScheduler::logger()->get_logs( $action_id )
+        );
+    }
 
-        // Table cells are printed as HTML, so every dynamic part is escaped here.
-        $cells = [
-            'update' => '<strong>' . esc_html( $label ) . '</strong>',
-            'status' => sprintf( '<strong style="color:%1$s">%2$s</strong>', esc_attr( $color ), esc_html( $status_label ) ),
-            'date'   => esc_html( $date ),
-            'log'    => '<div style="white-space:normal;min-width:280px">' . $log . '</div>',
-        ];
+    /**
+     * Get a readable name for an upgrader class, e.g. Dokan Pro 5.1.3
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param string $upgrader Upgrader class name
+     *
+     * @return string
+     */
+    protected static function get_upgrader_label( $upgrader ) {
+        $namespace = explode( '\\', ltrim( $upgrader, '\\' ) );
+        $plugin    = in_array( 'DokanPro', $namespace, true ) ? 'Dokan Pro' : 'Dokan Lite';
+        $version   = str_replace( [ 'V_', '_' ], [ '', '.' ], end( $namespace ) );
 
-        $row = StatusElementFactory::table_row( $id );
+        return $plugin . ' ' . $version;
+    }
 
-        foreach ( $cells as $key => $html ) {
-            $row->add( StatusElementFactory::table_column( $id . '_' . $key )->set_title( $html ) );
+    /**
+     * Build the table row of a job
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param array $job Job row from get_job()
+     *
+     * @return StatusElement
+     */
+    protected static function get_row( array $job ) {
+        return StatusElementFactory::table_row( 'job_' . $job['id'] )
+            ->add( self::get_column( 'update', [ $job['update'] ] ) )
+            ->add( self::get_column( 'status', [ $job['status'] ] ) )
+            ->add( self::get_column( 'date', [ $job['date'] ] ) )
+            ->add( self::get_column( 'log', $job['log'] ) );
+    }
+
+    /**
+     * Build a table column that shows one paragraph per line
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param string   $id    Column id
+     * @param string[] $lines Plain text lines
+     *
+     * @return StatusElement
+     */
+    protected static function get_column( $id, array $lines ) {
+        $column = StatusElementFactory::table_column( $id );
+
+        foreach ( $lines as $index => $line ) {
+            // The Status page prints a paragraph title as HTML.
+            $column->add( StatusElementFactory::paragraph( $id . '_' . $index )->set_title( esc_html( $line ) ) );
         }
 
-        return $row;
+        return $column;
     }
 }
