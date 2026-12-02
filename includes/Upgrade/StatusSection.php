@@ -3,15 +3,17 @@
 namespace WeDevs\Dokan\Upgrade;
 
 use ActionScheduler;
+use ActionScheduler_Store;
+use WeDevs\Dokan\Admin\Status\StatusSchema;
 
 class StatusSection {
 
     /**
-     * How many of the latest data update jobs the Status page lists
+     * How many data update jobs the Status page lists per page
      *
      * @since DOKAN_SINCE
      */
-    const JOBS_LIMIT = 100;
+    const PER_PAGE = 10;
 
     /**
      * Get the Scheduled Actions page that lists the data update jobs
@@ -30,15 +32,29 @@ class StatusSection {
      * @since DOKAN_SINCE
      *
      * @param array $elements Status page elements
+     * @param array $args     Status request arguments, with this table's page
      *
      * @return array
      */
-    public static function add_section( array $elements ): array {
-        $action_ids = self::get_action_ids();
+    public static function add_section( array $elements, array $args = [] ): array {
+        $total = (int) ActionScheduler::store()->query_actions( [ 'group' => Manager::GROUP ], 'count' );
 
-        if ( empty( $action_ids ) ) {
+        // No data update has run, so there is nothing to show.
+        if ( ! $total ) {
             return $elements;
         }
+
+        $page       = min( StatusSchema::get_table_page( $args, 'data_update_jobs' ), (int) ceil( $total / self::PER_PAGE ) );
+        $action_ids = as_get_scheduled_actions(
+            [
+                'group'    => Manager::GROUP,
+                'per_page' => self::PER_PAGE,
+                'offset'   => ( $page - 1 ) * self::PER_PAGE,
+                'orderby'  => 'date',
+                'order'    => 'DESC',
+            ],
+            'ids'
+        );
 
         $elements[] = [
             'id'          => 'data_updates',
@@ -57,6 +73,9 @@ class StatusSection {
                 __( 'Log', 'dokan-lite' ),
             ],
             'rows'       => array_map( [ self::class, 'get_row' ], $action_ids ),
+            'total'      => $total,
+            'page'       => $page,
+            'per_page'   => self::PER_PAGE,
         ];
         $elements[] = [
             'id'         => 'data_update_scheduled_actions',
@@ -67,27 +86,6 @@ class StatusSection {
         ];
 
         return $elements;
-    }
-
-    /**
-     * Get the latest data update jobs, in the order they run
-     *
-     * @since DOKAN_SINCE
-     *
-     * @return int[]
-     */
-    protected static function get_action_ids() {
-        $action_ids = as_get_scheduled_actions(
-            [
-                'group'    => Manager::GROUP,
-                'per_page' => self::JOBS_LIMIT,
-                'orderby'  => 'date',
-                'order'    => 'DESC',
-            ],
-            'ids'
-        );
-
-        return array_reverse( $action_ids );
     }
 
     /**
@@ -141,12 +139,31 @@ class StatusSection {
         $date   = $action->get_schedule()->get_date();
         $status = $store->get_status( $action_id );
         $labels = $store->get_status_labels();
+        $tones  = [
+            ActionScheduler_Store::STATUS_COMPLETE => 'success',
+            ActionScheduler_Store::STATUS_FAILED   => 'destructive',
+            ActionScheduler_Store::STATUS_RUNNING  => 'secondary',
+            ActionScheduler_Store::STATUS_PENDING  => 'warning',
+        ];
+
+        $log = self::get_log( $action_id );
+
+        // A failed job's last log line is the failure.
+        if ( ActionScheduler_Store::STATUS_FAILED === $status && $log ) {
+            $log[] = [
+                'text' => array_pop( $log ),
+                'tone' => 'destructive',
+            ];
+        }
 
         return [
             isset( $args['upgrader'] ) ? self::get_upgrader_label( $args['upgrader'] ) : __( 'Finish update', 'dokan-lite' ),
-            $labels[ $status ] ?? $status,
+            [
+                'badge' => $labels[ $status ] ?? $status,
+                'tone'  => $tones[ $status ] ?? '',
+            ],
             $date ? dokan_format_datetime( $date->getTimestamp() ) : '',
-            self::get_log( $action_id ),
+            $log,
         ];
     }
 }

@@ -71,7 +71,13 @@ class AdminDashboardController extends DokanRESTAdminController {
                     'methods'             => WP_REST_Server::READABLE,
                     'callback'            => array( $this, 'get_status' ),
                     'permission_callback' => array( $this, 'check_permission' ),
-                    'args'                => array(),
+                    'args'                => array(
+                        'tables' => array(
+                            'description' => __( 'Requested page of each status table, keyed by table id.', 'dokan-lite' ),
+                            'type'        => 'object',
+                            'default'     => array(),
+                        ),
+                    ),
                 ),
             )
         );
@@ -176,7 +182,7 @@ class AdminDashboardController extends DokanRESTAdminController {
     }
 
     public function get_status( $request ) {
-        return rest_ensure_response( StatusSchema::get_schema() );
+        return rest_ensure_response( StatusSchema::get_schema( [ 'tables' => (array) $request->get_param( 'tables' ) ] ) );
     }
 
     /**

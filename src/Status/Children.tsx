@@ -11,8 +11,11 @@ const PARENT_KEYS: Record< string, ParentKey > = {
     subsection: 'subsection_id',
 };
 
-// The flat list of Status elements the REST API returns.
-export const StatusContext = createContext< StatusElement[] >( [] );
+// The flat list of Status elements the REST API returns, and a setter for a table's requested page.
+export const StatusContext = createContext< {
+    elements: StatusElement[];
+    setTable: ( id: string, page: number ) => void;
+} >( { elements: [], setTable: () => undefined } );
 
 // Get the children of an element, or the top level elements without a parent.
 export const getChildren = (
@@ -33,7 +36,7 @@ export const getChildren = (
 };
 
 const Children = ( { parent }: { parent: StatusElement } ) => {
-    const elements = useContext( StatusContext );
+    const { elements } = useContext( StatusContext );
 
     return (
         <>

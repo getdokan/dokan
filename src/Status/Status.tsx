@@ -3,10 +3,15 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@wedevs/plugin-ui';
 import Children, { StatusContext, getChildren } from './Children';
 import SettingsParser from './SettingsParser';
 import apiFetch from '@wordpress/api-fetch';
+import { addQueryArgs } from '@wordpress/url';
 import { __ } from '@wordpress/i18n';
 
-// A table cell line: a text, or a text shown as code.
-type StatusLine = string | { code: string };
+// A table cell line: a text, a text shown as code, a coloured text, or a badge.
+export type StatusLine =
+    | string
+    | { code: string }
+    | { text: string; tone: string }
+    | { badge: string; tone: string };
 
 // One element of the flat Status schema, see StatusSchema.php.
 export type StatusElement = {
@@ -19,6 +24,9 @@ export type StatusElement = {
     subsection_id?: string;
     headers?: string[];
     rows?: Array< Array< StatusLine | StatusLine[] > >;
+    total?: number;
+    page?: number;
+    per_page?: number;
     url?: string;
     request?: string;
     endpoint?: string;
@@ -28,15 +36,30 @@ export type StatusElement = {
 const Status = () => {
     const [ elements, setElements ] = useState< StatusElement[] >( [] );
     const [ loading, setLoading ] = useState< boolean >( true );
+    const [ tables, setTables ] = useState< Record< string, number > >( {} );
 
+    // Changing a table's page fetches the schema again; only the newest answer is kept.
     useEffect( () => {
+        let stale = false;
+        const keep = ( data: StatusElement[] ) =>
+            ! stale && setElements( data );
+
         apiFetch< StatusElement[] >( {
-            path: 'dokan/v1/admin/dashboard/status',
+            path: addQueryArgs( 'dokan/v1/admin/dashboard/status', {
+                tables,
+            } ),
         } )
-            .then( ( data ) => setElements( data ) )
-            .catch( () => setElements( [] ) )
+            .then( keep )
+            .catch( () => keep( [] ) )
             .finally( () => setLoading( false ) );
-    }, [] );
+
+        return () => {
+            stale = true;
+        };
+    }, [ tables ] );
+
+    const setTable = ( id: string, page: number ) =>
+        setTables( ( previous ) => ( { ...previous, [ id ]: page } ) );
 
     const topLevel = getChildren( elements );
     const tabs = topLevel.filter( ( element ) => 'tab' === element.type );
@@ -152,7 +175,7 @@ const Status = () => {
             </h2>
             <main className="max-w-full mx-auto pb-10 lg:py-5 lg:px-0">
                 <div className="space-y-6 sm:px-6 lg:px-0">
-                    <StatusContext.Provider value={ elements }>
+                    <StatusContext.Provider value={ { elements, setTable } }>
                         { tabs.length > 0 ? (
                             // Top level tabs show as plugin-ui tabs; the other top level elements show in the first one.
                             <Tabs

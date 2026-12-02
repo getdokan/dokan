@@ -10,7 +10,7 @@ import Link from './Elements/Link';
 import Button from './Elements/Button';
 
 const SettingsParser = ( { element }: { element: StatusElement } ) => {
-    const elements = useContext( StatusContext );
+    const { elements } = useContext( StatusContext );
 
     switch ( element.type ) {
         case 'section':

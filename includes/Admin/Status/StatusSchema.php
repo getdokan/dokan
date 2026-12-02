@@ -19,12 +19,17 @@ use Throwable;
  * - `link`: `title`, `url`.
  * - `button`: `title`, `endpoint`, `request` (`GET` or `POST`), `payload`.
  * - `table`: `headers`, and `rows` where each row is a list of cells. A cell
- *   is a line or a list of lines, and a line is a text or `[ 'code' => text ]`.
+ *   is a line or a list of lines, and a line is a text, `[ 'code' => text ]`,
+ *   a coloured `[ 'text' => text, 'tone' => tone ]` or a pill
+ *   `[ 'badge' => text, 'tone' => tone ]` (tone `success`, `warning`,
+ *   `destructive` or `secondary`; anything else is neutral). A table can page
+ *   its rows on the server: it sets `total`, `page` and `per_page`, and the
+ *   provider reads the requested page with get_table_page().
  *
  * Any element can set `priority` (default 10) to change its place among the
  * others. All text is plain text; the page escapes it.
  *
- * Extension point: `apply_filters( 'dokan_get_admin_status_schema', $elements )`
+ * Extension point: `apply_filters( 'dokan_get_admin_status_schema', $elements, $args )`
  *
  * @since DOKAN_SINCE
  */
@@ -42,9 +47,11 @@ class StatusSchema {
      *
      * @since DOKAN_SINCE
      *
+     * @param array $args Request arguments, e.g. `tables` with each table's page
+     *
      * @return array Flat array of status elements.
      */
-    public static function get_schema(): array {
+    public static function get_schema( array $args = [] ): array {
         // The Status page fired this action before the flat schema; its callbacks no longer run.
         if ( has_action( 'dokan_status_after_describing_elements' ) ) {
             _deprecated_hook( 'dokan_status_after_describing_elements', 'DOKAN_SINCE', 'dokan_get_admin_status_schema' );
@@ -59,8 +66,9 @@ class StatusSchema {
              * @since DOKAN_SINCE
              *
              * @param array $elements Flat array of status elements.
+             * @param array $args     Request arguments; read a table's page with get_table_page().
              */
-            $elements = (array) apply_filters( 'dokan_get_admin_status_schema', [] );
+            $elements = (array) apply_filters( 'dokan_get_admin_status_schema', [], $args );
         } catch ( Throwable $e ) {
             // A failing provider must not take the page down.
             dokan_log( sprintf( 'Dokan Status page: %s in %s:%d', $e->getMessage(), $e->getFile(), $e->getLine() ), 'error' );
@@ -120,6 +128,12 @@ class StatusSchema {
                 fn( $row ) => array_map( [ self::class, 'cell' ], array_values( (array) $row ) ),
                 array_values( (array) ( $element['rows'] ?? [] ) )
             );
+
+            foreach ( [ 'total', 'page', 'per_page' ] as $key ) {
+                if ( isset( $element[ $key ] ) ) {
+                    $element[ $key ] = absint( $element[ $key ] );
+                }
+            }
         }
 
         return array_merge( $element, $parent );
@@ -135,7 +149,7 @@ class StatusSchema {
      * @return string|array
      */
     protected static function cell( $cell ) {
-        if ( is_array( $cell ) && ! isset( $cell['code'] ) ) {
+        if ( is_array( $cell ) && ! isset( $cell['code'] ) && ! isset( $cell['text'] ) && ! isset( $cell['badge'] ) ) {
             return array_map( [ self::class, 'line' ], array_values( $cell ) );
         }
 
@@ -143,7 +157,7 @@ class StatusSchema {
     }
 
     /**
-     * Turn a table cell line into a text or a code line
+     * Turn a table cell line into a text, a code line, a coloured text or a badge
      *
      * @since DOKAN_SINCE
      *
@@ -156,7 +170,32 @@ class StatusSchema {
             return [ 'code' => self::text( $line['code'] ) ];
         }
 
+        foreach ( [ 'text', 'badge' ] as $key ) {
+            if ( is_array( $line ) && isset( $line[ $key ] ) ) {
+                return [
+                    $key   => self::text( $line[ $key ] ),
+                    'tone' => self::text( $line['tone'] ?? '' ),
+                ];
+            }
+        }
+
         return self::text( $line );
+    }
+
+    /**
+     * Get a table's requested page
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param array  $args     Request arguments get_schema() passed to the filter
+     * @param string $table_id Table element id
+     *
+     * @return int From 1
+     */
+    public static function get_table_page( array $args, string $table_id ): int {
+        $tables = (array) ( $args['tables'] ?? [] );
+
+        return max( 1, absint( $tables[ $table_id ] ?? 1 ) );
     }
 
     /**

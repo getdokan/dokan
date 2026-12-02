@@ -120,6 +120,12 @@ class StatusSchemaTest extends DokanTestCase {
                             'value' => 7,
                         ],
                         [ [ [ 'code' => '/path/to/file.php' ], 'second line' ], null ],
+                        [
+                            [
+                                'text' => 'Failed &amp; logged',
+                                'tone' => 'destructive',
+                            ],
+                        ],
                     ],
                 ],
             ]
@@ -132,6 +138,12 @@ class StatusSchemaTest extends DokanTestCase {
             [
                 [ "Vendor\u{2019}s store", '7' ],
                 [ [ [ 'code' => '/path/to/file.php' ], 'second line' ], '' ],
+                [
+                    [
+                        'text' => 'Failed & logged',
+                        'tone' => 'destructive',
+                    ],
+                ],
             ],
             $table['rows']
         );
@@ -245,11 +257,50 @@ class StatusSchemaTest extends DokanTestCase {
         $elements = StatusSection::add_section( [] );
 
         $this->assertSame( [ 'data_updates', 'data_update_jobs', 'data_update_scheduled_actions' ], array_column( $elements, 'id' ) );
-        $this->assertSame( 'Dokan Lite 5.0.0', $elements[1]['rows'][0][0] );
-        $this->assertSame( 'Finish update', $elements[1]['rows'][1][0] );
+        $this->assertSame( 'Finish update', $elements[1]['rows'][0][0], 'The newest job comes first.' );
+        $this->assertSame( 'Dokan Lite 5.0.0', $elements[1]['rows'][1][0] );
+        $this->assertSame( 'warning', $elements[1]['rows'][0][1]['tone'], 'A pending job shows a warning badge.' );
         $this->assertIsArray( $elements[1]['rows'][0][3], 'The log cell is a list of lines.' );
 
         as_unschedule_all_actions( '', [], Manager::GROUP );
+    }
+
+    public function test_a_failed_job_shows_its_failure_in_red() {
+        $id = as_schedule_single_action( time(), Manager::FINISH_HOOK, [], Manager::GROUP );
+        \ActionScheduler::store()->mark_failure( $id );
+        \ActionScheduler::logger()->log( $id, 'action failed via Async Request: probe' );
+
+        $row = StatusSection::add_section( [] )[1]['rows'][0];
+        $log = $row[3];
+
+        $this->assertSame( 'destructive', $row[1]['tone'] );
+        $this->assertSame( 'destructive', end( $log )['tone'] );
+        $this->assertStringEndsWith( 'action failed via Async Request: probe', end( $log )['text'] );
+        $this->assertIsString( $log[0], 'The lines before the failure stay plain.' );
+
+        as_unschedule_all_actions( '', [], Manager::GROUP );
+    }
+
+    public function test_data_update_jobs_are_paged_newest_first() {
+        for ( $i = 0; $i < StatusSection::PER_PAGE + 3; $i++ ) {
+            as_schedule_single_action( time() + $i, Manager::FINISH_HOOK, [ $i ], Manager::GROUP );
+        }
+
+        $table = fn( $page ) => $this->find( StatusSection::add_section( [], [ 'tables' => [ 'data_update_jobs' => $page ] ] ), 'data_update_jobs' );
+
+        $second = $table( 2 );
+        $this->assertSame( StatusSection::PER_PAGE + 3, $second['total'] );
+        $this->assertSame( 2, $second['page'] );
+        $this->assertSame( StatusSection::PER_PAGE, $second['per_page'] );
+        $this->assertCount( 3, $second['rows'] );
+        $this->assertSame( 2, $table( 99 )['page'], 'A page past the end shows the last page.' );
+
+        as_unschedule_all_actions( '', [], Manager::GROUP );
+    }
+
+    public function test_table_page_is_a_page_number() {
+        $this->assertSame( 3, StatusSchema::get_table_page( [ 'tables' => [ 'probe' => '-3' ] ], 'probe' ) );
+        $this->assertSame( 1, StatusSchema::get_table_page( [], 'probe' ) );
     }
 
     public function test_overridden_templates_show_their_path_as_code() {
