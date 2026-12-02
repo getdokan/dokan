@@ -33,10 +33,7 @@ const Tab = ( {
                     >
                         { tabs.map( ( tab ) => {
                             return (
-                                <option
-                                    data-hook={ tab.hook_key }
-                                    key={ tab.id }
-                                >
+                                <option data-hook={ tab.id } key={ tab.id }>
                                     { tab.title }
                                 </option>
                             );
@@ -52,7 +49,7 @@ const Tab = ( {
                             { tabs.map( ( tab ) => {
                                 return (
                                     <a
-                                        data-hook={ tab.hook_key }
+                                        data-hook={ tab.id }
                                         key={ tab.id }
                                         href={ tab.id }
                                         onClick={ ( e ) => {

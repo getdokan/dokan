@@ -3,9 +3,6 @@
 namespace WeDevs\Dokan\Upgrade;
 
 use ActionScheduler;
-use WeDevs\Dokan\Abstracts\StatusElement;
-use WeDevs\Dokan\Admin\Status\Status;
-use WeDevs\Dokan\Admin\Status\StatusElementFactory;
 
 class StatusSection {
 
@@ -32,42 +29,44 @@ class StatusSection {
      *
      * @since DOKAN_SINCE
      *
-     * @param Status $status
+     * @param array $elements Status page elements
      *
-     * @return void
+     * @return array
      */
-    public static function add_section( Status $status ) {
+    public static function add_section( array $elements ): array {
         $action_ids = self::get_action_ids();
 
         if ( empty( $action_ids ) ) {
-            return;
+            return $elements;
         }
 
-        $table = StatusElementFactory::table( 'data_update_jobs' )
-            ->set_headers(
-                [
-                    __( 'Update', 'dokan-lite' ),
-                    __( 'Status', 'dokan-lite' ),
-                    __( 'Date', 'dokan-lite' ),
-                    __( 'Log', 'dokan-lite' ),
-                ]
-            );
+        $elements[] = [
+            'id'          => 'data_updates',
+            'type'        => 'section',
+            'title'       => __( 'Data Updates', 'dokan-lite' ),
+            'description' => __( 'Dokan data updates run in the background. This is the log of their jobs.', 'dokan-lite' ),
+        ];
+        $elements[] = [
+            'id'         => 'data_update_jobs',
+            'type'       => 'table',
+            'section_id' => 'data_updates',
+            'headers'    => [
+                __( 'Update', 'dokan-lite' ),
+                __( 'Status', 'dokan-lite' ),
+                __( 'Date', 'dokan-lite' ),
+                __( 'Log', 'dokan-lite' ),
+            ],
+            'rows'       => array_map( [ self::class, 'get_row' ], $action_ids ),
+        ];
+        $elements[] = [
+            'id'         => 'data_update_scheduled_actions',
+            'type'       => 'link',
+            'section_id' => 'data_updates',
+            'title'      => __( 'View in Scheduled Actions', 'dokan-lite' ),
+            'url'        => self::get_progress_url(),
+        ];
 
-        foreach ( $action_ids as $action_id ) {
-            $table->add( self::get_row( $action_id ) );
-        }
-
-        $status->add(
-            StatusElementFactory::section( 'data_updates' )
-                ->set_title( __( 'Data Updates', 'dokan-lite' ) )
-                ->set_description( __( 'Dokan data updates run in the background. This is the log of their jobs.', 'dokan-lite' ) )
-                ->add( $table )
-                ->add(
-                    StatusElementFactory::link( 'data_update_scheduled_actions' )
-                        ->set_title( __( 'View in Scheduled Actions', 'dokan-lite' ) )
-                        ->set_url( self::get_progress_url() )
-                )
-        );
+        return $elements;
     }
 
     /**
@@ -127,13 +126,13 @@ class StatusSection {
     }
 
     /**
-     * Build the table row of a job
+     * Get the table row of a job: update, status, date and log lines
      *
      * @since DOKAN_SINCE
      *
      * @param int $action_id Scheduled action id
      *
-     * @return StatusElement
+     * @return array
      */
     protected static function get_row( $action_id ) {
         $store  = ActionScheduler::store();
@@ -143,31 +142,11 @@ class StatusSection {
         $status = $store->get_status( $action_id );
         $labels = $store->get_status_labels();
 
-        return StatusElementFactory::table_row( 'job_' . $action_id )
-            ->add( self::get_column( 'update', [ isset( $args['upgrader'] ) ? self::get_upgrader_label( $args['upgrader'] ) : __( 'Finish update', 'dokan-lite' ) ] ) )
-            ->add( self::get_column( 'status', [ $labels[ $status ] ?? $status ] ) )
-            ->add( self::get_column( 'date', [ $date ? dokan_format_datetime( $date->getTimestamp() ) : '' ] ) )
-            ->add( self::get_column( 'log', self::get_log( $action_id ) ) );
-    }
-
-    /**
-     * Build a table column that shows one paragraph per line
-     *
-     * @since DOKAN_SINCE
-     *
-     * @param string   $id    Column id
-     * @param string[] $lines Plain text lines
-     *
-     * @return StatusElement
-     */
-    protected static function get_column( $id, array $lines ) {
-        $column = StatusElementFactory::table_column( $id );
-
-        foreach ( $lines as $index => $line ) {
-            // The Status page prints a paragraph title as HTML.
-            $column->add( StatusElementFactory::paragraph( $id . '_' . $index )->set_title( esc_html( $line ) ) );
-        }
-
-        return $column;
+        return [
+            isset( $args['upgrader'] ) ? self::get_upgrader_label( $args['upgrader'] ) : __( 'Finish update', 'dokan-lite' ),
+            $labels[ $status ] ?? $status,
+            $date ? dokan_format_datetime( $date->getTimestamp() ) : '',
+            self::get_log( $action_id ),
+        ];
     }
 }

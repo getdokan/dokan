@@ -1,5 +1,5 @@
 import { StatusElement } from '../Status';
-import { RawHTML, useState } from '@wordpress/element';
+import { useState } from '@wordpress/element';
 import apiFetch from '@wordpress/api-fetch';
 import { addQueryArgs } from '@wordpress/url';
 
@@ -14,19 +14,17 @@ const Button = ( { element }: { element: StatusElement } ) => {
                 : element.endpoint;
 
         const args = {
-            path: element.endpoint,
+            path,
             method: element.request,
             data: 'GET' !== element.request ? element.payload : {},
         };
 
-        apiFetch( args ).then( ( response ) => {
-            setIsClicked( false );
-        } );
+        apiFetch( args ).then( () => setIsClicked( false ) );
     };
     return (
         <div className="status-button-wrapper">
             <button
-                data-hook={ element.hook_key }
+                data-hook={ element.id }
                 onClick={ onClick }
                 disabled={ isClicked }
                 type="button"
@@ -42,7 +40,7 @@ const Button = ( { element }: { element: StatusElement } ) => {
                             hover:bg-[#633dd4]
                             focus-visible:outline-none"
             >
-                <RawHTML>{ element.title }</RawHTML>
+                { element.title }
             </button>
         </div>
     );

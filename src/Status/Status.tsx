@@ -2,134 +2,57 @@ import { useEffect, useState } from '@wordpress/element';
 import Menu from './Menu';
 import Tab from './Tab';
 import SettingsParser from './SettingsParser';
+import { StatusContext, getChildren } from './Children';
 import apiFetch from '@wordpress/api-fetch';
 import { __ } from '@wordpress/i18n';
 import { twMerge } from 'tailwind-merge';
 
+// One element of the flat Status schema, see StatusSchema.php.
 export type StatusElement = {
-    headers?: Array< string >;
-    payload?: Object;
-    request?: string;
-    endpoint?: string;
-    url?: string;
-    title_text?: string;
     id: string;
     type: string;
     title?: string;
     description?: string;
-    icon?: string;
-    data?: string;
-    hook_key?: string;
-    children?: Array< StatusElement >;
+    page_id?: string;
+    tab_id?: string;
+    section_id?: string;
+    subsection_id?: string;
+    headers?: string[];
+    rows?: Array< Array< string | string[] > >;
+    url?: string;
+    request?: string;
+    endpoint?: string;
+    payload?: Record< string, unknown >;
 };
 
 const Status = () => {
-    const [ allSettings, setAllSettings ] = useState< Array< StatusElement > >(
-        []
-    );
-    const [ loading, setLoading ] = useState< boolean >( true );
-    const [ pages, setPages ] = useState< StatusElement[] >( [] );
-    const [ selectedPage, setSelectedPage ] = useState< string >( '' );
-
-    const [ tabs, setTabs ] = useState< StatusElement[] >( [] );
-    const [ selectedTab, setSelectedTab ] = useState< string >( '' );
     const [ elements, setElements ] = useState< StatusElement[] >( [] );
+    const [ loading, setLoading ] = useState< boolean >( true );
+    const [ selectedPage, setSelectedPage ] = useState< string >( '' );
+    const [ selectedTab, setSelectedTab ] = useState< string >( '' );
 
     useEffect( () => {
-        apiFetch< Array< StatusElement > >( {
+        apiFetch< StatusElement[] >( {
             path: 'dokan/v1/admin/dashboard/status',
         } )
-            .then( ( data ) => {
-                setAllSettings( data );
-                setLoading( false );
-            } )
-            .catch( () => {
-                setLoading( false );
-            } );
+            .then( ( data ) => setElements( data ) )
+            .catch( () => setElements( [] ) )
+            .finally( () => setLoading( false ) );
     }, [] );
 
-    useEffect( () => {
-        if ( ! loading ) {
-            setPages(
-                allSettings.filter( ( child ) => child.type === 'page' )
-            );
-        }
-    }, [ allSettings, loading ] );
-
-    useEffect( () => {
-        if ( ! loading && pages.length > 0 ) {
-            setSelectedPage(
-                selectedPage === '' ? pages[ 0 ].id : selectedPage
-            );
-        }
-    }, [ pages, loading, selectedPage ] );
-
-    useEffect( () => {
-        if ( loading ) {
-            return;
-        }
-        if ( pages?.length > 0 ) {
-            setTabs(
-                pages
-                    ?.find( ( child ) => child.id === selectedPage )
-                    ?.children.filter( ( child ) => child.type === 'tab' )
-            );
-        } else {
-            setTabs( allSettings?.filter( ( child ) => child.type === 'tab' ) );
-        }
-    }, [ allSettings, pages, selectedPage, loading ] );
-
-    useEffect( () => {
-        if ( loading ) {
-            return;
-        }
-        if ( tabs?.length > 0 ) {
-            setSelectedTab( selectedTab === '' ? tabs[ 0 ].id : selectedTab );
-        }
-    }, [ tabs, loading, selectedTab ] );
-
-    useEffect( () => {
-        if ( loading ) {
-            return;
-        }
-
-        if ( ! pages?.length && ! tabs?.length ) {
-            setElements( allSettings );
-        } else if ( pages?.length && ! tabs?.length && '' !== selectedPage ) {
-            setElements(
-                pages.find( ( child ) => child.id === selectedPage ).children
-            );
-        } else if ( ! pages?.length && tabs?.length && '' !== selectedTab ) {
-            setElements(
-                tabs.find( ( child ) => child.id === selectedTab ).children
-            );
-        } else if (
-            pages?.length &&
-            tabs?.length &&
-            '' !== selectedPage &&
-            '' !== selectedTab
-        ) {
-            setElements(
-                tabs.find( ( child ) => child.id === selectedTab ).children
-            );
-        }
-    }, [ allSettings, pages, selectedPage, tabs, selectedTab, loading ] );
-
-    const onMenuClick = ( page: string ) => {
-        if ( ! page ) {
-            return;
-        }
-
-        setSelectedPage( page );
-    };
-
-    const onTabClick = ( tab: string ) => {
-        if ( ! tab ) {
-            return;
-        }
-
-        setSelectedTab( tab );
-    };
+    // Without a page or tab, getChildren() returns the top level elements.
+    const pages = getChildren( elements ).filter(
+        ( element ) => 'page' === element.type
+    );
+    const page =
+        pages.find( ( item ) => item.id === selectedPage ) ?? pages[ 0 ];
+    const tabs = getChildren( elements, page ).filter(
+        ( element ) => 'tab' === element.type
+    );
+    const tab = tabs.find( ( item ) => item.id === selectedTab ) ?? tabs[ 0 ];
+    const content = getChildren( elements, tab ?? page ).filter(
+        ( element ) => ! [ 'page', 'tab' ].includes( element.type )
+    );
 
     if ( loading ) {
         return (
@@ -237,13 +160,12 @@ const Status = () => {
             </h2>
             <main className="max-w-full mx-auto pb-10 lg:py-5 lg:px-0">
                 <div className="lg:grid lg:grid-cols-12 lg:gap-x-5">
-                    { pages && '' !== selectedPage && pages.length > 0 && (
+                    { pages.length > 0 && (
                         <Menu
-                            key="admin-status-menu"
                             pages={ pages }
                             loading={ loading }
-                            activePage={ selectedPage }
-                            onMenuClick={ onMenuClick }
+                            activePage={ page.id }
+                            onMenuClick={ setSelectedPage }
                         />
                     ) }
 
@@ -253,27 +175,24 @@ const Status = () => {
                             pages.length ? 'lg:col-span-9' : 'lg:col-span-12'
                         ) }
                     >
-                        { tabs && '' !== selectedTab && (
+                        { tabs.length > 0 && (
                             <Tab
-                                key="admin-status-tab"
                                 tabs={ tabs }
                                 loading={ loading }
-                                selectedTab={ selectedTab }
-                                onTabClick={ onTabClick }
+                                selectedTab={ tab.id }
+                                onTabClick={ setSelectedTab }
                             />
                         ) }
 
-                        { elements.map( ( element: StatusElement ) => {
-                            return (
+                        <StatusContext.Provider value={ elements }>
+                            { content.map( ( element ) => (
                                 <SettingsParser
-                                    key={
-                                        element.hook_key + 'admin-status-parser'
-                                    }
+                                    key={ element.id }
                                     element={ element }
                                 />
-                            );
-                        } ) }
-                        { ! loading && elements.length === 0 && (
+                            ) ) }
+                        </StatusContext.Provider>
+                        { content.length === 0 && (
                             <div className="bg-white text-center rounded-lg shadow-sm p-6 flex flex-col items-center justify-center min-h-screen">
                                 <svg
                                     width="146"
