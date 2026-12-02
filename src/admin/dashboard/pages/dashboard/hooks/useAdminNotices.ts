@@ -1,5 +1,6 @@
 import { useState, useEffect } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { useToast } from '@getdokan/dokan-ui';
 import { AdminNoticesData, AdminNotice } from '../types';
 import {
     fetchAdminNotices,
@@ -28,11 +29,47 @@ export const useAdminNotices = ( {
     const [ actionLoading, setActionLoading ] = useState< {
         [ key: number ]: boolean;
     } >( {} );
+    const toast = useToast();
 
-    // Fetch notices function
-    const fetchNotices = async () => {
+    // Remember the toasts on screen, so each one shows once on whichever admin page is open.
+    const getNewToasts = ( newNotices: AdminNoticesData ) => {
+        const key = `dokan_notice_toasts_${ endpoint }_${ scope }`;
+        const toasts = newNotices.filter( ( notice ) => notice.toast );
+
         try {
-            setLoading( true );
+            const shown: string[] = JSON.parse(
+                window.localStorage.getItem( key ) || '[]'
+            );
+
+            window.localStorage.setItem(
+                key,
+                JSON.stringify( toasts.map( ( notice ) => notice.toast ) )
+            );
+
+            return toasts.filter(
+                ( notice ) => ! shown.includes( notice.toast )
+            );
+        } catch ( e ) {
+            return [];
+        }
+    };
+
+    // Toast each notice this browser has not toasted yet, e.g. the data update started or completed.
+    const showToasts = ( newNotices: AdminNoticesData ) => {
+        getNewToasts( newNotices ).forEach( ( notice ) => {
+            toast( {
+                type: 'success' === notice.type ? 'success' : 'info',
+                title: notice.toast,
+            } );
+        } );
+    };
+
+    // Fetch notices function; a refresh keeps the current notices on screen while it loads.
+    const fetchNotices = async ( refresh = false ) => {
+        try {
+            if ( ! refresh ) {
+                setLoading( true );
+            }
             setError( null );
             const response = await fetchAdminNotices( endpoint, scope );
 
@@ -65,7 +102,11 @@ export const useAdminNotices = ( {
                     return notice;
                 } );
 
+            showToasts( processedNotices );
             setNotices( processedNotices );
+            setCurrentNotice( ( prev ) =>
+                prev > processedNotices.length ? 1 : prev
+            );
         } catch ( err ) {
             setError(
                 err instanceof Error ? err.message : 'Failed to fetch notices'
@@ -74,6 +115,24 @@ export const useAdminNotices = ( {
             setLoading( false );
         }
     };
+
+    // A notice can ask for the notices to be fetched again, e.g. while the data update runs.
+    const refreshInterval = notices.find(
+        ( notice ) => notice.refresh_interval
+    )?.refresh_interval;
+
+    useEffect( () => {
+        if ( ! refreshInterval ) {
+            return;
+        }
+
+        const timer = setInterval(
+            () => fetchNotices( true ),
+            refreshInterval * 1000
+        );
+
+        return () => clearInterval( timer );
+    }, [ refreshInterval ] );
 
     // Auto-slide functionality
     useEffect( () => {
@@ -132,6 +191,12 @@ export const useAdminNotices = ( {
             // Handle AJAX request if ajax_data exists (like Vue component)
             if ( action.ajax_data ) {
                 await executeNoticeAction( action.ajax_data );
+            }
+
+            // Fetch the notices again instead of reloading the page.
+            if ( action.refresh ) {
+                await fetchNotices( true );
+                return;
             }
 
             // Remove notice from array first (like Vue component)

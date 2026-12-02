@@ -71,7 +71,30 @@ export default {
             loading: false,
             button_text: '',
             current_notice: 1,
-            task_completed: false
+            task_completed: false,
+            refresh_timer: null
+        }
+    },
+
+    computed: {
+        // A notice can ask for the notices to be fetched again, e.g. while the data update runs.
+        refreshInterval() {
+            const notice = this.notices.find( ( item ) => item.refresh_interval );
+
+            return notice ? notice.refresh_interval : 0;
+        }
+    },
+
+    watch: {
+        refreshInterval( seconds ) {
+            clearInterval( this.refresh_timer );
+
+            this.$nextTick( () => {
+                // The React dashboard keeps a hidden copy of these notices, which must not poll or toast.
+                if ( seconds && this.$el.offsetParent ) {
+                    this.refresh_timer = setInterval( () => this.fetch(), seconds * 1000 );
+                }
+            } );
         }
     },
 
@@ -90,7 +113,7 @@ export default {
                 },
             } ).done( response => {
                 // Add close action to notices with show_close_button
-                this.notices = response
+                const notices = response
                     .filter( notice => notice.description || notice.title )
                     .map( notice => {
                         if ( notice.show_close_button ) {
@@ -110,8 +133,62 @@ export default {
                         }
                         return notice;
                     } );
+
+                clearInterval( this.timer );
+                this.notices = notices;
+                this.current_notice = Math.min( this.current_notice, notices.length ) || 1;
                 this.startAutoSlide();
+                this.$nextTick( () => this.showToasts( notices ) );
             } );
+        },
+
+        // Toast each notice this browser has not toasted yet, e.g. the data update started or completed.
+        showToasts( notices ) {
+            const dokanUI = window.dokan && window.dokan.dokanUI;
+
+            // The React dashboard keeps a hidden copy of these notices, which must not toast.
+            if ( ! dokanUI || ! this.$el.offsetParent ) {
+                return;
+            }
+
+            this.getNewToasts( notices ).forEach( ( notice ) => {
+                this.mountToaster( dokanUI );
+                // dokan-ui's useToast is a plain function, so it can be called outside React.
+                dokanUI.useToast()( {
+                    type: 'success' === notice.type ? 'success' : 'info',
+                    title: notice.toast,
+                } );
+            } );
+        },
+
+        // Remember the toasts on screen, so each one shows once on whichever admin page is open.
+        getNewToasts( notices ) {
+            const key = `dokan_notice_toasts_${ this.endpoint }_${ this.scope }`;
+            const toasts = notices.filter( ( notice ) => notice.toast );
+
+            try {
+                const shown = JSON.parse( localStorage.getItem( key ) || '[]' );
+
+                localStorage.setItem( key, JSON.stringify( toasts.map( ( notice ) => notice.toast ) ) );
+
+                return toasts.filter( ( notice ) => ! shown.includes( notice.toast ) );
+            } catch ( e ) {
+                return [];
+            }
+        },
+
+        // Mount the dokan-ui toaster the React pages use, once per page.
+        mountToaster( dokanUI ) {
+            if ( document.getElementById( 'dokan-notice-toaster' ) ) {
+                return;
+            }
+
+            const container = document.createElement( 'div' );
+
+            container.id = 'dokan-notice-toaster';
+            container.className = 'dokan-layout';
+            document.body.appendChild( container );
+            wp.element.createRoot( container ).render( wp.element.createElement( dokanUI.DokanToaster ) );
         },
 
         slideNotice( n ) {
@@ -190,6 +267,12 @@ export default {
                 .then(() => {
                     this.button_text = action.completed_text ? action.completed_text : action.text;
                     this.task_completed = true;
+
+                    // Fetch the notices again instead of reloading the page.
+                    if ( action.refresh ) {
+                        this.fetch();
+                        return;
+                    }
 
                     // Remove notice and slide to next
                     this.notices.splice(index, 1);

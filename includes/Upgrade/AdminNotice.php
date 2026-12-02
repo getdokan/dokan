@@ -26,12 +26,14 @@ class AdminNotice {
 
         if ( dokan()->upgrades->has_ongoing_process() ) {
             $notices[] = [
-                'type'        => 'info',
-                'title'       => __( 'Dokan Data Update In Progress', 'dokan-lite' ),
-                'description' => __( 'Dokan is updating your data in the background. The update may take a little while, so please be patient.', 'dokan-lite' ),
-                'priority'    => 1,
-                'scope'       => 'global',
-                'actions'     => [
+                'type'             => 'info',
+                'title'            => __( 'Dokan Data Update In Progress', 'dokan-lite' ),
+                'description'      => __( 'Dokan is updating your data in the background. The update may take a little while, so please be patient.', 'dokan-lite' ),
+                'priority'         => 1,
+                'scope'            => 'global',
+                'toast'            => __( 'Dokan data update started.', 'dokan-lite' ),
+                'refresh_interval' => 10,
+                'actions'          => [
                     [
                         'type'   => 'primary',
                         'text'   => __( 'In Progress', 'dokan-lite' ),
@@ -59,6 +61,7 @@ class AdminNotice {
                     'priority'          => 1,
                     'scope'             => 'global',
                     'show_close_button' => true,
+                    'toast'             => __( 'Dokan data update completed.', 'dokan-lite' ),
                     'ajax_data'         => [
                         'action' => 'dokan_dismiss_data_update_notice',
                         'nonce'  => wp_create_nonce( 'dokan_admin' ),
@@ -88,7 +91,7 @@ class AdminNotice {
                     'text'            => __( 'Update', 'dokan-lite' ),
                     'loading_text'    => __( 'Updating...', 'dokan-lite' ),
                     'competed_text'   => __( 'Updated', 'dokan-lite' ),
-                    'reload'          => true,
+                    'refresh'         => true,
                     'confirm_message' => __( 'It is strongly recommended that you backup your database before proceeding. Are you sure you wish to run the updater now?', 'dokan-lite' ),
                     'ajax_data'       => [
                         'action'   => 'dokan_do_upgrade',
@@ -130,6 +133,27 @@ class AdminNotice {
         } catch ( Exception $e ) {
             self::send_response_error( $e );
         }
+    }
+
+    /**
+     * Load the toast the data update notices show when the update starts and completes
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return void
+     */
+    public static function enqueue_toast_assets() {
+        if ( ! current_user_can( 'update_plugins' ) ) {
+            return;
+        }
+
+        if ( ! dokan()->upgrades->is_upgrade_required() && ! dokan()->upgrades->has_ongoing_process() ) {
+            return;
+        }
+
+        wp_enqueue_script( 'wp-element' );
+        wp_enqueue_script( 'dokan-ui' );
+        wp_enqueue_style( 'dokan-tailwind' );
     }
 
     /**
