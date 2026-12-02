@@ -25,6 +25,7 @@ export const useAdminNotices = ( {
     const [ notices, setNotices ] = useState< AdminNoticesData >( [] );
     const [ loading, setLoading ] = useState( true );
     const [ error, setError ] = useState< string | null >( null );
+    const [ sessionLost, setSessionLost ] = useState( false );
     const [ currentNotice, setCurrentNotice ] = useState( 1 );
     const [ isAutoSliding, setIsAutoSliding ] = useState( autoSlide );
     const [ actionLoading, setActionLoading ] = useState< {
@@ -90,6 +91,14 @@ export const useAdminNotices = ( {
                 prev > processedNotices.length ? 1 : prev
             );
         } catch ( err ) {
+            const status = ( err as { data?: { status?: number } } )?.data
+                ?.status;
+
+            // The session or its nonce is gone, so every further poll would fail the same way.
+            if ( isPoll && ( 401 === status || 403 === status ) ) {
+                setSessionLost( true );
+            }
+
             if ( ! isPoll ) {
                 setError(
                     err instanceof Error
@@ -108,7 +117,7 @@ export const useAdminNotices = ( {
     )?.refresh_interval;
 
     useEffect( () => {
-        if ( ! refreshInterval ) {
+        if ( ! refreshInterval || sessionLost ) {
             return;
         }
 
@@ -119,7 +128,7 @@ export const useAdminNotices = ( {
         );
 
         return () => clearInterval( timer );
-    }, [ refreshInterval ] );
+    }, [ refreshInterval, sessionLost ] );
 
     // Auto-slide functionality
     useEffect( () => {

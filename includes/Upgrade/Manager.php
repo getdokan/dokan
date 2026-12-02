@@ -161,7 +161,11 @@ class Manager {
         }
 
         // A plugin updated during the run can add upgraders that were not queued; the versions stay, so the notice asks for them.
-        if ( is_array( $queued ) && $this->has_upgrader_outside( $queued ) ) {
+        $not_queued = is_array( $queued ) ? $this->get_upgrader_outside( $queued ) : '';
+
+        if ( $not_queued ) {
+            dokan_log( sprintf( 'Dokan data update: %s was added while the update ran, so the update stays open and asks to run again.', $not_queued ), 'warning' );
+
             return;
         }
 
@@ -193,25 +197,25 @@ class Manager {
     }
 
     /**
-     * Check for a pending upgrader that is not among the given ones
+     * Get a pending upgrader that is not among the given ones
      *
      * @since DOKAN_SINCE
      *
      * @param int[] $queued Upgrader ids, see get_upgrader_id()
      *
-     * @return bool
+     * @return string Upgrader class name, or '' when every pending upgrader was queued
      */
-    protected function has_upgrader_outside( array $queued ) {
+    protected function get_upgrader_outside( array $queued ) {
         foreach ( $this->get_upgrades() as $upgraders ) {
             foreach ( $upgraders as $upgrader ) {
                 $upgrader = is_array( $upgrader ) ? $upgrader['upgrader'] : $upgrader;
 
                 if ( ! in_array( self::get_upgrader_id( $upgrader ), $queued, true ) ) {
-                    return true;
+                    return (string) $upgrader;
                 }
             }
         }
 
-        return false;
+        return '';
     }
 }
