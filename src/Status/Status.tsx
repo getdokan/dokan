@@ -184,7 +184,7 @@ const Status = () => {
                             content
                         ) }
                     </StatusContext.Provider>
-                    { elements.length === 0 && (
+                    { topLevel.length === 0 && (
                         <div className="bg-white text-center rounded-lg shadow-sm p-6 flex flex-col items-center justify-center min-h-screen">
                             <svg
                                 width="146"

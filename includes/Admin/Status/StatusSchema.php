@@ -72,7 +72,7 @@ class StatusSchema {
 
         foreach ( $elements as $element ) {
             // Skip anything that is not an element; the first element with an id wins.
-            if ( is_array( $element ) && ! empty( $element['id'] ) && ! empty( $element['type'] ) ) {
+            if ( is_array( $element ) && self::is_key( $element['id'] ?? null ) && self::is_key( $element['type'] ?? null ) ) {
                 $schema[ (string) $element['id'] ] ??= self::normalize( $element );
             }
         }
@@ -97,7 +97,7 @@ class StatusSchema {
         $parent = [];
 
         foreach ( self::PARENT_KEYS as $key ) {
-            if ( ! $parent && ! empty( $element[ $key ] ) && 'tab' !== $element['type'] ) {
+            if ( ! $parent && self::is_key( $element[ $key ] ?? null ) && 'tab' !== $element['type'] ) {
                 $parent = [ $key => (string) $element[ $key ] ];
             }
 
@@ -111,7 +111,7 @@ class StatusSchema {
         }
 
         if ( isset( $element['url'] ) ) {
-            $element['url'] = esc_url_raw( (string) $element['url'] );
+            $element['url'] = esc_url_raw( is_scalar( $element['url'] ) ? (string) $element['url'] : '' );
         }
 
         if ( 'table' === $element['type'] ) {
@@ -157,6 +157,19 @@ class StatusSchema {
         }
 
         return self::text( $line );
+    }
+
+    /**
+     * Check that a value can be an id, a type or a parent key
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param mixed $value Value
+     *
+     * @return bool
+     */
+    protected static function is_key( $value ): bool {
+        return is_scalar( $value ) && '' !== (string) $value;
     }
 
     /**

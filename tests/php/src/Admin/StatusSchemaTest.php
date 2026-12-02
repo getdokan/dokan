@@ -71,6 +71,10 @@ class StatusSchemaTest extends DokanTestCase {
                     'type'       => 'paragraph',
                     'section_id' => 'probe_section',
                 ],
+                [
+                    'id'   => (object) [],
+                    'type' => 'paragraph',
+                ],
             ]
         );
 
