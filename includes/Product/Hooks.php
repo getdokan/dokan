@@ -52,6 +52,10 @@ class Hooks {
         add_filter( 'woocommerce_rest_pre_insert_product_object', [ $this, 'drop_unsafe_meta_from_rest_save' ], 10, 2 );
         add_filter( 'woocommerce_rest_pre_insert_product_variation_object', [ $this, 'drop_unsafe_meta_from_rest_save' ], 10, 2 );
         add_filter( 'dokan_rest_pre_insert_product_variation_object', [ $this, 'drop_unsafe_meta_from_rest_save' ], 10, 2 );
+        // Reject negative prices on these REST saves; late priority keeps the WP_Error from being dereferenced.
+        add_filter( 'woocommerce_rest_pre_insert_product_object', [ $this, 'reject_negative_product_price' ], PHP_INT_MAX, 2 );
+        add_filter( 'woocommerce_rest_pre_insert_product_variation_object', [ $this, 'reject_negative_product_price' ], PHP_INT_MAX, 2 );
+        add_filter( 'dokan_rest_pre_insert_product_variation_object', [ $this, 'reject_negative_product_price' ], PHP_INT_MAX, 2 );
         // Init Product Cache Class
         new VendorStoreInfo();
         new ProductCache();
@@ -120,6 +124,40 @@ class Hooks {
                 // Unsafe meta goes back to what is stored, which for a new entry is nothing.
                 $meta->key   = $meta->get_data()['key'];
                 $meta->value = $meta->id ? $meta->get_data()['value'] : null;
+            }
+        }
+
+        return $product;
+    }
+
+    /**
+     * Reject a vendor product/variation REST save that carries a negative price.
+     *
+     * WooCommerce's price setters only normalise the value and keep a leading minus, so a negative
+     * regular or sale price would otherwise be stored. Store Admins are exempt.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param \WC_Data              $product Product or variation assembled from the request, not yet saved.
+     * @param \WP_REST_Request|null $request Request the save came from.
+     *
+     * @return \WC_Data|\WP_Error
+     */
+    public function reject_negative_product_price( $product, $request = null ) {
+        if ( ! $product instanceof WC_Product || current_user_can( 'manage_woocommerce' ) ) {
+            return $product;
+        }
+
+        // Only the writable inputs; the effective price is derived from these after the save.
+        foreach ( [ 'regular_price', 'sale_price' ] as $type ) {
+            $value = $product->{"get_$type"}( 'edit' );
+
+            if ( '' !== $value && is_numeric( $value ) && (float) $value < 0 ) {
+                return new \WP_Error(
+                    'dokan_rest_negative_price',
+                    __( 'Product price cannot be negative.', 'dokan-lite' ),
+                    [ 'status' => 400 ]
+                );
             }
         }
 

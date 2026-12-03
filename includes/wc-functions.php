@@ -69,6 +69,13 @@ function dokan_process_product_meta( int $post_id, array $data = [] ) {
     wp_set_post_terms( $post_id, $terms, 'product_visibility' );
     update_post_meta( $post_id, '_visibility', $data['_visibility'] );
 
+    // Clamp a negative price to empty so it is treated as no price.
+    foreach ( [ '_regular_price', '_sale_price' ] as $price_key ) {
+        if ( isset( $data[ $price_key ] ) && '' !== $data[ $price_key ] && (float) wc_format_decimal( $data[ $price_key ] ) < 0 ) {
+            $data[ $price_key ] = '';
+        }
+    }
+
     // Update post meta
     if ( isset( $data['_regular_price'] ) ) {
         update_post_meta( $post_id, '_regular_price', ( $data['_regular_price'] === '' ) ? '' : wc_format_decimal( $data['_regular_price'] ) );
