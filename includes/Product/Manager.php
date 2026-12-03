@@ -176,6 +176,13 @@ class Manager {
             $product->set_date_on_sale_from( '' );
             $product->set_price( '' );
         } else {
+            // Clamp a negative price to empty so it is treated as no price.
+            foreach ( [ 'regular_price', 'sale_price' ] as $price_key ) {
+                if ( isset( $args[ $price_key ] ) && '' !== $args[ $price_key ] && (float) wc_format_decimal( $args[ $price_key ] ) < 0 ) {
+                    $args[ $price_key ] = '';
+                }
+            }
+
             // Regular Price.
             if ( isset( $args['regular_price'] ) ) {
                 $product->set_regular_price( $args['regular_price'] );
