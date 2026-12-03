@@ -82,11 +82,12 @@ class ServerTest extends DokanTestCase {
     public function test_the_tools_are_dokans_abilities_and_the_scoped_woocommerce_ones_by_name() {
         $abilities = Server::configured_abilities();
 
-        $this->assertCount( 13, Server::ABILITIES );
+        $this->assertCount( 16, Server::ABILITIES );
         $this->assertContains( 'dokan/current-vendor', $abilities );
         $this->assertContains( 'dokan/orders-summary-get', $abilities );
         $this->assertContains( 'woocommerce/products-query', $abilities );
         $this->assertContains( 'woocommerce/order-notes-query', $abilities );
+        $this->assertContains( 'woocommerce/coupon-update', $abilities );
 
         // No Dokan-named copy of a WooCommerce ability, and the named ones are all under the access policy.
         $this->assertNotContains( 'dokan/products-query', $abilities );
@@ -322,6 +323,13 @@ class ServerTest extends DokanTestCase {
     public function test_the_instructions_are_one_filterable_paragraph() {
         $this->assertStringContainsString( 'dokan-current-vendor', Server::instructions() );
         $this->assertStringNotContainsString( "\n", Server::instructions() );
+
+        // Coupons are mentioned only once a vendor coupon feature has opened them to vendors.
+        $this->assertStringNotContainsString( 'coupons', Server::instructions() );
+        add_filter( 'dokan_ability_vendor_coupons_enabled', '__return_true' );
+        $this->assertStringContainsString( 'its own store\'s coupons', Server::instructions() );
+        $this->assertStringNotContainsString( "\n", Server::instructions() );
+        remove_filter( 'dokan_ability_vendor_coupons_enabled', '__return_true' );
 
         add_filter( 'dokan_mcp_server_instructions', static fn() => 'Only this.' );
 

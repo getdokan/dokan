@@ -47,13 +47,20 @@ class OwnershipGate {
             'edit'  => 'dokan_manage_order',
             'batch' => 'dokan_manage_order',
         ],
+        'shop_coupon' => [
+            'create' => 'dokan_add_coupon',
+            'edit'   => 'dokan_edit_coupon',
+            'delete' => 'dokan_delete_coupon',
+            'batch'  => 'dokan_edit_coupon',
+        ],
     ];
 
     /**
      * Dokan capability required to read vendor-scoped data, mirroring the dashboard's own
      * gates: the orders list sits behind `dokan_view_order_menu`, a single order behind
-     * `dokan_view_order`, and unpublished products only ever show on the product list, which
-     * sits behind `dokan_view_product_menu`. Published products are public and never gated.
+     * `dokan_view_order`, unpublished products only ever show on the product list, which
+     * sits behind `dokan_view_product_menu`, and coupons behind `dokan_view_coupon_menu`.
+     * Published products are public and never gated.
      *
      * @var array<string, array<string, string>>
      */
@@ -66,6 +73,10 @@ class OwnershipGate {
             'item'    => 'dokan_view_order',
             'list'    => 'dokan_view_order_menu',
             'earning' => 'dokan_view_sales_overview',
+        ],
+        'shop_coupon' => [
+            'item' => 'dokan_view_coupon_menu',
+            'list' => 'dokan_view_coupon_menu',
         ],
     ];
 
@@ -94,7 +105,7 @@ class OwnershipGate {
      *
      * @since 5.0.15
      *
-     * @param string $object_type Post type: `product` or `shop_order`.
+     * @param string $object_type Post type: `product`, `shop_order` or `shop_coupon`.
      * @param int    $object_id   Record ID.
      *
      * @return int Vendor user ID, or 0 when it cannot be resolved.
@@ -121,7 +132,7 @@ class OwnershipGate {
      *
      * @since 5.0.15
      *
-     * @param string $object_type Post type: `product` or `shop_order`.
+     * @param string $object_type Post type: `product`, `shop_order` or `shop_coupon`.
      * @param string $context     Request context.
      * @param int    $object_id   Record ID, or 0 for a collection-level check.
      * @param bool   $permission  Permission decided so far.
@@ -181,7 +192,7 @@ class OwnershipGate {
      *
      * @since 5.0.15
      *
-     * @param string $object_type Post type: `product` or `shop_order`.
+     * @param string $object_type Post type: `product`, `shop_order` or `shop_coupon`.
      * @param string $view        `item` for a single record, `list` for a collection, `earning` for an order's earning split.
      *
      * @return bool

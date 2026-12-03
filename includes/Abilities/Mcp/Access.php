@@ -136,8 +136,8 @@ class Access {
     }
 
     /**
-     * Whether Dokan's access policy applies to an ability: its own, and the WooCommerce product
-     * and order abilities it vendor-scopes.
+     * Whether Dokan's access policy applies to an ability: its own, and the WooCommerce product,
+     * order and coupon abilities it vendor-scopes.
      *
      * @since 5.3.10
      *
@@ -148,7 +148,8 @@ class Access {
     public static function governs( string $ability_name ): bool {
         $governs = self::is_dokan_ability( $ability_name )
             || 0 === strpos( $ability_name, 'woocommerce/product' )
-            || 0 === strpos( $ability_name, 'woocommerce/order' );
+            || 0 === strpos( $ability_name, 'woocommerce/order' )
+            || 0 === strpos( $ability_name, 'woocommerce/coupon' );
 
         /**
          * Filters whether Dokan's AI assistant access policy applies to an ability.

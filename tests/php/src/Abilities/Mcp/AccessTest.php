@@ -89,6 +89,7 @@ class AccessTest extends DokanTestCase {
         $this->assertTrue( Access::governs( 'dokan/current-vendor' ) );
         $this->assertTrue( Access::governs( 'woocommerce/products-query' ) );
         $this->assertTrue( Access::governs( 'woocommerce/order-add-note' ) );
+        $this->assertTrue( Access::governs( 'woocommerce/coupons-query' ) );
 
         $this->assertFalse( Access::governs( 'woocommerce/customers-query' ) );
         $this->assertFalse( Access::governs( 'core/get-site-info' ) );

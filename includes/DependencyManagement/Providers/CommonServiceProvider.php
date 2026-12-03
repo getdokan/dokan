@@ -31,6 +31,7 @@ class CommonServiceProvider extends BaseServiceProvider {
         \WeDevs\Dokan\Vendor\ApiMeta::class,
         \WeDevs\Dokan\Abilities\ProductAbilityScope::class,
         \WeDevs\Dokan\Abilities\OrderAbilityScope::class,
+        \WeDevs\Dokan\Abilities\CouponAbilityScope::class,
         \WeDevs\Dokan\Abilities\DokanAbilityRegistrar::class,
         \WeDevs\Dokan\Abilities\Mcp\Gate::class,
         \WeDevs\Dokan\Abilities\Mcp\Server::class,
