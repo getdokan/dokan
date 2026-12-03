@@ -135,9 +135,11 @@ class OrderController extends DokanRESTController {
 					'args'                => array_merge(
 						$this->get_endpoint_args_for_item_schema( WP_REST_Server::CREATABLE ), array(
 							'note' => array(
-								'type'        => 'string',
-								'description' => __( 'Order note content.', 'dokan-lite' ),
-								'required'    => true,
+								'type'              => 'string',
+								'description'       => __( 'Order note content.', 'dokan-lite' ),
+								'required'          => true,
+								// Order notes are plain text; strip markup to match the AJAX handler and avoid a sink.
+								'sanitize_callback' => 'sanitize_textarea_field',
 							),
 						)
 					),
