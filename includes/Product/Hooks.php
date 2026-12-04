@@ -63,6 +63,40 @@ class Hooks {
         add_filter( 'woocommerce_rest_pre_insert_product_object', [ $this, 'protect_per_product_commission_meta' ] );
 
         add_filter( 'woocommerce_new_product_variation_data', [ $this, 'set_new_variation_author_to_vendor' ] );
+
+        // WooCommerce before 11.3.1 checks only edit_products here, which every vendor holds, so ownership is checked before its handlers run.
+        add_action( 'wp_ajax_woocommerce_load_variations', [ $this, 'block_variation_ajax_on_foreign_products' ], 1 );
+        add_action( 'wp_ajax_woocommerce_save_variations', [ $this, 'block_variation_ajax_on_foreign_products' ], 1 );
+        add_action( 'wp_ajax_woocommerce_bulk_edit_variations', [ $this, 'block_variation_ajax_on_foreign_products' ], 1 );
+        add_action( 'wp_ajax_woocommerce_add_variation', [ $this, 'block_variation_ajax_on_foreign_products' ], 1 );
+        add_action( 'wp_ajax_woocommerce_link_all_variations', [ $this, 'block_variation_ajax_on_foreign_products' ], 1 );
+        add_action( 'wp_ajax_woocommerce_remove_variations', [ $this, 'block_variation_ajax_on_foreign_products' ], 1 );
+    }
+
+    /**
+     * Stop WooCommerce's variation AJAX when it targets a product the user does not own.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return void
+     */
+    public function block_variation_ajax_on_foreign_products() {
+        // Admins and shop managers may edit any product.
+        if ( current_user_can( 'edit_others_products' ) ) {
+            return;
+        }
+
+        $request = wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies its nonce right after this.
+
+        $product_ids   = array_filter( [ absint( $request['product_id'] ?? 0 ), absint( $request['post_id'] ?? 0 ) ] );
+        $variation_ids = array_filter( array_map( 'absint', array_merge( (array) ( $request['variable_post_id'] ?? [] ), (array) ( $request['variation_ids'] ?? [] ) ) ) );
+
+        // Variations are saved and deleted by their own ids, so each one's product must be the vendor's too; an orphaned variation has none.
+        foreach ( array_merge( $product_ids, array_map( 'wp_get_post_parent_id', $variation_ids ) ) as $product_id ) {
+            if ( ! $product_id || ! dokan_is_product_author( $product_id ) ) {
+                wp_die( -1 );
+            }
+        }
     }
 
     /**
