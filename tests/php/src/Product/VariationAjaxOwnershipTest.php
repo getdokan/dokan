@@ -54,8 +54,14 @@ class VariationAjaxOwnershipTest extends DokanTestCase {
     public function test_only_the_owner_and_store_admins_pass(): void {
         [ $victim_product, $victim_variation ] = $this->create_variable_product( $this->seller_id1 );
         [ $attacker_product ]                  = $this->create_variable_product( $this->seller_id2 );
+        $orphan_variation                      = self::factory()->post->create(
+            [
+                'post_type'   => 'product_variation',
+                'post_author' => $this->seller_id1,
+            ]
+        );
 
-        // Every way the six handlers name their target: save/bulk/load, add/link, delete, and a foreign variation under an owned product.
+        // Every way the six handlers name their target: save/bulk/load, add/link, delete, and a foreign or orphaned variation under an owned product.
         $payloads = [
             'product_id'       => [ 'product_id' => $victim_product ],
             'post_id'          => [ 'post_id' => $victim_product ],
@@ -63,6 +69,10 @@ class VariationAjaxOwnershipTest extends DokanTestCase {
             'variable_post_id' => [
                 'product_id'       => $attacker_product,
                 'variable_post_id' => [ $victim_variation ],
+            ],
+            'orphan variation' => [
+                'product_id'       => $attacker_product,
+                'variable_post_id' => [ $orphan_variation ],
             ],
         ];
 

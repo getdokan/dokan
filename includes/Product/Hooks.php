@@ -64,10 +64,13 @@ class Hooks {
 
         add_filter( 'woocommerce_new_product_variation_data', [ $this, 'set_new_variation_author_to_vendor' ] );
 
-        // WooCommerce's variation AJAX checks only edit_products, which every vendor holds.
-        foreach ( [ 'load_variations', 'save_variations', 'bulk_edit_variations', 'add_variation', 'link_all_variations', 'remove_variations' ] as $action ) {
-            add_action( 'wp_ajax_woocommerce_' . $action, [ $this, 'block_variation_ajax_on_foreign_products' ], 1 );
-        }
+        // WooCommerce before 11.3.1 checks only edit_products here, which every vendor holds, so ownership is checked before its handlers run.
+        add_action( 'wp_ajax_woocommerce_load_variations', [ $this, 'block_variation_ajax_on_foreign_products' ], 1 );
+        add_action( 'wp_ajax_woocommerce_save_variations', [ $this, 'block_variation_ajax_on_foreign_products' ], 1 );
+        add_action( 'wp_ajax_woocommerce_bulk_edit_variations', [ $this, 'block_variation_ajax_on_foreign_products' ], 1 );
+        add_action( 'wp_ajax_woocommerce_add_variation', [ $this, 'block_variation_ajax_on_foreign_products' ], 1 );
+        add_action( 'wp_ajax_woocommerce_link_all_variations', [ $this, 'block_variation_ajax_on_foreign_products' ], 1 );
+        add_action( 'wp_ajax_woocommerce_remove_variations', [ $this, 'block_variation_ajax_on_foreign_products' ], 1 );
     }
 
     /**
@@ -85,12 +88,12 @@ class Hooks {
 
         $request = wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies its nonce right after this.
 
-        // Variations are saved and deleted by their own ids, so their parent products count too.
-        $variation_ids = array_merge( (array) ( $request['variable_post_id'] ?? [] ), (array) ( $request['variation_ids'] ?? [] ) );
-        $product_ids   = array_merge( [ $request['product_id'] ?? 0, $request['post_id'] ?? 0 ], array_map( 'wp_get_post_parent_id', array_map( 'absint', $variation_ids ) ) );
+        $product_ids   = array_filter( [ absint( $request['product_id'] ?? 0 ), absint( $request['post_id'] ?? 0 ) ] );
+        $variation_ids = array_filter( array_map( 'absint', array_merge( (array) ( $request['variable_post_id'] ?? [] ), (array) ( $request['variation_ids'] ?? [] ) ) ) );
 
-        foreach ( array_filter( array_map( 'absint', $product_ids ) ) as $product_id ) {
-            if ( ! dokan_is_product_author( $product_id ) ) {
+        // Variations are saved and deleted by their own ids, so each one's product must be the vendor's too; an orphaned variation has none.
+        foreach ( array_merge( $product_ids, array_map( 'wp_get_post_parent_id', $variation_ids ) ) as $product_id ) {
+            if ( ! $product_id || ! dokan_is_product_author( $product_id ) ) {
                 wp_die( -1 );
             }
         }
