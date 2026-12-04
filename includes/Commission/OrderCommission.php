@@ -2,6 +2,7 @@
 
 namespace WeDevs\Dokan\Commission;
 
+use Automattic\WooCommerce\Utilities\NumberUtil;
 use WC_Order;
 use WC_Order_Refund;
 use WeDevs\Dokan\Analytics\Reports\OrderType;
@@ -338,7 +339,7 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
      * @return float|int
      */
     public function get_vendor_earning(): float {
-        return $this->get_vendor_net_earning() + $this->get_total_vendor_fees();
+        return $this->scale_by_amount_only_refunds( $this->get_vendor_net_earning() + $this->get_total_vendor_fees() );
     }
 
     /**
@@ -529,7 +530,7 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
      * @return float
      */
     public function get_admin_commission(): float {
-        return $this->get_admin_net_commission() + $this->get_total_admin_fees();
+        return $this->scale_by_amount_only_refunds( $this->get_admin_net_commission() + $this->get_total_admin_fees() );
     }
 
     /**
@@ -540,7 +541,62 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
      * @return float
      */
     public function get_admin_total_earning(): float {
-        return parent::get_admin_commission() + $this->get_total_admin_fees();
+        return $this->scale_by_amount_only_refunds( parent::get_admin_commission() + $this->get_total_admin_fees() );
+    }
+
+    /**
+     * Take the refunds entered as an amount only off a figure of the order, rounded to the cent.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param float $amount The figure before such refunds.
+     *
+     * @return float
+     */
+    protected function scale_by_amount_only_refunds( float $amount ): float {
+        $share = $this->get_share_left_by_amount_only_refunds();
+
+        return 1.0 === $share ? $amount : NumberUtil::round( $amount * $share, wc_get_price_decimals() );
+    }
+
+    /**
+     * Get the share of the order that refunds entered as an amount only leave.
+     *
+     * Such a refund has no amount on its lines, so it is spread over what the itemised refunds left of the order.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param WC_Order_Refund|null $without A refund to leave out, for the share before that refund.
+     *
+     * @return float 1 when the order has no such refund.
+     */
+    public function get_share_left_by_amount_only_refunds( ?WC_Order_Refund $without = null ): float {
+        if ( ! $this->get_should_adjust_refund() ) {
+            return 1.0;
+        }
+
+        $left        = (float) $this->order->get_total();
+        $amount_only = 0.0;
+
+        foreach ( $this->order->get_refunds() as $refund ) {
+            if ( $without && $without->get_id() === $refund->get_id() ) {
+                continue;
+            }
+
+            // WooCommerce adds no lines to such a refund, and a Dokan Pro refund request adds them at zero.
+            $line_amounts = 0.0;
+            foreach ( $refund->get_items( [ 'line_item', 'shipping', 'fee' ] ) as $item ) {
+                $line_amounts += abs( (float) $item->get_total() ) + abs( (float) $item->get_total_tax() );
+            }
+
+            if ( $line_amounts ) {
+                $left -= (float) $refund->get_amount();
+            } else {
+                $amount_only += (float) $refund->get_amount();
+            }
+        }
+
+        return $left > 0 ? max( 0.0, 1 - $amount_only / $left ) : 1.0;
     }
 
     /**
