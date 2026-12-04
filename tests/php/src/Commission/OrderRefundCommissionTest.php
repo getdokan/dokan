@@ -622,26 +622,49 @@ class OrderRefundCommissionTest extends \WeDevs\Dokan\Test\DokanTestCase {
 	}
 
 	/**
-	 * The figures an amount-only refund leaves are whole cents, so dokan_orders and the vendor balance agree.
+	 * The figures an amount-only refund leaves are whole cents that still add up to what is left of the order.
 	 *
 	 * Shipping goes to the vendor: earning 27 + 15 = 42, commission 3. Refund 10 of 45 by amount: 35 / 45 of each is left.
 	 */
 	public function test_amount_only_refund_leaves_whole_cents() {
-		global $wpdb;
-
 		$this->set_fee_recipients( [ 'shipping_fee_recipient' => 'seller' ] );
 		$order = $this->create_order();
 
 		$this->create_amount_only_refund( $order, 10 );
-		wc_get_order( $order->get_id() )->save();
 
 		$order_commission = $this->get_order_commission( $order );
 
-		// The commission 2.333… is rounded and the vendor takes the rest of the 35 left.
-		$this->assertEquals( 2.33, $order_commission->get_admin_commission() );
+		// The earning 32.666… is rounded and the commission takes the rest of the 35 left.
 		$this->assertEquals( 32.67, $order_commission->get_vendor_earning() );
-		$this->assertEquals( 32.67, (float) $wpdb->get_var( $wpdb->prepare( "SELECT net_amount FROM {$wpdb->dokan_orders} WHERE order_id = %d", $order->get_id() ) ) );
-		$this->assertEquals( 9.33, (float) $wpdb->get_var( $wpdb->prepare( "SELECT credit FROM {$wpdb->dokan_vendor_balance} WHERE trn_id = %d AND trn_type = 'dokan_refund'", $order->get_id() ) ) );
+		$this->assertEquals( 2.33, $order_commission->get_admin_commission() );
+	}
+
+	/**
+	 * The order's earning in dokan_orders is the vendor balance's, to the cent, also on a half cent.
+	 *
+	 * Commission 15% and shipping to the vendor: earning 25.50 + 15 = 40.50. Refund 0.05 by amount leaves 40.455.
+	 */
+	public function test_amount_only_refund_keeps_dokan_orders_and_the_balance_together() {
+		global $wpdb;
+
+		( new \WeDevs\Dokan\Commission\Settings\GlobalSetting( 0 ) )->save(
+			[
+				'type'       => 'fixed',
+				'percentage' => 15,
+				'flat'       => 0,
+			]
+		);
+		$this->set_fee_recipients( [ 'shipping_fee_recipient' => 'seller' ] );
+		$order = $this->create_order();
+
+		$this->create_amount_only_refund( $order, 0.05 );
+		wc_get_order( $order->get_id() )->save();
+
+		$net_amount = (float) $wpdb->get_var( $wpdb->prepare( "SELECT net_amount FROM {$wpdb->dokan_orders} WHERE order_id = %d", $order->get_id() ) );
+		$credit     = (float) $wpdb->get_var( $wpdb->prepare( "SELECT credit FROM {$wpdb->dokan_vendor_balance} WHERE trn_id = %d AND trn_type = 'dokan_refund'", $order->get_id() ) );
+
+		$this->assertEquals( 0.04, $credit );
+		$this->assertEquals( 40.50 - $credit, $net_amount ); // Debit 40.50 less the credit: 40.46 on both.
 	}
 
 	/**

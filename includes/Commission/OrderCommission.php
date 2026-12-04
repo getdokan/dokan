@@ -346,14 +346,7 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
      * @return float|int
      */
     public function get_vendor_earning(): float {
-        $earning = $this->get_vendor_net_earning() + $this->get_total_vendor_fees();
-
-        if ( 1.0 === $this->get_share_left_by_amount_only_refunds() ) {
-            return $earning;
-        }
-
-        // As with any commission (ADR-0024), the admin's part is rounded and the vendor takes the rest, so no cent is lost.
-        return $this->scale_by_amount_only_refunds( $earning + $this->get_admin_net_commission() + $this->get_total_admin_fees() ) - $this->get_admin_commission();
+        return $this->scale_by_amount_only_refunds( $this->get_vendor_net_earning() + $this->get_total_vendor_fees() );
     }
 
     /**
@@ -546,7 +539,7 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
      * @return float
      */
     public function get_admin_commission(): float {
-        return $this->scale_by_amount_only_refunds( $this->get_admin_net_commission() + $this->get_total_admin_fees() );
+        return $this->scale_admin_figure_by_amount_only_refunds( $this->get_admin_net_commission() + $this->get_total_admin_fees() );
     }
 
     /**
@@ -557,7 +550,7 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
      * @return float
      */
     public function get_admin_total_earning(): float {
-        return $this->scale_by_amount_only_refunds( parent::get_admin_commission() + $this->get_total_admin_fees() );
+        return $this->scale_admin_figure_by_amount_only_refunds( parent::get_admin_commission() + $this->get_total_admin_fees() );
     }
 
     /**
@@ -573,6 +566,26 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
         $share = $this->get_share_left_by_amount_only_refunds();
 
         return 1.0 === $share ? $amount : NumberUtil::round( $amount * $share, wc_get_price_decimals() );
+    }
+
+    /**
+     * Scale an admin figure of the order by the share amount-only refunds leave.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param float $amount The admin figure before amount-only refunds.
+     *
+     * @return float
+     */
+    protected function scale_admin_figure_by_amount_only_refunds( float $amount ): float {
+        if ( 1.0 === $this->get_share_left_by_amount_only_refunds() ) {
+            return $amount;
+        }
+
+        // The vendor's earning is rounded as the vendor balance books it, and the admin takes the rest of what is left.
+        $vendor_earning = $this->get_vendor_net_earning() + $this->get_total_vendor_fees();
+
+        return NumberUtil::round( $this->scale_by_amount_only_refunds( $amount + $vendor_earning ) - $this->scale_by_amount_only_refunds( $vendor_earning ), wc_get_price_decimals() );
     }
 
     /**

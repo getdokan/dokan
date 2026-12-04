@@ -328,8 +328,11 @@ class OrderRefundCommission {
         $share_left_before = $order_commission->get_share_left_by_amount_only_refunds( $this->refund );
         $decimals          = wc_get_price_decimals();
 
-        // The earning is rounded before and after alike, so the credits of an order add up to it to the cent.
-        return NumberUtil::round( $share_left_before * ( $earning + $itemised_share ), $decimals ) - NumberUtil::round( $share_left * $earning, $decimals );
+        // The earning is rounded before and after alike, as the order's own figure is, so the credits of an order add up to it to the cent.
+        $before = NumberUtil::round( $share_left_before * ( $earning + $itemised_share ), $decimals );
+        $after  = NumberUtil::round( $share_left * $earning, $decimals );
+
+        return NumberUtil::round( $before - $after, $decimals );
     }
 
     /**
