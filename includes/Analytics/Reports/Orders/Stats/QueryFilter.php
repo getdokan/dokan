@@ -72,11 +72,12 @@ class QueryFilter extends OrdersQueryFilter {
 		$column['avg_admin_commission'] = "COALESCE(SUM({$table_name}.admin_commission) / {$order_count_safe}, 0) AS avg_admin_commission";
 		$column['avg_vendor_earning']   = "COALESCE(SUM({$table_name}.vendor_earning) / {$order_count_safe}, 0) AS avg_vendor_earning";
 
-		$refund_types = implode( ',', ( new OrderType() )->get_refund_types() );
+		// WooCommerce counts gross sales only where parent_id is 0, which skips every sub-order, so count every row that is not a refund.
+		$refund_types   = implode( ',', ( new OrderType() )->get_refund_types() );
+		$gross_sale_sum = "{$wc_table_name}.total_sales - {$wc_table_name}.tax_total - {$wc_table_name}.shipping_total";
+		$coupons        = 'COALESCE( SUM( discount_amount ), 0 )'; // From WooCommerce's coupon join, so no table prefix.
 
-		// WooCommerce counts gross sales only where parent_id is 0, which leaves out every sub-order.
-		// discount_amount comes from WooCommerce's coupon join, so it takes no table prefix.
-		$column['gross_sales'] = "SUM( CASE WHEN {$table_name}.order_type NOT IN ( {$refund_types} ) THEN {$wc_table_name}.total_sales - {$wc_table_name}.tax_total - {$wc_table_name}.shipping_total ELSE 0 END ) + COALESCE( SUM( discount_amount ), 0 ) AS gross_sales";
+		$column['gross_sales'] = "SUM( CASE WHEN {$table_name}.order_type NOT IN ( {$refund_types} ) THEN {$gross_sale_sum} ELSE 0 END ) + {$coupons} AS gross_sales";
 
 		return $column;
 	}

@@ -121,18 +121,84 @@ class OrderStatsQueryFilterTest extends ReportTestCase {
     }
 
     /**
-     * Gross sales count the sub-orders, so with no coupons or refunds they equal net sales.
+     * With no coupons or refunds, gross sales equal net sales because the sub-orders are counted.
      *
      * @return void
      */
     public function test_gross_sales_include_sub_orders() {
         $this->create_multi_vendor_order();
-
         $this->run_all_pending_queue();
 
-        $report_data = ( new \Automattic\WooCommerce\Admin\API\Reports\Orders\Stats\Query( [ 'fields' => [ 'gross_sales', 'net_revenue' ] ], 'orders-stats' ) )->get_data();
+        $totals = $this->get_revenue_totals();
 
-        $this->assertGreaterThan( 0, $report_data->totals->net_revenue );
-        $this->assertEquals( $report_data->totals->net_revenue, $report_data->totals->gross_sales );
+        $this->assertGreaterThan( 0, $totals->net_revenue );
+        $this->assertEquals( $totals->net_revenue, $totals->gross_sales );
+    }
+
+    /**
+     * A refund on a sub-order shows in returns and does not lower gross sales.
+     *
+     * @return void
+     */
+    public function test_sub_order_refund_does_not_lower_gross_sales() {
+        $order_id = $this->create_multi_vendor_order();
+        $this->run_all_pending_queue();
+        $gross_before_refund = $this->get_revenue_totals()->gross_sales;
+
+        $sub_order_id = dokan_get_suborder_ids_by( $order_id )[0];
+        wc_create_refund(
+            [
+                'order_id' => $sub_order_id,
+                'amount'   => 5,
+            ]
+        );
+        $this->run_all_pending_queue();
+
+        $totals = $this->get_revenue_totals();
+
+        $this->assertEquals( 5, $totals->refunds );
+        $this->assertEquals( $gross_before_refund, $totals->gross_sales );
+        $this->assertEquals( $totals->net_revenue, $totals->gross_sales - $totals->refunds );
+    }
+
+    /**
+     * A coupon on a multi-vendor order is added back, so gross sales minus coupons equal net sales.
+     *
+     * @return void
+     */
+    public function test_coupon_is_added_back_to_gross_sales() {
+        $coupon_id = $this->factory()->coupon->create(
+            [
+                'meta' => [
+                    'discount_type' => 'percent',
+                    'coupon_amount' => '10',
+                ],
+            ]
+        );
+        $order_id  = $this->create_multi_vendor_order();
+        $this->factory()->order->add_discount( wc_get_order( $order_id ), new \WC_Coupon( $coupon_id ) );
+        $this->run_all_pending_queue();
+
+        $totals = $this->get_revenue_totals();
+
+        $this->assertGreaterThan( 0, $totals->coupons );
+        $this->assertEquals( $totals->net_revenue, $totals->gross_sales - $totals->coupons );
+    }
+
+    /**
+     * Gross sales, net sales, returns and coupons of the orders-stats report, bypassing the report cache.
+     *
+     * @return object
+     */
+    protected function get_revenue_totals() {
+        $query = new \Automattic\WooCommerce\Admin\API\Reports\Orders\Stats\Query(
+            [
+                'fields'              => [ 'gross_sales', 'net_revenue', 'refunds', 'coupons' ],
+                'force_cache_refresh' => true,
+            ],
+            'orders-stats'
+        );
+
+        return $query->get_data()->totals;
     }
 }
