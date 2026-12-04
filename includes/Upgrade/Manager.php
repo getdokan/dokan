@@ -205,18 +205,12 @@ class Manager {
             return;
         }
 
-        if ( $error instanceof Throwable ) {
-            $message = $error->getMessage();
-        } else {
-            $message = is_array( $error ) ? (string) ( $error['message'] ?? '' ) : '';
-        }
+        $failed = [
+            'upgrader' => $action->get_args()['upgrader'] ?? '',
+            'message'  => $error instanceof Throwable ? $error->getMessage() : ( $error['message'] ?? '' ),
+        ];
 
-        update_option(
-            self::FAILED_OPTION, [
-                'upgrader' => (string) ( $action->get_args()['upgrader'] ?? '' ),
-                'message'  => $message,
-            ], false
-        );
+        update_option( self::FAILED_OPTION, $failed, false );
 
         as_unschedule_all_actions( '', [], self::GROUP );
     }

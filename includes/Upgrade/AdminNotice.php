@@ -79,6 +79,19 @@ class AdminNotice {
             return $notices;
         }
 
+        $update_action = [
+            'type'            => 'primary',
+            'text'            => __( 'Update', 'dokan-lite' ),
+            'loading_text'    => __( 'Updating...', 'dokan-lite' ),
+            'competed_text'   => __( 'Updated', 'dokan-lite' ),
+            'refresh'         => true,
+            'confirm_message' => __( 'It is strongly recommended that you backup your database before proceeding. Are you sure you wish to run the updater now?', 'dokan-lite' ),
+            'ajax_data'       => [
+                'action'   => 'dokan_do_upgrade',
+                '_wpnonce' => wp_create_nonce( 'dokan_admin' ),
+            ],
+        ];
+
         $failed = dokan()->upgrades->get_failed_update();
 
         if ( $failed ) {
@@ -100,17 +113,7 @@ class AdminNotice {
                 'priority'    => 1,
                 'scope'       => 'global',
                 'actions'     => [
-                    [
-                        'type'            => 'primary',
-                        'text'            => __( 'Run Again', 'dokan-lite' ),
-                        'loading_text'    => __( 'Updating...', 'dokan-lite' ),
-                        'refresh'         => true,
-                        'confirm_message' => __( 'It is strongly recommended that you backup your database before proceeding. Are you sure you wish to run the updater now?', 'dokan-lite' ),
-                        'ajax_data'       => [
-                            'action'   => 'dokan_do_upgrade',
-                            '_wpnonce' => wp_create_nonce( 'dokan_admin' ),
-                        ],
-                    ],
+                    array_merge( $update_action, [ 'text' => __( 'Run Again', 'dokan-lite' ) ] ),
                     [
                         'type'   => 'secondary',
                         'text'   => __( 'View Log', 'dokan-lite' ),
@@ -128,20 +131,7 @@ class AdminNotice {
             'description'       => __( 'Updating your Dokan data is required to continue functional operations. Kindly backup your database before running upgrade for safety.', 'dokan-lite' ),
             'priority'          => 1,
             'scope'             => 'global',
-            'actions'           => [
-                [
-                    'type'            => 'primary',
-                    'text'            => __( 'Update', 'dokan-lite' ),
-                    'loading_text'    => __( 'Updating...', 'dokan-lite' ),
-                    'competed_text'   => __( 'Updated', 'dokan-lite' ),
-                    'refresh'         => true,
-                    'confirm_message' => __( 'It is strongly recommended that you backup your database before proceeding. Are you sure you wish to run the updater now?', 'dokan-lite' ),
-                    'ajax_data'       => [
-                        'action'   => 'dokan_do_upgrade',
-                        '_wpnonce' => wp_create_nonce( 'dokan_admin' ),
-                    ],
-                ],
-            ],
+            'actions'           => [ $update_action ],
         ];
 
         return $notices;
