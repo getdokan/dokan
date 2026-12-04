@@ -291,8 +291,8 @@ class OrderRefundCommission {
             return 0;
         }
 
-        $total = $this->get_vendor_net_earning() + $this->get_vendor_tax_refund() + $this->get_vendor_shipping_refund();
-        $total = $this->spread_amount_only_refunds( $total ) - $this->get_vendor_gateway_fee_refund();
+        $itemised_share = $this->get_vendor_net_earning() + $this->get_vendor_tax_refund() + $this->get_vendor_shipping_refund();
+        $total          = $this->spread_amount_only_refunds( $itemised_share ) - $this->get_vendor_gateway_fee_refund();
 
         return floatval( $total );
     }
@@ -326,8 +326,10 @@ class OrderRefundCommission {
         // What the itemised refunds left of the vendor's earning; the gateway fee is added back, as on the balance debit.
         $earning           = $order_commission->get_vendor_net_earning() + $order_commission->get_total_vendor_fees() + $order_commission->get_vendor_gateway_fee();
         $share_left_before = $order_commission->get_share_left_by_amount_only_refunds( $this->refund );
+        $decimals          = wc_get_price_decimals();
 
-        return NumberUtil::round( $share_left_before * ( $earning + $itemised_share ) - $share_left * $earning, wc_get_price_decimals() );
+        // The earning is rounded before and after alike, so the credits of an order add up to it to the cent.
+        return NumberUtil::round( $share_left_before * ( $earning + $itemised_share ), $decimals ) - NumberUtil::round( $share_left * $earning, $decimals );
     }
 
     /**
@@ -336,7 +338,8 @@ class OrderRefundCommission {
      * Prorated line-item commission (plus admin net earning for admin-earning
      * order types) plus refunded tax/shipping allocated to the admin, minus any
      * gateway fee the payment gateway returns to the admin (0 unless the
-     * gateway supplies it via `dokan_refund_gateway_fee`).
+     * gateway supplies it via `dokan_refund_gateway_fee`). Refunds entered as an amount
+     * only are spread in the vendor's total alone, not here.
      *
      * @since 5.0.10
      *

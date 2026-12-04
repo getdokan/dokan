@@ -2,6 +2,7 @@
 
 namespace WeDevs\Dokan\Commission;
 
+use Automattic\WooCommerce\Utilities\NumberUtil;
 use WC_Order;
 use WC_Order_Refund;
 use WeDevs\Dokan\Analytics\Reports\OrderType;
@@ -23,6 +24,13 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
     const ADMIN = 'admin';
 
     protected $is_calculated = false;
+
+    /**
+     * The share of the order's earnings that amount-only refunds leave, once worked out.
+     *
+     * @var float|null
+     */
+    protected ?float $share_left_by_amount_only_refunds = null;
 
     /**
      * @var Commission[] $admin_net_commission
@@ -338,7 +346,14 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
      * @return float|int
      */
     public function get_vendor_earning(): float {
-        return ( $this->get_vendor_net_earning() + $this->get_total_vendor_fees() ) * $this->get_share_left_by_amount_only_refunds();
+        $earning = $this->get_vendor_net_earning() + $this->get_total_vendor_fees();
+
+        if ( 1.0 === $this->get_share_left_by_amount_only_refunds() ) {
+            return $earning;
+        }
+
+        // As with any commission (ADR-0024), the admin's part is rounded and the vendor takes the rest, so no cent is lost.
+        return $this->scale_by_amount_only_refunds( $earning + $this->get_admin_net_commission() + $this->get_total_admin_fees() ) - $this->get_admin_commission();
     }
 
     /**
@@ -479,6 +494,8 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
         $this->vendor_discount    = 0;
         $this->vendor_net_earning = 0;
         $this->is_calculated      = false;
+
+        $this->share_left_by_amount_only_refunds = null;
     }
 
     /**
@@ -529,7 +546,7 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
      * @return float
      */
     public function get_admin_commission(): float {
-        return ( $this->get_admin_net_commission() + $this->get_total_admin_fees() ) * $this->get_share_left_by_amount_only_refunds();
+        return $this->scale_by_amount_only_refunds( $this->get_admin_net_commission() + $this->get_total_admin_fees() );
     }
 
     /**
@@ -540,7 +557,22 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
      * @return float
      */
     public function get_admin_total_earning(): float {
-        return ( parent::get_admin_commission() + $this->get_total_admin_fees() ) * $this->get_share_left_by_amount_only_refunds();
+        return $this->scale_by_amount_only_refunds( parent::get_admin_commission() + $this->get_total_admin_fees() );
+    }
+
+    /**
+     * Scale a figure of the order by the share amount-only refunds leave, rounded to the store's price decimals.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param float $amount The figure before amount-only refunds.
+     *
+     * @return float
+     */
+    protected function scale_by_amount_only_refunds( float $amount ): float {
+        $share = $this->get_share_left_by_amount_only_refunds();
+
+        return 1.0 === $share ? $amount : NumberUtil::round( $amount * $share, wc_get_price_decimals() );
     }
 
     /**
@@ -581,6 +613,10 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
             return 1.0;
         }
 
+        if ( ! $without && null !== $this->share_left_by_amount_only_refunds ) {
+            return $this->share_left_by_amount_only_refunds;
+        }
+
         $left        = (float) $this->order->get_total();
         $amount_only = 0.0;
 
@@ -596,7 +632,13 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
             }
         }
 
-        return $left > 0 ? max( 0.0, 1 - $amount_only / $left ) : 1.0;
+        $share = $left > 0 ? max( 0.0, 1 - $amount_only / $left ) : 1.0;
+
+        if ( ! $without ) {
+            $this->share_left_by_amount_only_refunds = $share;
+        }
+
+        return $share;
     }
 
     /**

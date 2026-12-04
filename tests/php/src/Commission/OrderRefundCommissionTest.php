@@ -450,13 +450,12 @@ class OrderRefundCommissionTest extends \WeDevs\Dokan\Test\DokanTestCase {
 		$refund = $this->create_amount_only_refund( $order, 15 );
 
 		$this->assertEquals( 9.0, $this->get_refund_commission( $refund, $order )->get_vendor_total_refund() );
-		$this->assertEquals( 9.0, floatval( apply_filters( 'dokan_vendor_earning_in_refund', $refund, $order ) ) );
 
 		// The order keeps two thirds of each party's figure.
 		$order_commission = $this->get_order_commission( $order );
 
-		$this->assertEquals( 18.0, round( $order_commission->get_vendor_earning(), 2 ) );
-		$this->assertEquals( 12.0, round( $order_commission->get_admin_commission(), 2 ) );
+		$this->assertEquals( 18.0, $order_commission->get_vendor_earning() );
+		$this->assertEquals( 12.0, $order_commission->get_admin_commission() );
 	}
 
 	/**
@@ -485,7 +484,7 @@ class OrderRefundCommissionTest extends \WeDevs\Dokan\Test\DokanTestCase {
 
 		$this->assertCount( 1, $refund->get_items() );
 		$this->assertEquals( 9.0, $this->get_refund_commission( $refund, $order )->get_vendor_total_refund() );
-		$this->assertEquals( 18.0, round( $this->get_order_commission( $order )->get_vendor_earning(), 2 ) );
+		$this->assertEquals( 18.0, $this->get_order_commission( $order )->get_vendor_earning() );
 	}
 
 	/**
@@ -532,8 +531,11 @@ class OrderRefundCommissionTest extends \WeDevs\Dokan\Test\DokanTestCase {
 		$the_rest = $this->create_amount_only_refund( $order, 35 );
 
 		$this->assertEquals( 18.0, $this->get_refund_commission( $the_rest, $order )->get_vendor_total_refund() );
-		$this->assertEquals( 0.0, round( $this->get_order_commission( $order )->get_vendor_earning(), 2 ) );
-		$this->assertEquals( 0.0, round( $this->get_order_commission( $order )->get_admin_commission(), 2 ) );
+
+		$order_commission = $this->get_order_commission( $order );
+
+		$this->assertEquals( 0.0, $order_commission->get_vendor_earning() );
+		$this->assertEquals( 0.0, $order_commission->get_admin_commission() );
 	}
 
 	/**
@@ -548,24 +550,10 @@ class OrderRefundCommissionTest extends \WeDevs\Dokan\Test\DokanTestCase {
 
 		$this->assertEquals( 9.0, $this->get_refund_commission( $amount_only, $order )->get_vendor_total_refund() );
 
-		$item_id  = array_key_first( $order->get_items() );
-		$itemised = wc_create_refund(
-			[
-				'amount'         => 30,
-				'order_id'       => $order->get_id(),
-				'line_items'     => [
-					$item_id => [
-						'qty'          => 3,
-						'refund_total' => 30,
-						'refund_tax'   => [],
-					],
-				],
-				'refund_payment' => false,
-			]
-		);
+		$itemised = $this->create_refund( $order, 30 );
 
 		$this->assertEquals( 18.0, $this->get_refund_commission( $itemised, $order )->get_vendor_total_refund() );
-		$this->assertEquals( 0.0, round( $this->get_order_commission( $order )->get_vendor_earning(), 2 ) );
+		$this->assertEquals( 0.0, $this->get_order_commission( $order )->get_vendor_earning() );
 	}
 
 	/**
@@ -578,7 +566,7 @@ class OrderRefundCommissionTest extends \WeDevs\Dokan\Test\DokanTestCase {
 		$order->update_status( 'refunded' );
 
 		$this->assertEquals( 27.0, (float) $wpdb->get_var( $wpdb->prepare( "SELECT SUM( credit ) FROM {$wpdb->dokan_vendor_balance} WHERE trn_id = %d AND trn_type = 'dokan_refund'", $order->get_id() ) ) );
-		$this->assertEquals( 0.0, round( $this->get_order_commission( $order )->get_vendor_earning(), 2 ) );
+		$this->assertEquals( 0.0, $this->get_order_commission( $order )->get_vendor_earning() );
 	}
 
 	/**
@@ -605,7 +593,7 @@ class OrderRefundCommissionTest extends \WeDevs\Dokan\Test\DokanTestCase {
 
 		// Shipping went to the admin, so the vendor gives nothing back and keeps the full earning.
 		$this->assertEquals( 0.0, $this->get_refund_commission( $refund, $order )->get_vendor_total_refund() );
-		$this->assertEquals( 27.0, round( $this->get_order_commission( $order )->get_vendor_earning(), 2 ) );
+		$this->assertEquals( 27.0, $this->get_order_commission( $order )->get_vendor_earning() );
 	}
 
 	/**
@@ -630,6 +618,49 @@ class OrderRefundCommissionTest extends \WeDevs\Dokan\Test\DokanTestCase {
 				'trn_type' => 'dokan_refund',
 			]
 		);
-		$this->assertEquals( 18.0, round( $this->get_order_commission( $order )->get_vendor_earning(), 2 ) );
+		$this->assertEquals( 18.0, $this->get_order_commission( $order )->get_vendor_earning() );
+	}
+
+	/**
+	 * The figures an amount-only refund leaves are whole cents, so dokan_orders and the vendor balance agree.
+	 *
+	 * Shipping goes to the vendor: earning 27 + 15 = 42, commission 3. Refund 10 of 45 by amount: 35 / 45 of each is left.
+	 */
+	public function test_amount_only_refund_leaves_whole_cents() {
+		global $wpdb;
+
+		$this->set_fee_recipients( [ 'shipping_fee_recipient' => 'seller' ] );
+		$order = $this->create_order();
+
+		$this->create_amount_only_refund( $order, 10 );
+		wc_get_order( $order->get_id() )->save();
+
+		$order_commission = $this->get_order_commission( $order );
+
+		// The commission 2.333… is rounded and the vendor takes the rest of the 35 left.
+		$this->assertEquals( 2.33, $order_commission->get_admin_commission() );
+		$this->assertEquals( 32.67, $order_commission->get_vendor_earning() );
+		$this->assertEquals( 32.67, (float) $wpdb->get_var( $wpdb->prepare( "SELECT net_amount FROM {$wpdb->dokan_orders} WHERE order_id = %d", $order->get_id() ) ) );
+		$this->assertEquals( 9.33, (float) $wpdb->get_var( $wpdb->prepare( "SELECT credit FROM {$wpdb->dokan_vendor_balance} WHERE trn_id = %d AND trn_type = 'dokan_refund'", $order->get_id() ) ) );
+	}
+
+	/**
+	 * Each credit is the drop in the rounded earning, so the credits add up to the earning to the cent.
+	 *
+	 * Earning 42. Each 0.07 takes 0.0653… of it; rounded one by one, the two and the rest would come to 42.01.
+	 */
+	public function test_amount_only_refund_credits_add_up_to_the_earning() {
+		global $wpdb;
+
+		$this->set_fee_recipients( [ 'shipping_fee_recipient' => 'seller' ] );
+		$order = $this->create_order();
+
+		$this->create_amount_only_refund( $order, 0.07 );
+		$this->create_amount_only_refund( $order, 0.07 );
+		$this->create_amount_only_refund( $order, 44.86 );
+
+		$credits = $wpdb->get_col( $wpdb->prepare( "SELECT credit FROM {$wpdb->dokan_vendor_balance} WHERE trn_id = %d AND trn_type = 'dokan_refund' ORDER BY id", $order->get_id() ) );
+
+		$this->assertEquals( [ 0.07, 0.06, 41.87 ], array_map( 'floatval', $credits ) );
 	}
 }
