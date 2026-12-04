@@ -2,7 +2,7 @@
 
 namespace WeDevs\Dokan\REST;
 
-use WeDevs\Dokan\Admin\Status\Status;
+use WeDevs\Dokan\Admin\Status\StatusSchema;
 use WP_Error;
 use WP_REST_Response;
 use WP_REST_Server;
@@ -71,7 +71,13 @@ class AdminDashboardController extends DokanRESTAdminController {
                     'methods'             => WP_REST_Server::READABLE,
                     'callback'            => array( $this, 'get_status' ),
                     'permission_callback' => array( $this, 'check_permission' ),
-                    'args'                => array(),
+                    'args'                => array(
+                        'tables' => array(
+                            'description' => __( 'Requested page of each status table, keyed by table id.', 'dokan-lite' ),
+                            'type'        => 'object',
+                            'default'     => array(),
+                        ),
+                    ),
                 ),
             )
         );
@@ -176,13 +182,7 @@ class AdminDashboardController extends DokanRESTAdminController {
     }
 
     public function get_status( $request ) {
-        /**
-         * @var Status $status
-         */
-        $status = dokan_get_container()->get( Status::class );
-        $content = $status->render();
-
-        return rest_ensure_response( $content );
+        return rest_ensure_response( StatusSchema::get_schema( [ 'tables' => (array) $request->get_param( 'tables' ) ] ) );
     }
 
     /**

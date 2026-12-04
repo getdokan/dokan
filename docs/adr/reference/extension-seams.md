@@ -230,7 +230,7 @@ flowchart TD
 - The converter runs at priority 999 on `dokan_get_dashboard_nav` (hooked in `lite:includes/VendorNavMenuChecker.php::__construct()`), so items added by add-ons at normal priorities are converted too. Submenus are converted recursively.
 - `VendorNavMenuChecker::get_overridden_template` (`lite:includes/VendorNavMenuChecker.php::get_overridden_template()`) treats a template as overridden only when the resolved path differs from the default file found under the `dokan_set_template_path` directory. Returning a different directory from `dokan_set_template_path` therefore does not count as an override; returning a different file from `dokan_get_template_part`, or a theme file, does.
 - `maybe_rewrite_to_react_route()` (`lite:includes/VendorNavMenuChecker.php::maybe_rewrite_to_react_route()`) hooks `dokan_get_navigation_url` at priority 5 so `dokan_get_navigation_url( 'withdraw' )` returns the React URL when the menu item was converted.
-- Lite's built-in dependency list covers the `settings/store` and `withdraw` routes (`lite:includes/VendorNavMenuChecker.php::$template_dependencies`). Forcefully resolved routes and overridden templates are reported in the admin notices (`dokan_admin_notices`) and on the Dokan status page (`dokan_status_after_describing_elements`).
+- Lite's built-in dependency list covers the `settings/store` and `withdraw` routes (`lite:includes/VendorNavMenuChecker.php::$template_dependencies`). Forcefully resolved routes and overridden templates are reported in the admin notices (`dokan_admin_notices`) and on the Dokan status page (`dokan_get_admin_status_schema`).
 
 ### 4.4 Vendor dashboard navigation and legacy page rendering
 

@@ -153,4 +153,33 @@ class ToolsActions {
             'message' => __( 'Dokan caches have been cleared successfully.', 'dokan-lite' ),
         ];
     }
+
+    /**
+     * Queue the pending Dokan data updates, the same ones the update notice runs.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return array
+     */
+    public function run_db_updater() {
+        $upgrades = dokan()->upgrades;
+
+        if ( $upgrades->has_ongoing_process() ) {
+            return [
+                'message' => __( 'A Dokan data update is already running in the background.', 'dokan-lite' ),
+            ];
+        }
+
+        if ( ! $upgrades->is_upgrade_required() ) {
+            return [
+                'message' => __( 'Dokan data is already up to date.', 'dokan-lite' ),
+            ];
+        }
+
+        $upgrades->do_upgrade();
+
+        return [
+            'message' => __( 'Dokan data update started in the background. The update notice shows its progress.', 'dokan-lite' ),
+        ];
+    }
 }

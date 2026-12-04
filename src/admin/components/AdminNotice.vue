@@ -44,6 +44,7 @@
 <script>
 import $ from 'jquery';
 import Mixin from '../../utils/Mixin';
+import { getNewNoticeToasts } from '@src/utilities/getNewNoticeToasts';
 
 export default {
     name: "AdminNotice",
@@ -71,12 +72,38 @@ export default {
             loading: false,
             button_text: '',
             current_notice: 1,
-            task_completed: false
+            task_completed: false,
+            refresh_timer: null
+        }
+    },
+
+    computed: {
+        // A notice can ask for the notices to be fetched again, e.g. while the data update runs.
+        refreshInterval() {
+            const notice = this.notices.find( ( item ) => item.refresh_interval );
+
+            return notice ? notice.refresh_interval : 0;
+        }
+    },
+
+    watch: {
+        refreshInterval( seconds ) {
+            clearInterval( this.refresh_timer );
+
+            if ( seconds ) {
+                // A hidden tab waits; it catches up at its next tick after it is shown again.
+                this.refresh_timer = setInterval( () => document.hidden || this.fetch(), seconds * 1000 );
+            }
         }
     },
 
     created() {
         this.fetch();
+    },
+
+    beforeDestroy() {
+        clearInterval( this.timer );
+        clearInterval( this.refresh_timer );
     },
 
     methods: {
@@ -90,7 +117,7 @@ export default {
                 },
             } ).done( response => {
                 // Add close action to notices with show_close_button
-                this.notices = response
+                const notices = response
                     .filter( notice => notice.description || notice.title )
                     .map( notice => {
                         if ( notice.show_close_button ) {
@@ -110,8 +137,50 @@ export default {
                         }
                         return notice;
                     } );
+
+                clearInterval( this.timer );
+                this.notices = notices;
+                this.current_notice = Math.min( this.current_notice, notices.length ) || 1;
                 this.startAutoSlide();
+                this.showToasts( notices );
+            } ).fail( ( xhr ) => {
+                // The session or its nonce is gone, so every further request would fail the same way.
+                if ( [ 401, 403 ].includes( xhr.status ) ) {
+                    clearInterval( this.refresh_timer );
+                }
             } );
+        },
+
+        // Toast each notice this browser has not toasted yet, e.g. the data update started or completed.
+        showToasts( notices ) {
+            const dokanUI = window.dokan && window.dokan.dokanUI;
+
+            if ( ! dokanUI ) {
+                return;
+            }
+
+            getNewNoticeToasts( notices, this.endpoint, this.scope ).forEach( ( notice ) => {
+                this.mountToaster( dokanUI );
+                // dokan-ui's useToast is a plain function, so it can be called outside React.
+                dokanUI.useToast()( {
+                    type: 'success' === notice.type ? 'success' : 'info',
+                    title: notice.toast,
+                } );
+            } );
+        },
+
+        // Mount the dokan-ui toaster the React pages use, once per page.
+        mountToaster( dokanUI ) {
+            if ( document.getElementById( 'dokan-notice-toaster' ) ) {
+                return;
+            }
+
+            const container = document.createElement( 'div' );
+
+            container.id = 'dokan-notice-toaster';
+            container.className = 'dokan-layout';
+            document.body.appendChild( container );
+            wp.element.createRoot( container ).render( wp.element.createElement( dokanUI.DokanToaster ) );
         },
 
         slideNotice( n ) {
@@ -190,6 +259,12 @@ export default {
                 .then(() => {
                     this.button_text = action.completed_text ? action.completed_text : action.text;
                     this.task_completed = true;
+
+                    // Fetch the notices again instead of reloading the page.
+                    if ( action.refresh ) {
+                        this.fetch();
+                        return;
+                    }
 
                     // Remove notice and slide to next
                     this.notices.splice(index, 1);
