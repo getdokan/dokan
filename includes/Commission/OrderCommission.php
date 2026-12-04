@@ -26,13 +26,6 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
     protected $is_calculated = false;
 
     /**
-     * The share of the order's earnings that amount-only refunds leave, once worked out.
-     *
-     * @var float|null
-     */
-    protected ?float $share_left_by_amount_only_refunds = null;
-
-    /**
      * @var Commission[] $admin_net_commission
      */
     protected $commission_by_line_item = [];
@@ -487,8 +480,6 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
         $this->vendor_discount    = 0;
         $this->vendor_net_earning = 0;
         $this->is_calculated      = false;
-
-        $this->share_left_by_amount_only_refunds = null;
     }
 
     /**
@@ -539,7 +530,7 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
      * @return float
      */
     public function get_admin_commission(): float {
-        return $this->scale_admin_figure_by_amount_only_refunds( $this->get_admin_net_commission() + $this->get_total_admin_fees() );
+        return $this->scale_by_amount_only_refunds( $this->get_admin_net_commission() + $this->get_total_admin_fees() );
     }
 
     /**
@@ -550,15 +541,15 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
      * @return float
      */
     public function get_admin_total_earning(): float {
-        return $this->scale_admin_figure_by_amount_only_refunds( parent::get_admin_commission() + $this->get_total_admin_fees() );
+        return $this->scale_by_amount_only_refunds( parent::get_admin_commission() + $this->get_total_admin_fees() );
     }
 
     /**
-     * Scale a figure of the order by the share amount-only refunds leave, rounded to the store's price decimals.
+     * Take the refunds entered as an amount only off a figure of the order, rounded to the cent.
      *
      * @since DOKAN_SINCE
      *
-     * @param float $amount The figure before amount-only refunds.
+     * @param float $amount The figure before such refunds.
      *
      * @return float
      */
@@ -569,65 +560,19 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
     }
 
     /**
-     * Scale an admin figure of the order by the share amount-only refunds leave.
+     * Get the share of the order that refunds entered as an amount only leave.
      *
-     * @since DOKAN_SINCE
-     *
-     * @param float $amount The admin figure before amount-only refunds.
-     *
-     * @return float
-     */
-    protected function scale_admin_figure_by_amount_only_refunds( float $amount ): float {
-        if ( 1.0 === $this->get_share_left_by_amount_only_refunds() ) {
-            return $amount;
-        }
-
-        // The vendor's earning is rounded as the vendor balance books it, and the admin takes the rest of what is left.
-        $vendor_earning = $this->get_vendor_net_earning() + $this->get_total_vendor_fees();
-
-        return NumberUtil::round( $this->scale_by_amount_only_refunds( $amount + $vendor_earning ) - $this->scale_by_amount_only_refunds( $vendor_earning ), wc_get_price_decimals() );
-    }
-
-    /**
-     * Whether a refund was entered as an amount only.
-     *
-     * Its lines then carry no amount: WooCommerce creates none, and a Dokan Pro refund request creates them at zero.
-     *
-     * @since DOKAN_SINCE
-     *
-     * @param WC_Order_Refund $refund Refund.
-     *
-     * @return bool
-     */
-    protected function is_amount_only_refund( WC_Order_Refund $refund ): bool {
-        foreach ( $refund->get_items( [ 'line_item', 'shipping', 'fee' ] ) as $item ) {
-            if ( (float) $item->get_total() || (float) $item->get_total_tax() ) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    /**
-     * Get the share of the order's earnings that amount-only refunds leave.
-     *
-     * A refund entered as an amount only has nothing on its lines, so the line, shipping and tax
-     * refund adjustments miss it. It is spread over what the itemised refunds left of the order total.
+     * Such a refund has no amount on its lines, so it is spread over what the itemised refunds left of the order.
      *
      * @since DOKAN_SINCE
      *
      * @param WC_Order_Refund|null $without A refund to leave out, for the share before that refund.
      *
-     * @return float 1 when the order has no such refund, 0 when they refund the rest of the order.
+     * @return float 1 when the order has no such refund.
      */
     public function get_share_left_by_amount_only_refunds( ?WC_Order_Refund $without = null ): float {
         if ( ! $this->get_should_adjust_refund() ) {
             return 1.0;
-        }
-
-        if ( ! $without && null !== $this->share_left_by_amount_only_refunds ) {
-            return $this->share_left_by_amount_only_refunds;
         }
 
         $left        = (float) $this->order->get_total();
@@ -638,20 +583,20 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
                 continue;
             }
 
-            if ( $this->is_amount_only_refund( $refund ) ) {
-                $amount_only += (float) $refund->get_amount();
-            } else {
+            // WooCommerce adds no lines to such a refund, and a Dokan Pro refund request adds them at zero.
+            $line_amounts = 0.0;
+            foreach ( $refund->get_items( [ 'line_item', 'shipping', 'fee' ] ) as $item ) {
+                $line_amounts += abs( (float) $item->get_total() ) + abs( (float) $item->get_total_tax() );
+            }
+
+            if ( $line_amounts ) {
                 $left -= (float) $refund->get_amount();
+            } else {
+                $amount_only += (float) $refund->get_amount();
             }
         }
 
-        $share = $left > 0 ? max( 0.0, 1 - $amount_only / $left ) : 1.0;
-
-        if ( ! $without ) {
-            $this->share_left_by_amount_only_refunds = $share;
-        }
-
-        return $share;
+        return $left > 0 ? max( 0.0, 1 - $amount_only / $left ) : 1.0;
     }
 
     /**
