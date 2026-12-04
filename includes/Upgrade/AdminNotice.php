@@ -79,6 +79,49 @@ class AdminNotice {
             return $notices;
         }
 
+        $failed = dokan()->upgrades->get_failed_update();
+
+        if ( $failed ) {
+            $notices[] = [
+                'type'        => 'alert',
+                'title'       => __( 'Dokan Data Update Failed', 'dokan-lite' ),
+                'description' => sprintf(
+                    /* translators: 1: upgrader class name, 2: error message, 3: how many updates have not run yet */
+                    _n(
+                        'The update stopped at %1$s (%2$s). %3$d more update is waiting. Fix the cause, then run the update again.',
+                        'The update stopped at %1$s (%2$s). %3$d more updates are waiting. Fix the cause, then run the update again.',
+                        $failed['waiting'],
+                        'dokan-lite'
+                    ),
+                    $failed['upgrader'],
+                    $failed['message'],
+                    $failed['waiting']
+                ),
+                'priority'    => 1,
+                'scope'       => 'global',
+                'actions'     => [
+                    [
+                        'type'            => 'primary',
+                        'text'            => __( 'Run Again', 'dokan-lite' ),
+                        'loading_text'    => __( 'Updating...', 'dokan-lite' ),
+                        'refresh'         => true,
+                        'confirm_message' => __( 'It is strongly recommended that you backup your database before proceeding. Are you sure you wish to run the updater now?', 'dokan-lite' ),
+                        'ajax_data'       => [
+                            'action'   => 'dokan_do_upgrade',
+                            '_wpnonce' => wp_create_nonce( 'dokan_admin' ),
+                        ],
+                    ],
+                    [
+                        'type'   => 'secondary',
+                        'text'   => __( 'View Log', 'dokan-lite' ),
+                        'action' => admin_url( 'admin.php?page=dokan-dashboard#/status' ),
+                    ],
+                ],
+            ];
+
+            return $notices;
+        }
+
         $notices[] = [
             'type'              => 'info',
             'title'             => __( 'Dokan Data Update Required', 'dokan-lite' ),

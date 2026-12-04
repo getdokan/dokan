@@ -190,4 +190,50 @@ class ManagerTest extends DokanTestCase {
         update_option( Manager::DONE_OPTION, time(), false );
         $this->assertSame( 'Dokan Data Update Complete', $title() );
     }
+
+    public function test_a_failed_job_stops_the_update_and_keeps_its_error() {
+        wp_set_current_user( $this->admin_id );
+        grant_super_admin( $this->admin_id );
+
+        dokan()->upgrades->do_upgrade();
+
+        $first = as_get_scheduled_actions(
+            [
+                'hook'     => Manager::UPDATE_HOOK,
+                'group'    => Manager::GROUP,
+                'status'   => 'pending',
+                'orderby'  => 'date',
+                'order'    => 'ASC',
+                'per_page' => 1,
+            ],
+            'ids'
+        );
+
+        dokan()->upgrades->stop_after_failure( reset( $first ), new Exception( 'Broken upgrader' ) );
+
+        $this->assertSame( 0, $this->count_pending( Manager::UPDATE_HOOK ), 'No later upgrader runs past the failed one.' );
+        $this->assertSame( 0, $this->count_pending( Manager::FINISH_HOOK ), 'The versions stay where they are.' );
+        $this->assertSame(
+            [
+                'upgrader' => V_9_9_1::class,
+                'message'  => 'Broken upgrader',
+                'waiting'  => 1,
+            ],
+            dokan()->upgrades->get_failed_update()
+        );
+        $this->assertSame( 'Dokan Data Update Failed', implode( '|', array_column( AdminNotice::show_notice( [] ), 'title' ) ) );
+
+        dokan()->upgrades->do_upgrade();
+        $this->assertFalse( get_option( Manager::FAILED_OPTION ), 'Running again clears the failure.' );
+    }
+
+    public function test_a_failed_job_of_another_plugin_is_ignored() {
+        dokan()->upgrades->do_upgrade();
+        $other = as_schedule_single_action( time(), 'some_other_hook' );
+
+        dokan()->upgrades->stop_after_failure( $other, new Exception( 'Not ours' ) );
+
+        $this->assertSame( 2, $this->count_pending( Manager::UPDATE_HOOK ) );
+        $this->assertFalse( get_option( Manager::FAILED_OPTION ) );
+    }
 }

@@ -3,6 +3,7 @@
 namespace WeDevs\Dokan\Upgrade;
 
 use Exception;
+use Throwable;
 use WeDevs\Dokan\Abstracts\DokanUpgrader;
 
 class Manager {
@@ -11,6 +12,7 @@ class Manager {
     const FINISH_HOOK = 'dokan_run_update_finish';
     const GROUP       = 'dokan-db-updates';
     const DONE_OPTION = 'dokan_data_update_completed';
+    const FAILED_OPTION = 'dokan_data_update_failed';
 
     /**
      * Checks if update is required or not
@@ -82,6 +84,7 @@ class Manager {
      */
     public function do_upgrade() {
         delete_option( self::DONE_OPTION );
+        delete_option( self::FAILED_OPTION );
 
         // The flag of the runner before DOKAN_SINCE; a crashed run left it behind.
         delete_option( 'dokan_is_upgrading_db' );
@@ -180,6 +183,61 @@ class Manager {
         do_action( 'dokan_upgrade_finished' );
 
         update_option( self::DONE_OPTION, time(), false );
+    }
+
+    /**
+     * Stop the update when one of its upgrader jobs fails
+     *
+     * A later upgrader would raise the stored version past the failed one, and the failed one would never
+     * run again. So the jobs still waiting are cancelled, the versions stay, and the failure is kept for the notice.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param int             $action_id Action Scheduler action ID
+     * @param Throwable|array $error     The exception, or the fatal error from error_get_last()
+     *
+     * @return void
+     */
+    public function stop_after_failure( $action_id, $error = null ) {
+        $action = \ActionScheduler::store()->fetch_action( $action_id );
+
+        if ( self::UPDATE_HOOK !== $action->get_hook() ) {
+            return;
+        }
+
+        if ( $error instanceof Throwable ) {
+            $message = $error->getMessage();
+        } else {
+            $message = is_array( $error ) ? (string) ( $error['message'] ?? '' ) : '';
+        }
+
+        update_option(
+            self::FAILED_OPTION, [
+                'upgrader' => (string) ( $action->get_args()['upgrader'] ?? '' ),
+                'message'  => $message,
+            ], false
+        );
+
+        as_unschedule_all_actions( '', [], self::GROUP );
+    }
+
+    /**
+     * Get the upgrader a failed update stopped at, its error and how many upgraders wait after it
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return array|null
+     */
+    public function get_failed_update() {
+        $failed = get_option( self::FAILED_OPTION );
+
+        if ( ! is_array( $failed ) || $this->has_ongoing_process() ) {
+            return null;
+        }
+
+        $failed['waiting'] = max( 0, array_sum( array_map( 'count', $this->get_upgrades() ) ) - 1 );
+
+        return $failed;
     }
 
     /**
