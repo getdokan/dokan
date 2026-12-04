@@ -19,7 +19,7 @@ export default function RunDbUpdater() {
             } );
             toast( {
                 type: 'success',
-                title: __( 'Database updater finished', 'dokan-lite' ),
+                title: __( 'Database updater', 'dokan-lite' ),
                 subtitle: res?.message,
             } );
         } catch ( e: any ) {

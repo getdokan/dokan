@@ -2,9 +2,6 @@
 
 namespace WeDevs\Dokan\Admin\Tools;
 
-use Throwable;
-use WP_Error;
-
 /**
  * Shared service hosting the free admin Tools actions.
  *
@@ -158,18 +155,20 @@ class ToolsActions {
     }
 
     /**
-     * Run the pending Dokan data updates, the same ones the update notice runs.
-     *
-     * A run that died part-way leaves its saved list behind. That list hides the
-     * update notice and blocks its button, so it is dropped before running.
+     * Queue the pending Dokan data updates, the same ones the update notice runs.
      *
      * @since DOKAN_SINCE
      *
-     * @return array|WP_Error
+     * @return array
      */
     public function run_db_updater() {
         $upgrades = dokan()->upgrades;
-        $upgrades->reset_ongoing_process();
+
+        if ( $upgrades->has_queued_upgrade() ) {
+            return [
+                'message' => __( 'A Dokan data update is already running in the background.', 'dokan-lite' ),
+            ];
+        }
 
         if ( ! $upgrades->is_upgrade_required() ) {
             return [
@@ -177,17 +176,10 @@ class ToolsActions {
             ];
         }
 
-        try {
-            $upgrades->do_upgrade();
-        } catch ( Throwable $e ) {
-            // Drop the half-done list too, so the update notice comes back and the run can be tried again.
-            $upgrades->reset_ongoing_process();
-
-            return new WP_Error( 'dokan_db_updater_failed', $e->getMessage(), [ 'status' => 500 ] );
-        }
+        $upgrades->queue_upgrades();
 
         return [
-            'message' => __( 'Dokan data update completed.', 'dokan-lite' ),
+            'message' => __( 'Dokan data update started in the background. The update notice shows its progress.', 'dokan-lite' ),
         ];
     }
 }

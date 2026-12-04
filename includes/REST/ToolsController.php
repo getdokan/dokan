@@ -86,6 +86,29 @@ class ToolsController extends DokanBaseAdminController {
                 ],
             ]
         );
+
+        register_rest_route(
+            $this->namespace, '/' . $this->rest_base . '/db-update-log', [
+                [
+                    'methods'             => WP_REST_Server::READABLE,
+                    'callback'            => [ $this, 'get_db_update_log' ],
+                    'permission_callback' => [ $this, 'check_permission' ],
+                    'args'                => [
+                        'page'     => [
+                            'type'    => 'integer',
+                            'default' => 1,
+                            'minimum' => 1,
+                        ],
+                        'per_page' => [
+                            'type'    => 'integer',
+                            'default' => 10,
+                            'minimum' => 1,
+                            'maximum' => 50,
+                        ],
+                    ],
+                ],
+            ]
+        );
     }
 
     /**
@@ -134,9 +157,22 @@ class ToolsController extends DokanBaseAdminController {
      *
      * @param WP_REST_Request $request Request object.
      *
-     * @return WP_REST_Response|\WP_Error
+     * @return WP_REST_Response
      */
     public function run_db_updater( WP_REST_Request $request ) {
         return rest_ensure_response( $this->tools->run_db_updater() );
+    }
+
+    /**
+     * One page of the background data update log.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param WP_REST_Request $request Request object.
+     *
+     * @return WP_REST_Response
+     */
+    public function get_db_update_log( WP_REST_Request $request ) {
+        return rest_ensure_response( dokan()->upgrades->get_upgrade_log( (int) $request['page'], (int) $request['per_page'] ) );
     }
 }

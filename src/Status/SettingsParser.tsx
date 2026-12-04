@@ -8,6 +8,7 @@ import TableColumn from './Elements/TableColumn';
 import Paragraph from './Elements/Paragraph';
 import Link from './Elements/Link';
 import Button from './Elements/Button';
+import DbUpdateLog from './Elements/DbUpdateLog';
 
 const SettingsParser = ( { element }: { element: StatusElement } ) => {
     switch ( element.type ) {
@@ -29,6 +30,8 @@ const SettingsParser = ( { element }: { element: StatusElement } ) => {
             return <Link key={ element.hook_key } element={ element } />;
         case 'button':
             return <Button key={ element.hook_key } element={ element } />;
+        case 'db-update-log':
+            return <DbUpdateLog key={ element.hook_key } element={ element } />;
 
         default:
             // @ts-ignore
