@@ -21,16 +21,41 @@ const PLUGIN_PAGE_URL = 'https://wordpress.org/plugins/user-switching/';
 type Props = {
     vendor: Vendor | null;
     status: UserSwitchingStatus;
+    canInstall: boolean;
     onClose: ( activated: boolean ) => void;
 };
 
 // Installs or activates User Switching through the WordPress plugins API, then switches to the vendor.
-const SwitchToVendorDialog = ( { vendor, status, onClose }: Props ) => {
+const SwitchToVendorDialog = ( {
+    vendor,
+    status,
+    canInstall,
+    onClose,
+}: Props ) => {
     const [ isBusy, setIsBusy ] = useState( false );
     const [ isActivated, setIsActivated ] = useState( false );
     const [ error, setError ] = useState( '' );
 
     const isInstall = status === 'not_installed';
+    // Hosts that disallow file changes (DISALLOW_FILE_MODS) remove install_plugins, so the admin installs it by hand.
+    const isInstallBlocked = isInstall && ! canInstall;
+
+    let description: string = __(
+        'Switching to a vendor uses the free User Switching plugin. Activating it keeps it active on your site, and administrators can then switch to any user they are allowed to edit. Activate it?',
+        'dokan-lite'
+    );
+
+    if ( isInstallBlocked ) {
+        description = __(
+            'Switching to a vendor uses the free User Switching plugin, and this site does not allow installing plugins from the dashboard. Install it from its plugin page, then come back to switch.',
+            'dokan-lite'
+        );
+    } else if ( isInstall ) {
+        description = __(
+            'Switching to a vendor uses the free User Switching plugin. Installing it downloads it from WordPress.org and keeps it active on your site, and administrators can then switch to any user they are allowed to edit. Install it?',
+            'dokan-lite'
+        );
+    }
 
     const close = () => {
         onClose( isActivated );
@@ -107,7 +132,7 @@ const SwitchToVendorDialog = ( { vendor, status, onClose }: Props ) => {
         setIsBusy( false );
     };
 
-    let confirmLabel = isInstall
+    let confirmLabel: string = isInstall
         ? __( 'Install and switch', 'dokan-lite' )
         : __( 'Activate and switch', 'dokan-lite' );
 
@@ -132,15 +157,19 @@ const SwitchToVendorDialog = ( { vendor, status, onClose }: Props ) => {
                         { __( 'Switch to vendor', 'dokan-lite' ) }
                     </AlertDialogTitle>
                     <AlertDialogDescription>
-                        { isInstall
-                            ? __(
-                                  'Switching to a vendor uses the free User Switching plugin. Install it?',
-                                  'dokan-lite'
-                              )
-                            : __(
-                                  'Switching to a vendor uses the free User Switching plugin. Activate it?',
-                                  'dokan-lite'
-                              ) }
+                        { description }
+                        { isInstallBlocked && (
+                            <>
+                                { ' ' }
+                                <a
+                                    href={ PLUGIN_PAGE_URL }
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
+                                    { __( 'Get User Switching', 'dokan-lite' ) }
+                                </a>
+                            </>
+                        ) }
                     </AlertDialogDescription>
                 </AlertDialogHeader>
 
@@ -161,11 +190,11 @@ const SwitchToVendorDialog = ( { vendor, status, onClose }: Props ) => {
 
                 <AlertDialogFooter>
                     <AlertDialogCancel disabled={ isBusy } onClick={ close }>
-                        { isActivated
+                        { isActivated || isInstallBlocked
                             ? __( 'Close', 'dokan-lite' )
                             : __( 'Cancel', 'dokan-lite' ) }
                     </AlertDialogCancel>
-                    { ! isActivated && (
+                    { ! isActivated && ! isInstallBlocked && (
                         <AlertDialogAction
                             disabled={ isBusy }
                             onClick={ handleConfirm }

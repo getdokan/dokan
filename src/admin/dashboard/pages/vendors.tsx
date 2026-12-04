@@ -132,7 +132,7 @@ const VendorsPage = ( props ) => {
         null
     );
 
-    // Before User Switching is active, offer "Switch to" only to users who can install or activate it.
+    // Before User Switching is active, offer "Switch to" to users who can activate plugins; hosts that block installs still get a link to the plugin.
     const canSwitchTo = ( item: Vendor ) => {
         if ( switchingStatus === 'active' ) {
             return !! item?.switch_url;
@@ -143,11 +143,7 @@ const VendorsPage = ( props ) => {
             return false;
         }
 
-        if ( switchingStatus === 'inactive' ) {
-            return !! userSwitching.can_activate;
-        }
-
-        return !! ( userSwitching.can_install && userSwitching.can_activate );
+        return !! userSwitching.can_activate;
     };
 
     const [ data, setData ] = useState< Vendor[] >( [] );
@@ -700,6 +696,7 @@ const VendorsPage = ( props ) => {
             <SwitchToVendorDialog
                 vendor={ vendorToSwitch }
                 status={ switchingStatus }
+                canInstall={ !! userSwitching.can_install }
                 onClose={ ( activated ) => {
                     setVendorToSwitch( null );
 
