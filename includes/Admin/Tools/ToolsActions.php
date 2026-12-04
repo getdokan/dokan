@@ -2,6 +2,9 @@
 
 namespace WeDevs\Dokan\Admin\Tools;
 
+use Throwable;
+use WP_Error;
+
 /**
  * Shared service hosting the free admin Tools actions.
  *
@@ -151,6 +154,40 @@ class ToolsActions {
         return [
             'process' => 'success',
             'message' => __( 'Dokan caches have been cleared successfully.', 'dokan-lite' ),
+        ];
+    }
+
+    /**
+     * Run the pending Dokan data updates, the same ones the update notice runs.
+     *
+     * A run that died part-way leaves its saved list behind. That list hides the
+     * update notice and blocks its button, so it is dropped before running.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return array|WP_Error
+     */
+    public function run_db_updater() {
+        $upgrades = dokan()->upgrades;
+        $upgrades->reset_ongoing_process();
+
+        if ( ! $upgrades->is_upgrade_required() ) {
+            return [
+                'message' => __( 'Dokan data is already up to date.', 'dokan-lite' ),
+            ];
+        }
+
+        try {
+            $upgrades->do_upgrade();
+        } catch ( Throwable $e ) {
+            // Drop the half-done list too, so the update notice comes back and the run can be tried again.
+            $upgrades->reset_ongoing_process();
+
+            return new WP_Error( 'dokan_db_updater_failed', $e->getMessage(), [ 'status' => 500 ] );
+        }
+
+        return [
+            'message' => __( 'Dokan data update completed.', 'dokan-lite' ),
         ];
     }
 }

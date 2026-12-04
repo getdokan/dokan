@@ -36,6 +36,17 @@ class Manager {
     }
 
     /**
+     * Forget an unfinished run, so the next run starts from the upgrades still pending.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return void
+     */
+    public function reset_ongoing_process() {
+        delete_option( $this->is_upgrading_db_key );
+    }
+
+    /**
      * Get upgradable upgrades
      *
      * @since 3.0.0
