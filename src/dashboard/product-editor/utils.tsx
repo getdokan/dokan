@@ -128,6 +128,23 @@ export function isEmpty( val: any ): boolean {
     return isEmptyDeep( val );
 }
 
+/**
+ * True if a field's value carries nothing, reading an image with no attachment id as empty.
+ *
+ * @since DOKAN_SINCE
+ *
+ * @param field Field definition.
+ * @param val   Value to test.
+ */
+export function isFieldValueEmpty( field: FormItem, val: any ): boolean {
+    // The server sends a missing image as `{ id: 0, url: '' }`, which isEmpty() reads as filled.
+    if ( field.variant === 'image' ) {
+        return ! ( Number( val?.id ?? val ) > 0 );
+    }
+
+    return isEmpty( val );
+}
+
 /** Normalize checkbox-like values to boolean for comparison. */
 function normalizeForCompare( val: any ): any {
     if ( val === 'on' || val === 'yes' || val === true || val === 1 ) {
