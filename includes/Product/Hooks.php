@@ -150,9 +150,8 @@ class Hooks {
 
         // Only the writable inputs; the effective price is derived from these after the save.
         foreach ( [ 'regular_price', 'sale_price' ] as $type ) {
-            $value = $product->{"get_$type"}( 'edit' );
-
-            if ( '' !== $value && is_numeric( $value ) && (float) $value < 0 ) {
+            // WooCommerce's formatting keeps every minus sign, so one left in the value means a negative or malformed price.
+            if ( false !== strpos( (string) $product->{"get_$type"}( 'edit' ), '-' ) ) {
                 return new \WP_Error(
                     'dokan_rest_negative_price',
                     __( 'Product price cannot be negative.', 'dokan-lite' ),

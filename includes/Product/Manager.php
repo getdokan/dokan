@@ -178,7 +178,7 @@ class Manager {
         } else {
             // Clamp a negative price to empty so it is treated as no price.
             foreach ( [ 'regular_price', 'sale_price' ] as $price_key ) {
-                if ( isset( $args[ $price_key ] ) && '' !== $args[ $price_key ] && (float) wc_format_decimal( $args[ $price_key ] ) < 0 ) {
+                if ( isset( $args[ $price_key ] ) && false !== strpos( (string) wc_format_decimal( $args[ $price_key ] ), '-' ) ) {
                     $args[ $price_key ] = '';
                 }
             }
