@@ -56,6 +56,8 @@ class Hooks {
         add_filter( 'woocommerce_rest_pre_insert_product_object', [ $this, 'reject_negative_product_price' ], PHP_INT_MAX, 2 );
         add_filter( 'woocommerce_rest_pre_insert_product_variation_object', [ $this, 'reject_negative_product_price' ], PHP_INT_MAX, 2 );
         add_filter( 'dokan_rest_pre_insert_product_variation_object', [ $this, 'reject_negative_product_price' ], PHP_INT_MAX, 2 );
+        // WooCommerce's wc/v1 product route fires its own filter, before it sets the prices.
+        add_filter( 'woocommerce_rest_pre_insert_product', [ $this, 'reject_negative_product_price_on_v1_rest_save' ], 10, 2 );
         // Init Product Cache Class
         new VendorStoreInfo();
         new ProductCache();
@@ -157,6 +159,38 @@ class Hooks {
                     __( 'Product price cannot be negative.', 'dokan-lite' ),
                     [ 'status' => 400 ]
                 );
+            }
+        }
+
+        return $product;
+    }
+
+    /**
+     * Reject a vendor product save on WooCommerce's wc/v1 route that carries a negative price.
+     *
+     * That route sets the prices after this filter and saves the filter's result unchecked, so the
+     * prices are read from the request and the save is stopped with the exception the route catches.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param \WC_Data         $product Product assembled from the request, prices not yet set.
+     * @param \WP_REST_Request $request Request the save came from.
+     *
+     * @throws \WC_REST_Exception When a regular or sale price is negative.
+     *
+     * @return \WC_Data
+     */
+    public function reject_negative_product_price_on_v1_rest_save( $product, $request ) {
+        if ( current_user_can( 'manage_woocommerce' ) ) {
+            return $product;
+        }
+
+        // The product's own prices, then those of the variations this route accepts inline.
+        foreach ( array_merge( [ $request->get_params() ], (array) $request['variations'] ) as $item ) {
+            foreach ( [ 'regular_price', 'sale_price' ] as $type ) {
+                if ( isset( $item[ $type ] ) && false !== strpos( (string) wc_format_decimal( $item[ $type ] ), '-' ) ) {
+                    throw new \WC_REST_Exception( 'dokan_rest_negative_price', esc_html__( 'Product price cannot be negative.', 'dokan-lite' ), 400 );
+                }
             }
         }
 
