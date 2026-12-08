@@ -283,6 +283,20 @@ function dokan_sync_insert_order( $order_id ) {
 }
 
 /**
+ * Sanitize the text of an order note written from the vendor dashboard or the REST API.
+ *
+ * @since DOKAN_SINCE
+ *
+ * @param string $note Raw note text.
+ *
+ * @return string
+ */
+function dokan_sanitize_order_note( $note ) {
+    // Order screens print notes through kses, which would rebuild a tag from any "<" left in the text.
+    return str_replace( '<', '&lt;', sanitize_textarea_field( $note ) );
+}
+
+/**
  * Get a seller ID based on WooCommerce order.
  *
  * If Order has suborder, this method will return 0
