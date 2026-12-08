@@ -294,20 +294,21 @@ class Ajax implements Hookable {
         check_ajax_referer( 'link-variations', 'security' );
 
         $post_id = isset( $_POST['post_id'] ) ? absint( $_POST['post_id'] ) : 0;
-        $product = wc_get_product( $post_id );
 
-        if ( ! $this->can_edit_product( $post_id ) || ! $product instanceof WC_Product_Variable ) {
+        if ( ! $this->can_edit_product( $post_id ) ) {
             wp_die( -1, 403 );
         }
 
         wc_set_time_limit( 0 );
 
+        // Read as a variable product: a vendor who just picked "Variable" has not saved the product type yet.
+        $product  = new WC_Product_Variable( $post_id );
         $existing = $product->get_children();
         $added    = $product->get_data_store()->create_all_product_variations( $product, defined( 'WC_MAX_LINKED_VARIATIONS' ) ? WC_MAX_LINKED_VARIATIONS : 50 );
 
         wc_delete_product_transients( $post_id );
 
-        foreach ( array_diff( wc_get_product( $post_id )->get_children(), $existing ) as $variation_id ) {
+        foreach ( array_diff( ( new WC_Product_Variable( $post_id ) )->get_children(), $existing ) as $variation_id ) {
             /**
              * Fires after a variation is created from the product's attributes.
              *
@@ -354,7 +355,7 @@ class Ajax implements Hookable {
 
         // Variations are saved against a variable product, so a type the vendor just picked is stored first.
         if ( is_wp_error( $current_type ) || $product_type !== ( $current_type[0] ?? '' ) ) {
-            wp_set_object_terms( $product_id, $product_type, 'product_type' );
+            Hooks::set_product_type( $product_id, $product_type );
         }
 
         VariationSaver::keep_fields_missing_from_request();

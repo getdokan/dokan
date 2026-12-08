@@ -5,6 +5,7 @@ namespace WeDevs\Dokan\Test\Product;
 use WC_Product_Attribute;
 use WC_Product_Variable;
 use WC_Product_Variation;
+use WeDevs\Dokan\Product\VariableProduct\Hooks;
 use WeDevs\Dokan\Product\VariableProduct\VariationSaver;
 use WeDevs\Dokan\Test\DokanTestCase;
 
@@ -68,6 +69,17 @@ class VariableProductTest extends DokanTestCase {
 
         remove_filter( 'dokan_is_variable_product_handled_by_lite', '__return_true' );
         remove_filter( 'dokan_is_pro_exists', '__return_true' );
+    }
+
+    public function test_a_product_switched_to_variable_is_loaded_as_a_variable_product() {
+        $product_id = ( new \WC_Product_Simple() )->save();
+
+        // WooCommerce remembers the type it loaded the product as.
+        $this->assertSame( 'simple', wc_get_product( $product_id )->get_type() );
+
+        Hooks::set_product_type( $product_id, 'variable' );
+
+        $this->assertInstanceOf( WC_Product_Variable::class, wc_get_product( $product_id ) );
     }
 
     public function test_a_vendor_manages_the_variations_of_their_own_product_only() {

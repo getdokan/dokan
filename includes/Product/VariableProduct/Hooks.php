@@ -33,6 +33,8 @@ class Hooks implements Hookable {
         add_action( 'dokan_product_edit_after_inventory_variants', [ $this, 'render_attributes_and_variations' ], 20, 2 );
         add_action( 'dokan_new_product_added', [ $this, 'save_variations_from_product_form' ], 12, 2 );
         add_action( 'dokan_product_updated', [ $this, 'save_variations_from_product_form' ], 12, 2 );
+        add_action( 'dokan_new_product_added', [ $this, 'keep_posted_product_type' ], 99 );
+        add_action( 'dokan_product_updated', [ $this, 'keep_posted_product_type' ], 99 );
         add_action( 'wp_enqueue_scripts', [ $this, 'enqueue_scripts' ], 20 );
     }
 
@@ -167,6 +169,43 @@ class Hooks implements Hookable {
         }
 
         VariationSaver::save_from_product_form( (int) $product_id );
+    }
+
+    /**
+     * Store the product type the vendor picked in the legacy product form once the product is saved.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param int $product_id Product ID.
+     *
+     * @return void
+     */
+    public function keep_posted_product_type( $product_id ) {
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- The product form handler verified it.
+        if ( ! dokan_is_variable_product_handled_by_lite() || empty( $_POST['product_type'] ) ) {
+            return;
+        }
+
+        // Saving the product writes back the type WooCommerce loaded it as, which is the one from before the switch.
+        self::set_product_type( (int) $product_id, sanitize_title( wp_unslash( $_POST['product_type'] ) ) );
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
+    }
+
+    /**
+     * Store the type of a product, and make WooCommerce forget the type it loaded the product as.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param int    $product_id   Product ID.
+     * @param string $product_type Product type.
+     *
+     * @return void
+     */
+    public static function set_product_type( int $product_id, string $product_type ) {
+        wp_set_object_terms( $product_id, $product_type, 'product_type' );
+
+        \WC_Cache_Helper::invalidate_cache_group( 'product_' . $product_id );
+        clean_post_cache( $product_id );
     }
 
     /**
