@@ -1,6 +1,6 @@
 # A new Vendor product is published immediately only when the Vendor has Direct Publishing; otherwise it waits as pending review
 
-Status: Accepted (retroactive — documents existing code)
+Status: Accepted (retroactive — documents existing code). Amended for getdokan/dokan-pro#6507: the store-wide Product Status setting moved from Dokan Pro to Dokan Lite, so the Store Admin can now let every Vendor publish without review.
 
 ## Context
 
@@ -13,7 +13,7 @@ Teammates ask "why is my new product pending?", "how do I let a Vendor publish w
 - The default status of a product a Vendor creates is computed by `dokan_get_default_product_status( $seller_id )` (`lite:includes/functions.php::dokan_get_default_product_status()`):
   - The Vendor is resolved with `dokan_get_current_user_id()` when no id is passed, so Vendor Staff get their Vendor's answer, not their own.
   - `dokan_is_seller_trusted()` (`lite:includes/functions.php::dokan_is_seller_trusted()`) returns true only when the Vendor's user meta `dokan_publishing` is exactly `yes`.
-  - Direct Publishing → `publish`; anything else (`no`, empty, missing) → `pending`.
+  - Direct Publishing → `publish`. Anyone else (`no`, empty, missing) gets the store-wide **Product Status** setting, `dokan_selling['product_status']`: `pending` (the default) or `publish`.
   - The result passes through the deprecated filter `dokan_get_new_post_status` and then `dokan_get_default_product_status( $status, $seller_id, $is_trusted )`. Add-ons may replace the policy through that filter.
 - Every Vendor creation path in Lite starts from this default, and a Vendor without Direct Publishing does not publish a new product by choosing a status:
   - Full "add new product" form: `Products::handle_product_add()` inserts the post with `post_status = dokan_get_default_product_status( dokan_get_current_user_id() )` (`lite:includes/Dashboard/Templates/Products.php::handle_product_add()`). The Vendor cannot choose a status on this form.
@@ -32,10 +32,10 @@ Teammates ask "why is my new product pending?", "how do I let a Vendor publish w
 | Setting | Values | Default | Behaviour |
 |---|---|---|---|
 | User meta `dokan_publishing` on the Vendor (Store Admin: WP Admin → Users → Edit user → "Publishing"; Vendor edit screen / `trusted` field of the store REST API) | `yes`, `no` or absent | absent for vendors created by registration; `no` when a user is converted to a Vendor | `yes`: new products default to `publish`. Any other value: new products default to `pending`. |
-| `dokan_selling['product_status']` | `publish`, `pending` | `pending` | Written by an add-on's settings; Lite has no field for it. Lite reads it only for compatibility with an add-on version older than 3.8.3 (a version check inside `lite:includes/functions.php::dokan_get_default_product_status()`): a non-`publish` result is then replaced by this option. Newer add-ons may apply it through the `dokan_get_default_product_status` filter; a value of `publish` then publishes every Vendor's new products. With Lite alone it is never read. |
+| `dokan_selling['product_status']` (Store Admin: Settings → Vendor → Vendor Capabilities → "Product Status"; legacy screen: Selling Options. Fields: `lite:includes/Admin/Settings/Schema/SettingsSchema.php::vendor_page()` (field `product_status`), `lite:includes/Admin/Settings.php::get_settings_fields()`) | `publish` ("Published"), `pending` ("Pending Review") | `pending` | `pending`: only Vendors with Direct Publishing publish new products. `publish`: every Vendor's new products default to `publish`, and Direct Publishing no longer makes a difference for new products. The setting moved from Dokan Pro (getdokan/dokan-pro#6507); a Dokan Pro from before the move still adds its own copy of the field, and `SettingsSchema::get_schema()` keeps only the first. **Upgrade note:** a Lite-only site that still stores `publish` from an earlier Dokan Pro install starts honouring it. |
 | `dokan_selling['one_step_product_create']` / `dokan_selling['disable_product_popup']` | `on` / `off` | `on` / `off` | Decide which creation path "Add new product" opens: with one-step creation on, the editor on a fresh `auto-draft` (`dokan_edit_product_url( 0 )`); otherwise the quick-create popup, or the full add form when the popup is disabled (`lite:templates/products/products-listing.php` (the `$new_product_url` choice), `lite:includes/functions.php::dokan_get_new_product_url()`). Every path starts from the same default (see the Rule). |
 
-There is no global Lite setting that publishes every Vendor's products (an add-on's `product_status` option can, see above). Without Direct Publishing on the Vendor and without an add-on filter, a new product defaults to pending.
+Without Direct Publishing on the Vendor, with Product Status at its default and without an add-on filter, a new product defaults to pending.
 
 ## Worked example
 

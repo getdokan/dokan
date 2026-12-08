@@ -1,6 +1,6 @@
 # A Vendor is offered only the product statuses Direct Publishing allows, and editing a published product in the legacy editor keeps it published
 
-Status: Accepted (retroactive — documents existing code)
+Status: Accepted (retroactive — documents existing code). Amended for getdokan/dokan-pro#6507: Lite itself now offers Publish to Vendors whose products default to `publish`.
 
 ## Context
 
@@ -15,6 +15,7 @@ The initial status of a new product is covered in [ADR-0077](./0077-a-new-vendor
   - Logged-out callers get `draft` only.
   - A user **without** Direct Publishing loses `publish`; a user **with** Direct Publishing loses `pending`. Vendors with Direct Publishing therefore choose between Publish and Draft; Vendors without it choose between Pending Review and Draft.
   - The product's **current** status is then put back so it stays selectable: a `pending` product keeps `pending`; a `publish` product gets `publish` back and loses `pending`.
+- A second Lite callback, `Product\Hooks::allow_publish_status_by_default_product_status()` (priority 3, same constructor), reads the default status of the **product's Vendor** (`dokan_get_default_product_status()`, [ADR-0077](./0077-a-new-vendor-product-is-published-immediately-only-when-the-vendor-has-direct-publishing-otherwise-it-waits-as-pending-review.md)). When it is `publish` — Direct Publishing, or the Product Status setting at "Published" — `publish` is offered and `pending` is removed unless the product is currently pending. It moved from Dokan Pro and keeps Pro's priority, so callbacks between 1 and 3 (a subscription pack limit, for example) still run in between.
 - The legacy editor renders this list in the "Product Status" dropdown (`templates/products/others.php`, which calls `dokan_get_available_post_status( $post->ID )`), and the React editor uses the same function for its Status radio field (`lite:includes/ProductEditor/FormSchema.php::get_schema()`, the `Elements::STATUS` field). The block product UI exposes it as `statuses` (`lite:includes/Blocks/ProductBlock.php::get_configurations()`). This list is the set of statuses a Vendor may save.
 - **Editing a published product.** Because the current `publish` status is re-added, a Vendor without Direct Publishing who opens a live product sees Publish (selected) and Draft. Saving with Publish keeps it live: the legacy save handler saves the selected status through `wp_update_post()`, falling back to the current status when none is posted (`lite:includes/Dashboard/Templates/Products.php::handle_product_update()`). So in Dokan Lite, editing a published product in the legacy editor does **not** send it back to review.
 - **React editor and REST `dokan/v3/products`.** The React editor always sends the whole form, including the Status field, on save (`lite:src/stores/productEditor/actions.ts` (the `saveProduct` action)). `ProductControllerV3::enforce_publish_moderation()` replaces a requested `publish` or `future` with the Vendor's default status unless the user has `manage_woocommerce`, and with `pending` for a Vendor without Selling Activation (`lite:includes/REST/ProductControllerV3.php::enforce_publish_moderation()`, called from `::prepare_object_for_database()`); an update that sends no `status` is left alone. A Vendor without Direct Publishing who re-saves a live product in the React editor therefore sends it back to `pending` (`lite:tests/php/src/REST/ProductControllerV3ModerationTest.php::test_untrusted_vendor_resaving_published_product_is_held_for_review()`), and the editor then shows the saved status (the same `saveProduct` action).
@@ -29,7 +30,8 @@ The initial status of a new product is covered in [ADR-0077](./0077-a-new-vendor
 | Setting | Values | Default | Behaviour |
 |---|---|---|---|
 | User meta `dokan_publishing` on the Vendor (Store Admin only; see the new-product ADR) | `yes` / other | absent | `yes`: options are Publish and Draft (plus the current status). Other: options are Pending Review and Draft (plus the current status, so a live product keeps Publish). |
-| Filter `dokan_post_status` | callback | Lite callback at priority 1 | Later callbacks see Lite's narrowed list and may add or remove statuses. Add-ons use it to offer Publish to every Vendor whose products default to `publish`, or to show extra statuses. |
+| `dokan_selling['product_status']` (Product Status, see ADR-0077) | `publish`, `pending` | `pending` | `publish`: every Vendor is offered Publish and Draft (plus Pending Review on a product that is pending). `pending`: only Direct Publishing decides. |
+| Filter `dokan_post_status` | callback | Lite callbacks at priority 1 and 3 | Later callbacks see Lite's list and may add or remove statuses, for example to show extra statuses. |
 | Filter `dokan_update_product_post_data` | callback | none in Lite | Runs on the legacy editor's save with the array passed to `wp_update_post()` (`lite:includes/Dashboard/Templates/Products.php::handle_product_update()`). Add-ons may change the status being saved through this hook, for example to return a legacy-editor edit of a live product by a Vendor without Direct Publishing to review. |
 
 ## Worked example
@@ -45,7 +47,7 @@ Vendor A has Direct Publishing. On a draft product the dropdown shows Publish an
 
 ## Edge cases
 
-- **Vendor Staff.** `set_product_status()` reads Direct Publishing for `get_current_user_id()` (the staff user), while the default status uses the Vendor. Staff users normally have no `dokan_publishing` meta, so a staff member of a Direct Publishing Vendor is offered Pending Review and Draft for a draft product, even though new products they create default to Publish. A later `dokan_post_status` callback that reads the product's Vendor instead and puts Publish back removes this anomaly; add-ons may do so.
+- **Vendor Staff.** `set_product_status()` reads Direct Publishing for `get_current_user_id()` (the staff user), while the default status uses the Vendor. Staff users normally have no `dokan_publishing` meta, so a staff member of a Direct Publishing Vendor is offered Pending Review and Draft for a draft product, even though new products they create default to Publish. Lite's priority-3 callback reads the product's Vendor instead and puts Publish back, so the staff member ends up with the Vendor's options.
 - **Scheduled (`future`) and other statuses** are labelled by `dokan_get_post_status()` but are not offered by `dokan_get_available_post_status()`.
 - **Statuses registered by add-ons** (for example a rejection status) are shown in listings only if the add-on adds them to `dokan_get_post_status` / `dokan_get_product_status`.
 

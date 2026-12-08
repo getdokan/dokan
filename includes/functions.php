@@ -525,6 +525,7 @@ function dokan_get_commission_type( $seller_id = 0, $product_id = 0, $category_i
  * Get the default product status for new and edited product for seller based on settings
  *
  * @since 3.8.2
+ * @since DOKAN_SINCE Reads the Product Status setting, which moved from Dokan Pro.
  *
  * @param int|null $seller_id
  *
@@ -533,16 +534,9 @@ function dokan_get_commission_type( $seller_id = 0, $product_id = 0, $category_i
 function dokan_get_default_product_status( $seller_id = null ) {
     $seller_id  = null === $seller_id ? dokan_get_current_user_id() : $seller_id;
     $is_trusted = dokan_is_seller_trusted( $seller_id );
-    $status     = 'pending';
 
-    if ( $is_trusted ) {
-        $status = 'publish';
-    }
-
-    // below code will be removed on a future version of Dokan Lite
-    if ( dokan()->is_pro_exists() && version_compare( DOKAN_PRO_PLUGIN_VERSION, '3.8.3', '<' ) ) {
-        $status = 'publish' === $status ? $status : dokan_get_option( 'product_status', 'dokan_selling', 'pending' );
-    }
+    // A vendor with Direct Publishing always publishes; everyone else follows the store-wide Product Status setting.
+    $status = $is_trusted ? 'publish' : dokan_get_option( 'product_status', 'dokan_selling', 'pending' );
 
     $status = apply_filters_deprecated( 'dokan_get_new_post_status', [ $status, $seller_id, $is_trusted ], '3.8.2', 'dokan_get_default_product_status' );
 
