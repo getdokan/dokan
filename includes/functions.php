@@ -3370,8 +3370,6 @@ function dokan_is_store_listing() {
 
         if (
             $post
-            // Only an author trusted with raw HTML opts a page into Dokan's front-end scripts.
-            && author_can( $post, 'unfiltered_html' )
             && (
                 false !== strpos( $post->post_content, '[dokan-stores' )
                 || has_block( 'dokan/store-list', $post )
