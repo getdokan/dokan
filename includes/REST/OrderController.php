@@ -138,8 +138,8 @@ class OrderController extends DokanRESTController {
 								'type'              => 'string',
 								'description'       => __( 'Order note content.', 'dokan-lite' ),
 								'required'          => true,
-								// Order notes are plain text, the same as notes added from the dashboard form.
-								'sanitize_callback' => 'dokan_sanitize_order_note',
+								// Order notes are comments; filter them the way WordPress filters comments from users without unfiltered_html.
+								'sanitize_callback' => 'wp_kses_data',
 							),
 						)
 					),
@@ -648,11 +648,6 @@ class OrderController extends DokanRESTController {
         if ( ! empty( $request['note_id'] ) ) {
             // translators: 1) %s: post type name
             return new WP_Error( "dokan_rest_{$this->post_type}_exists", sprintf( __( 'Cannot create existing %s.', 'dokan-lite' ), $this->post_type ), array( 'status' => 400 ) );
-        }
-
-        // A note that was only markup is empty once sanitized.
-        if ( '' === $request['note'] ) {
-            return new WP_Error( 'dokan_rest_empty_order_note', __( 'Order note cannot be empty.', 'dokan-lite' ), array( 'status' => 400 ) );
         }
 
         $order = wc_get_order( (int) $request['id'] );

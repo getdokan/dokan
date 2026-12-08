@@ -492,7 +492,7 @@ class Ajax {
         }
 
         $post_id   = isset( $_POST['post_id'] ) ? absint( $_POST['post_id'] ) : '';
-        $note      = isset( $_POST['note'] ) ? dokan_sanitize_order_note( sanitize_textarea_field( wp_unslash( $_POST['note'] ) ) ) : '';
+        $note      = isset( $_POST['note'] ) ? wp_kses_data( wp_unslash( $_POST['note'] ) ) : '';
         $note_type = isset( $_POST['note_type'] ) ? sanitize_text_field( wp_unslash( $_POST['note_type'] ) ) : '';
 
         if ( ! dokan_is_seller_has_order( dokan_get_current_user_id(), $post_id ) ) {
