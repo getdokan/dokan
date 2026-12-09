@@ -7,8 +7,8 @@
                 ...dokan_helper.daterange_picker_local
             };
 
-            // Date range picker handler.
-            $(".dokan-daterangepicker").daterangepicker({
+            // Initialise on real inputs only; the picker parses an element's own data-* as HTML, and kses keeps those on non-input tags.
+            $("input.dokan-daterangepicker").daterangepicker({
                 autoUpdateInput : false,
                 showDropdowns   : true,
                 locale          : localeData,
