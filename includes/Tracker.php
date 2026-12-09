@@ -2,6 +2,8 @@
 
 namespace WeDevs\Dokan;
 
+use WeDevs\Dokan\Admin\Dashboard\LegacySwitcher;
+
 /**
  * Dokan tracker
  *
@@ -22,7 +24,6 @@ class Tracker {
      *
      * @return void
      * @since 2.8.7
-     *
      */
     public function __construct() {
         $this->appsero_init_tracker_dokan();
@@ -33,7 +34,6 @@ class Tracker {
      *
      * @return void
      * @since 2.8.7
-     *
      */
     public function appsero_init_tracker_dokan() {
         $client = new \Appsero\Client( '559bcc0d-21b4-4b34-8317-3e072badf46d', 'Dokan Multivendor Marketplace', DOKAN_FILE );
@@ -42,13 +42,21 @@ class Tracker {
 
         $this->insights->add_extra(
             function () {
-                return [
+                $extra = [
                     'products'      => $this->insights->get_post_count( 'product' ),
                     'orders'        => $this->get_order_count(),
                     'is_pro'        => class_exists( 'Dokan_Pro' ) ? 'Yes' : 'No',
                     'wc_version'    => function_exists( 'WC' ) ? WC()->version : null,
                     'dokan_version' => DOKAN_PLUGIN_VERSION,
                 ];
+
+                // Which Lite admin pages the site runs on the legacy (Vue) screen; Dokan Pro reports its own pages.
+                $legacy_switcher = dokan_get_container()->get( LegacySwitcher::class );
+                foreach ( [ 'dashboard', 'withdraw', 'reverse-withdrawal', 'vendors', 'tools', 'changelog', 'dummy-data', 'settings' ] as $page ) {
+                    $extra[ 'admin_ui_' . str_replace( '-', '_', $page ) ] = $legacy_switcher->is_legacy_page( $page ) ? 'legacy' : 'new';
+                }
+
+                return $extra;
             }
         );
 
@@ -76,7 +84,6 @@ class Tracker {
      *
      * @return \array
      * @since 3.0.15
-     *
      */
     public function get_custom_deactivation_reasons( $reasons, $client = null ) {
         // return if old version of appsero client is loaded, where corresponding hooks provides only one argument
