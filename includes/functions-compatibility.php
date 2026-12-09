@@ -133,6 +133,9 @@ function dokan_save_product_price( $product_id, $regular_price, $sale_price = ''
 
     $regular_price = wc_format_decimal( $regular_price );
     $sale_price    = '' === $sale_price ? '' : wc_format_decimal( $sale_price );
+    // Clamp a negative price to empty so it is treated as no price.
+    $regular_price = false !== strpos( (string) $regular_price, '-' ) ? '' : $regular_price;
+    $sale_price    = false !== strpos( (string) $sale_price, '-' ) ? '' : $sale_price;
     $date_from     = wc_clean( $date_from );
     $date_to       = wc_clean( $date_to );
     $now           = dokan_current_datetime();
