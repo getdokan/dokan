@@ -13,6 +13,13 @@ use WeDevs\Dokan\Admin\Dashboard\LegacySwitcher;
 class Tracker {
 
     /**
+     * Lite admin pages that have both a classic and a new screen.
+     *
+     * @since DOKAN_SINCE
+     */
+    public const ADMIN_PAGES = [ 'dashboard', 'withdraw', 'reverse-withdrawal', 'vendors', 'tools', 'changelog', 'dummy-data', 'settings' ];
+
+    /**
      * Insights class
      *
      * @var \Appsero\Insights
@@ -48,7 +55,7 @@ class Tracker {
                     'is_pro'        => class_exists( 'Dokan_Pro' ) ? 'Yes' : 'No',
                     'wc_version'    => function_exists( 'WC' ) ? WC()->version : null,
                     'dokan_version' => DOKAN_PLUGIN_VERSION,
-                    'admin_page_ui' => dokan_get_container()->get( LegacySwitcher::class )->get_admin_page_ui(),
+                    'admin_page_ui' => $this->get_admin_page_ui(),
                 ];
             }
         );
@@ -67,6 +74,26 @@ class Tracker {
         global $wpdb;
 
         return (int) $wpdb->get_var( "SELECT count(id) FROM {$wpdb->prefix}dokan_orders WHERE order_status IN ('wc-completed', 'wc-processing', 'wc-on-hold', 'wc-refunded');" );
+    }
+
+    /**
+     * Get the screen (classic or new) each given Dokan admin page uses.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param string[] $pages Page keys. Defaults to the Lite pages.
+     *
+     * @return array<string, string> Page key => `legacy` or `new`.
+     */
+    public function get_admin_page_ui( array $pages = self::ADMIN_PAGES ): array {
+        $legacy_switcher = dokan_get_container()->get( LegacySwitcher::class );
+        $admin_page_ui   = [];
+
+        foreach ( $pages as $page ) {
+            $admin_page_ui[ $page ] = $legacy_switcher->is_legacy_page( $page ) ? 'legacy' : 'new';
+        }
+
+        return $admin_page_ui;
     }
 
     /**
