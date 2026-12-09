@@ -135,9 +135,11 @@ class OrderController extends DokanRESTController {
 					'args'                => array_merge(
 						$this->get_endpoint_args_for_item_schema( WP_REST_Server::CREATABLE ), array(
 							'note' => array(
-								'type'        => 'string',
-								'description' => __( 'Order note content.', 'dokan-lite' ),
-								'required'    => true,
+								'type'              => 'string',
+								'description'       => __( 'Order note content.', 'dokan-lite' ),
+								'required'          => true,
+								// Order notes are comments; filter them the way WordPress filters comments from users without unfiltered_html.
+								'sanitize_callback' => 'wp_kses_data',
 							),
 						)
 					),
