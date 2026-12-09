@@ -545,18 +545,23 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
     }
 
     /**
-     * Take the refunds entered as an amount only off a figure of the order, rounded to the cent.
+     * Lower a figure of the order by the refunds entered as an amount only.
      *
      * @since DOKAN_SINCE
      *
      * @param float $amount The figure before such refunds.
      *
-     * @return float
+     * @return float The figure, rounded to the price decimals when such a refund lowered it.
      */
     protected function scale_by_amount_only_refunds( float $amount ): float {
-        $share = $this->get_share_left_by_amount_only_refunds();
+        $share_left = $this->get_share_left_by_amount_only_refunds();
 
-        return 1.0 === $share ? $amount : NumberUtil::round( $amount * $share, wc_get_price_decimals() );
+        // An order without such a refund keeps its figure as it is.
+        if ( 1.0 === $share_left ) {
+            return $amount;
+        }
+
+        return NumberUtil::round( $amount * $share_left, wc_get_price_decimals() );
     }
 
     /**
@@ -566,37 +571,57 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
      *
      * @since DOKAN_SINCE
      *
-     * @param WC_Order_Refund|null $without A refund to leave out, for the share before that refund.
+     * @param WC_Order_Refund|null $excluded_refund A refund to leave out, for the share before that refund.
      *
      * @return float 1 when the order has no such refund.
      */
-    public function get_share_left_by_amount_only_refunds( ?WC_Order_Refund $without = null ): float {
+    public function get_share_left_by_amount_only_refunds( ?WC_Order_Refund $excluded_refund = null ): float {
         if ( ! $this->get_should_adjust_refund() ) {
             return 1.0;
         }
 
-        $left        = (float) $this->order->get_total();
-        $amount_only = 0.0;
+        $left_after_itemised = (float) $this->order->get_total();
+        $refunded_by_amount  = 0.0;
 
         foreach ( $this->order->get_refunds() as $refund ) {
-            if ( $without && $without->get_id() === $refund->get_id() ) {
+            if ( $excluded_refund && $excluded_refund->get_id() === $refund->get_id() ) {
                 continue;
             }
 
-            // WooCommerce adds no lines to such a refund, and a Dokan Pro refund request adds them at zero.
-            $line_amounts = 0.0;
-            foreach ( $refund->get_items( [ 'line_item', 'shipping', 'fee' ] ) as $item ) {
-                $line_amounts += abs( (float) $item->get_total() ) + abs( (float) $item->get_total_tax() );
-            }
-
-            if ( $line_amounts ) {
-                $left -= (float) $refund->get_amount();
+            if ( $this->is_amount_only_refund( $refund ) ) {
+                $refunded_by_amount += (float) $refund->get_amount();
             } else {
-                $amount_only += (float) $refund->get_amount();
+                $left_after_itemised -= (float) $refund->get_amount();
             }
         }
 
-        return $left > 0 ? max( 0.0, 1 - $amount_only / $left ) : 1.0;
+        // The itemised refunds left nothing to spread over.
+        if ( $left_after_itemised <= 0 ) {
+            return 1.0;
+        }
+
+        return max( 0.0, 1 - $refunded_by_amount / $left_after_itemised );
+    }
+
+    /**
+     * Whether a refund was entered as an amount only, with nothing on its lines.
+     *
+     * WooCommerce adds no lines to such a refund, and a Dokan Pro refund request adds them at zero.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param WC_Order_Refund $refund The refund to check.
+     *
+     * @return bool
+     */
+    protected function is_amount_only_refund( WC_Order_Refund $refund ): bool {
+        foreach ( $refund->get_items( [ 'line_item', 'shipping', 'fee' ] ) as $item ) {
+            if ( (float) $item->get_total() || (float) $item->get_total_tax() ) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

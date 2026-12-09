@@ -188,6 +188,41 @@ class OrderRefundCommissionTest extends \WeDevs\Dokan\Test\DokanTestCase {
 	}
 
 	/**
+	 * Get the refund credits booked on the vendor balance for an order, oldest first.
+	 *
+	 * @param WC_Order $order
+	 *
+	 * @return float[]
+	 */
+	protected function get_refund_credits( WC_Order $order ): array {
+		global $wpdb;
+
+		$credits = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT credit FROM {$wpdb->dokan_vendor_balance} WHERE trn_id = %d AND trn_type = 'dokan_refund' ORDER BY id",
+				$order->get_id()
+			)
+		);
+
+		return array_map( 'floatval', $credits );
+	}
+
+	/**
+	 * Get the vendor's net amount stored in dokan_orders for an order.
+	 *
+	 * @param WC_Order $order
+	 *
+	 * @return float
+	 */
+	protected function get_net_amount( WC_Order $order ): float {
+		global $wpdb;
+
+		return (float) $wpdb->get_var(
+			$wpdb->prepare( "SELECT net_amount FROM {$wpdb->dokan_orders} WHERE order_id = %d", $order->get_id() )
+		);
+	}
+
+	/**
 	 * Get a fresh calculator instance for a refund.
 	 *
 	 * @param \WC_Order_Refund $refund
@@ -483,15 +518,13 @@ class OrderRefundCommissionTest extends \WeDevs\Dokan\Test\DokanTestCase {
 	 * The vendor balance gets the credit, and dokan_orders keeps the lower earning after the next order save.
 	 */
 	public function test_amount_only_refund_is_booked_on_the_balance_and_in_dokan_orders() {
-		global $wpdb;
-
 		$order = $this->create_order();
 
 		$this->create_amount_only_refund( $order, 15 );
 		wc_get_order( $order->get_id() )->save();
 
-		$this->assertEquals( 9.0, (float) $wpdb->get_var( $wpdb->prepare( "SELECT credit FROM {$wpdb->dokan_vendor_balance} WHERE trn_id = %d AND trn_type = 'dokan_refund'", $order->get_id() ) ) );
-		$this->assertEquals( 18.0, (float) $wpdb->get_var( $wpdb->prepare( "SELECT net_amount FROM {$wpdb->dokan_orders} WHERE order_id = %d", $order->get_id() ) ) );
+		$this->assertEquals( [ 9.0 ], $this->get_refund_credits( $order ) );
+		$this->assertEquals( 18.0, $this->get_net_amount( $order ) );
 	}
 
 	/**
@@ -515,8 +548,6 @@ class OrderRefundCommissionTest extends \WeDevs\Dokan\Test\DokanTestCase {
 	 * Shipping goes to the vendor: earning 42. A refund of 0.07 takes 0.0653… of it.
 	 */
 	public function test_amount_only_refunds_are_rounded_to_the_cent() {
-		global $wpdb;
-
 		$this->set_fee_recipients( [ 'shipping_fee_recipient' => 'seller' ] );
 		$order = $this->create_order();
 
@@ -527,8 +558,6 @@ class OrderRefundCommissionTest extends \WeDevs\Dokan\Test\DokanTestCase {
 
 		$this->create_amount_only_refund( $order, 44.86 );
 
-		$credits = $wpdb->get_col( $wpdb->prepare( "SELECT credit FROM {$wpdb->dokan_vendor_balance} WHERE trn_id = %d AND trn_type = 'dokan_refund' ORDER BY id", $order->get_id() ) );
-
-		$this->assertEquals( [ 0.07, 0.06, 41.87 ], array_map( 'floatval', $credits ) );
+		$this->assertEquals( [ 0.07, 0.06, 41.87 ], $this->get_refund_credits( $order ) );
 	}
 }
