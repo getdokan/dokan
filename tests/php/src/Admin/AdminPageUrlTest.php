@@ -12,6 +12,7 @@ use WeDevs\Dokan\Test\DokanTestCase;
  *
  * @covers \WeDevs\Dokan\Admin\Dashboard\LegacySwitcher::is_legacy_page
  * @covers \WeDevs\Dokan\Admin\Dashboard\LegacySwitcher::get_admin_page_url
+ * @covers \WeDevs\Dokan\Admin\Dashboard\LegacySwitcher::get_admin_page_ui
  * @covers ::dokan_get_admin_page_url
  */
 class AdminPageUrlTest extends DokanTestCase {
@@ -27,8 +28,24 @@ class AdminPageUrlTest extends DokanTestCase {
         delete_transient( 'dokan_legacy_withdraw_page' );
         delete_transient( 'dokan_legacy_dashboard_page' );
         delete_transient( 'dokan_legacy_settings_page' );
+        delete_transient( 'dokan_legacy_refunds_page' );
 
         parent::tear_down();
+    }
+
+    public function test_admin_page_ui_reports_each_page_screen() {
+        update_option( LegacySwitcher::NEW_SETTINGS_OPTION, 'yes' );
+        set_transient( 'dokan_legacy_withdraw_page', true );
+        set_transient( 'dokan_legacy_refunds_page', true );
+
+        $switcher = dokan_get_container()->get( LegacySwitcher::class );
+        $lite_ui  = $switcher->get_admin_page_ui();
+
+        $this->assertSame( LegacySwitcher::ADMIN_PAGES, array_keys( $lite_ui ) );
+        $this->assertSame( 'legacy', $lite_ui['withdraw'] );
+        $this->assertSame( 'new', $lite_ui['settings'] );
+        $this->assertSame( 'new', $lite_ui['dashboard'] );
+        $this->assertSame( [ 'refund' => 'legacy', 'reports' => 'new' ], $switcher->get_admin_page_ui( [ 'refund', 'reports' ] ) );
     }
 
     public function test_settings_link_opens_classic_screen_by_default() {

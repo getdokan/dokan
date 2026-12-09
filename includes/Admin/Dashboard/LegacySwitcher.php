@@ -28,6 +28,13 @@ class LegacySwitcher implements Hookable {
     public const NEW_SETTINGS_OPTION = 'dokan_new_settings_page_enabled';
 
     /**
+     * Lite admin pages that have both a classic and a new screen.
+     *
+     * @since DOKAN_SINCE
+     */
+    public const ADMIN_PAGES = [ 'dashboard', 'withdraw', 'reverse-withdrawal', 'vendors', 'tools', 'changelog', 'dummy-data', 'settings' ];
+
+    /**
      * Default transient expiration time in seconds (15 days)
      *
      * @since 4.1.3
@@ -207,6 +214,25 @@ class LegacySwitcher implements Hookable {
         }
 
         return (bool) get_transient( $this->get_custom_transient_key( $key ) );
+    }
+
+    /**
+     * Get the screen (classic or new) each given Dokan admin page uses.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param string[] $pages Page keys. Defaults to the Lite pages.
+     *
+     * @return array<string, string> Page key => `legacy` or `new`.
+     */
+    public function get_admin_page_ui( array $pages = self::ADMIN_PAGES ): array {
+        $admin_page_ui = [];
+
+        foreach ( $pages as $page ) {
+            $admin_page_ui[ $page ] = $this->is_legacy_page( $page ) ? 'legacy' : 'new';
+        }
+
+        return $admin_page_ui;
     }
 
     /**
