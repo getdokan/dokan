@@ -42,21 +42,21 @@ class Tracker {
 
         $this->insights->add_extra(
             function () {
-                $extra = [
+                // Which Lite admin pages the site runs on the legacy (Vue) screen; Dokan Pro reports its own pages.
+                $legacy_switcher = dokan_get_container()->get( LegacySwitcher::class );
+                $admin_page_ui   = [];
+                foreach ( [ 'dashboard', 'withdraw', 'reverse-withdrawal', 'vendors', 'tools', 'changelog', 'dummy-data', 'settings' ] as $page ) {
+                    $admin_page_ui[ $page ] = $legacy_switcher->is_legacy_page( $page ) ? 'legacy' : 'new';
+                }
+
+                return [
                     'products'      => $this->insights->get_post_count( 'product' ),
                     'orders'        => $this->get_order_count(),
                     'is_pro'        => class_exists( 'Dokan_Pro' ) ? 'Yes' : 'No',
                     'wc_version'    => function_exists( 'WC' ) ? WC()->version : null,
                     'dokan_version' => DOKAN_PLUGIN_VERSION,
+                    'admin_page_ui' => $admin_page_ui,
                 ];
-
-                // Which Lite admin pages the site runs on the legacy (Vue) screen; Dokan Pro reports its own pages.
-                $legacy_switcher = dokan_get_container()->get( LegacySwitcher::class );
-                foreach ( [ 'dashboard', 'withdraw', 'reverse-withdrawal', 'vendors', 'tools', 'changelog', 'dummy-data', 'settings' ] as $page ) {
-                    $extra[ 'admin_ui_' . str_replace( '-', '_', $page ) ] = $legacy_switcher->is_legacy_page( $page ) ? 'legacy' : 'new';
-                }
-
-                return $extra;
             }
         );
 
