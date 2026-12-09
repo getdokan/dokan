@@ -4,6 +4,260 @@
  */
 $changelog = [
     [
+        'version'  => 'Version 5.3.8',
+        'released' => '2026-11-27',
+        'changes'  => [
+            'Fix' => [
+                [
+                    'title'       => 'Prevented crafted links to the vendor edit and reverse withdrawal store pages in the Dokan admin from sending requests on the admin\'s behalf.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Prevented product REST responses from showing a vendor\'s store address to customers, guests and other vendors when the admin hides store addresses in the Vendor Info Visibility setting.',
+                    'description' => '',
+                ],
+            ],
+        ],
+    ],
+    [
+        'version'  => 'Version 5.3.7',
+        'released' => '2026-11-26',
+        'changes'  => [
+            'New' => [
+                [
+                    'title'       => 'Added Gutenberg blocks and patterns for the store listing and single store pages, so block themes can lay them out in the Site Editor.',
+                    'description' => '',
+                ],
+            ],
+            'Improvement' => [
+                [
+                    'title'       => 'On block themes, the single store page now uses Dokan\'s new block template, unless the theme provides its own store page template.',
+                    'description' => '',
+                ],
+            ],
+            'Fix' => [
+                [
+                    'title'       => 'The per-product admin commission fields on the product edit screen now escape their stored values, closing a stored XSS vulnerability.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Searching the admin settings now finds the option you search for, showing only the matching settings instead of every field on the page.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Store listing cards and vendor avatars now keep their layout on themes that don\'t use border-box sizing, such as Astra.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'The store listing grid and list buttons now show the active view, and each listing on a page responds only to its own controls.',
+                    'description' => '',
+                ],
+            ],
+        ],
+    ],
+    [
+        'version'  => 'Version 5.3.6',
+        'released' => '2026-11-23',
+        'changes'  => [
+            'Improvement' => [
+                [
+                    'title'       => 'The Black Friday page in the Dokan admin now shows the current Black Friday deals, including the Enterprise Bundle, Black Friday prices for the Lifetime and Annual plans, and a live countdown.',
+                    'description' => '',
+                ],
+            ],
+            'Fix' => [
+                [
+                    'title'       => 'Vendor dashboard menu links that are set to open in a new tab, such as wePOS, now do so from the new dashboard sidebar, including its collapsed menu.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'The product variations pagination in the vendor product editor now shows the missing "of" between the page numbers.',
+                    'description' => '',
+                ],
+            ],
+        ],
+    ],
+    [
+        'version'  => 'Version 5.3.5',
+        'released' => '2026-11-19',
+        'changes'  => [
+            'Improvement' => [
+                [
+                    'title'       => 'Updating from a version older than 5.0.0 now adds the new order report columns in one step, so the update finishes faster on large stores and can no longer stop half-way.',
+                    'description' => '',
+                ],
+            ],
+            'Fix' => [
+                [
+                    'title'       => 'Vendors can no longer change the admin commission on their own products through the REST API, which could push their earnings above the order total.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Vendors can no longer save unsafe or WooCommerce-reserved product data through the product REST API.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'WooCommerce Analytics no longer shows zero orders and revenue on stores that already had orders before Dokan was activated. Dokan now rebuilds the order data on its own and shows a notice while it runs.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'The admin vendor form no longer loses what was typed when switching tabs, and a failed save now opens the tab with the problem field and focuses it.',
+                    'description' => '',
+                ],
+            ],
+        ],
+    ],
+    [
+        'version'  => 'Version 5.3.4',
+        'released' => '2026-11-05',
+        'changes'  => [
+            'New' => [
+                [
+                    'title'       => 'Added a Black Friday 2026 offers page to the Dokan admin.',
+                    'description' => '',
+                ],
+            ],
+            'Improvement' => [
+                [
+                    'title'       => 'Added CartPilot and FlyAffiliate to the setup wizard\'s recommended add-ons, with a Show More option for the extra add-ons.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Added CartPilot and FlyAffiliate to the admin Extensions page.',
+                    'description' => '',
+                ],
+            ],
+            'Fix' => [
+                [
+                    'title'       => 'Prevented unauthenticated visitors from reading private product data through a crafted request made to look like an MCP request.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'The vendor customer list now counts only the vendor\'s own customers, so its totals and pages match the list and searches no longer reveal other registered users.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Customers who buy from several vendors no longer receive duplicate order emails when WooCommerce\'s deferred emails feature is turned on.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Improved compatibility with WooCommerce 11.3 so the vendor analytics pages keep their layout and no longer log deprecation warnings.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Vendor registration forms no longer accept a shop URL that already belongs to another vendor.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'The new vendor dashboard order list no longer shows order status actions when the admin has turned off order status changes for vendors.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'The Reverse Withdrawal Invoice email now works in the WooCommerce email preview and test email instead of showing an error.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Vendor dashboard reports no longer show "Something went wrong" after an update because a browser or CDN served outdated files.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'The commission settings now name the empty field and explain that 0 is allowed when a commission amount is missing.',
+                    'description' => '',
+                ],
+            ],
+        ],
+    ],
+    [
+        'version'  => 'Version 5.3.3',
+        'released' => '2026-10-30',
+        'changes'  => [
+            'Fix' => [
+                [
+                    'title'       => 'Prevented guests from viewing multi-vendor parent orders, along with their notes and downloads, through the orders REST endpoint.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Prevented public product REST endpoints from exposing vendor-only data such as download file links, vendor earnings, purchase notes, and private product details.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'The store contact form now sends email from the store\'s own address and uses the visitor\'s email only for replies, so it can no longer be used to spoof the sender or add extra recipients.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Prevented subsite admins on a multisite network from changing the selling status of vendors who belong to other sites.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Reverse withdrawal payments can no longer be discounted with coupons, and the vendor\'s balance is now credited only with the amount actually paid.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Products created through the vendor products API now respect the vendor\'s selling status and are held for review when the vendor isn\'t allowed to publish directly.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Vendor dashboard menus switched off by the admin now stay hidden in the collapsed sidebar and can no longer be opened from a direct link.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'A vendor\'s social profile links on the store page are now hidden when the Social Profile menu is switched off in the Dashboard Menu Manager.',
+                    'description' => '',
+                ],
+            ],
+        ],
+    ],
+    [
+        'version'  => 'Version 5.3.2',
+        'released' => '2026-10-22',
+        'changes'  => [
+            'Fix' => [
+                [
+                    'title'       => 'Prevented tampered product attribute data from being turned into PHP objects when a vendor saves or edits a product, closing a PHP object injection vulnerability.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Saving a vendor from the WordPress Users screen no longer resets their custom commission to the global rate.',
+                    'description' => '',
+                ],
+            ],
+        ],
+    ],
+    [
+        'version'  => 'Version 5.3.1',
+        'released' => '2026-10-15',
+        'changes'  => [
+            'New' => [
+                [
+                    'title'       => 'Add-ons can now adjust how an order\'s earnings are split between the vendor and the admin, so features like vendor-funded affiliate commissions show the correct amounts.',
+                    'description' => '',
+                ],
+            ],
+            'Fix' => [
+                [
+                    'title'       => 'Saving a downloadable product from the vendor dashboard no longer resets buyers\' existing download limits, expiry dates, and download counts.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Creating a vendor from the admin with selling enabled no longer loses the vendor\'s phone, address, payment details, and social links.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Vendors can now see download permissions for variable products and variable subscriptions on an order.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'The admin dashboard now shows the actual error message when a section fails to load instead of a generic "An error occurred".',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'REST API requests now return the real error message instead of failing with a server error when certain Dokan errors occur.',
+                    'description' => '',
+                ],
+            ],
+        ],
+    ],
+    [
         'version'  => 'Version 5.3.0',
         'released' => '2026-10-08',
         'changes'  => [
@@ -120,6 +374,10 @@ $changelog = [
                 ],
                 [
                     'title'       => 'Stopped listening to a deprecated WooCommerce hook that flooded the debug log with notices on every vendor analytics page.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'The v2 and v3 orders REST endpoints no longer throw a fatal error when listing, viewing, or updating orders.',
                     'description' => '',
                 ],
             ],
@@ -504,6 +762,10 @@ $changelog = [
                 ],
                 [
                     'title'       => 'Enabled the "View in site" button for all published products.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'The vendor earning preview in the new product editor no longer fails with a server error when the product has categories selected.',
                     'description' => '',
                 ],
             ],

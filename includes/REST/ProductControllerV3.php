@@ -52,6 +52,10 @@ class ProductControllerV3 extends WC_REST_Products_Controller {
             return new WP_Error( 'dokan_rest_cannot_create', __( 'You do not have permission to create products.', 'dokan-lite' ), [ 'status' => 403 ] );
         }
 
+        if ( ! current_user_can( 'manage_woocommerce' ) && ! dokan_is_seller_enabled( dokan_get_current_user_id() ) ) {
+            return new WP_Error( 'dokan_rest_cannot_create', __( 'Your account is not enabled for selling.', 'dokan-lite' ), [ 'status' => 403 ] );
+        }
+
         return true;
     }
 
@@ -350,6 +354,9 @@ class ProductControllerV3 extends WC_REST_Products_Controller {
             return $invalid;
         }
 
+        // On update only a requested status is moderated, like the v1 API; a create without status defaults to publish in WooCommerce.
+        $this->enforce_publish_moderation( $product, $creating || isset( $request['status'] ) );
+
         $product = $this->apply_image_positions( $product, $request );
 
         /**
@@ -373,6 +380,32 @@ class ProductControllerV3 extends WC_REST_Products_Controller {
         }
 
         return $product;
+    }
+
+    /**
+     * Apply the vendor's default product status when a vendor asks for a live status, as the v1 API does.
+     *
+     * @since 5.3.3
+     *
+     * @param WC_Data $product          Product assembled from the request, not yet saved.
+     * @param bool    $status_requested Whether the request sets the product's status.
+     *
+     * @return void
+     */
+    protected function enforce_publish_moderation( $product, bool $status_requested ): void {
+        $live_statuses = [ 'publish', 'future' ];
+
+        if ( ! $status_requested || ! $product instanceof WC_Product || ! in_array( $product->get_status(), $live_statuses, true ) || current_user_can( 'manage_woocommerce' ) ) {
+            return;
+        }
+
+        // WooCommerce defaults a missing status to publish; a disabled vendor always gets pending.
+        $vendor_id      = dokan_get_current_user_id();
+        $allowed_status = dokan_is_seller_enabled( $vendor_id ) ? dokan_get_default_product_status( $vendor_id ) : 'pending';
+
+        if ( 'publish' !== $allowed_status ) {
+            $product->set_status( $allowed_status );
+        }
     }
 
     /**
@@ -518,6 +551,35 @@ class ProductControllerV3 extends WC_REST_Products_Controller {
             __( 'The downloadable file could not be saved. Please pick a file from upload directory approved by the store admin.', 'dokan-lite' ),
             $error->get_error_data()
         );
+    }
+
+    /**
+     * Keep each still-attached file on its stored download id.
+     *
+     * The product editor sends a file's attachment id as `id`; an unchanged URL keeps its stored id so buyers' permissions stay valid.
+     * Ids are queued per URL, so two files sharing one URL each keep their own id instead of collapsing into one.
+     *
+     * @since 5.3.1
+     *
+     * @param WC_Product $product    Product being saved, still holding its stored downloads.
+     * @param array      $downloads  Downloads from the request.
+     * @param int        $deprecated Deprecated variation id, passed through to WooCommerce.
+     *
+     * @return WC_Product
+     */
+    protected function save_downloadable_files( $product, $downloads, $deprecated = 0 ) {
+        $stored_ids = [];
+        foreach ( $product->get_downloads() as $download_id => $download ) {
+            $stored_ids[ $download->get_file() ][] = $download_id;
+        }
+
+        foreach ( $downloads as $key => $file ) {
+            if ( isset( $file['file'] ) && ! empty( $stored_ids[ $file['file'] ] ) ) {
+                $downloads[ $key ]['id'] = array_shift( $stored_ids[ $file['file'] ] );
+            }
+        }
+
+        return parent::save_downloadable_files( $product, $downloads, $deprecated );
     }
 
     /**

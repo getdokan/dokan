@@ -71,6 +71,7 @@ const updatedConfig = {
     output: {
         path: path.resolve( __dirname, './assets/js' ),
         filename: '[name].js',
+        chunkFilename: '[name].js?ver=[chunkhash]',
         clean: true,
         devtoolNamespace: 'dokan',
         // library: { // Bind every entryChunkName to dokan global window object
@@ -115,9 +116,12 @@ const updatedConfig = {
     },
 
     plugins: [
+        // CopyPlugin would copy src/blocks/* into assets/js/blocks; build:blocks owns those.
         ...defaultConfig.plugins.filter(
             ( plugin ) =>
-                plugin.constructor.name !== 'DependencyExtractionWebpackPlugin'
+                ! [ 'DependencyExtractionWebpackPlugin', 'CopyPlugin' ].includes(
+                    plugin.constructor.name
+                )
         ),
         new MiniCssExtractPlugin( {
             filename: ( { chunk } ) => {
