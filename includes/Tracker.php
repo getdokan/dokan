@@ -15,7 +15,7 @@ class Tracker {
     /**
      * Lite admin pages that have both a classic and a new screen.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.9
      */
     public const ADMIN_PAGES = [ 'dashboard', 'withdraw', 'reverse-withdrawal', 'vendors', 'tools', 'changelog', 'dummy-data', 'settings' ];
 
@@ -79,7 +79,7 @@ class Tracker {
     /**
      * Get the screen (classic or new) each given Dokan admin page uses.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.9
      *
      * @param string[] $pages Page keys. Defaults to the Lite pages.
      *

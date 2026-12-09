@@ -46,7 +46,7 @@ class UserSwitch {
     /**
      * Get the User Switching plugin status.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.9
      *
      * @return string One of `active`, `inactive` or `not_installed`.
      */
@@ -62,7 +62,7 @@ class UserSwitch {
      * Add localize scription for loading if feature available or not
      *
      * @since 3.0.6
-     * @since DOKAN_SINCE Added `user_switching` so the admin can be offered to install or activate the plugin.
+     * @since 5.3.9 Added `user_switching` so the admin can be offered to install or activate the plugin.
      *
      * @return array
      */
@@ -83,7 +83,7 @@ class UserSwitch {
      * Populate switch url for user
      *
      * @since 3.0.6
-     * @since DOKAN_SINCE The switch lands in the vendor dashboard.
+     * @since 5.3.9 The switch lands in the vendor dashboard.
      *
      * @return array
      */

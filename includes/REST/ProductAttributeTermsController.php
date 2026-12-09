@@ -95,7 +95,7 @@ class ProductAttributeTermsController extends WC_REST_Product_Attribute_Terms_V1
      * would otherwise match against any taxonomy, not just this route's attributes.
      * Reject the request before the capability-only check runs.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.9
      *
      * @param WP_REST_Request $request    Full details about the request.
      * @param bool            $check_term Whether the request also carries a single term id.

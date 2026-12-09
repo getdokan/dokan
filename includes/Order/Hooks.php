@@ -469,7 +469,7 @@ class Hooks {
     /**
      * Set the current user as the author of an order created through the REST API.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.9
      *
      * @param array $args
      *
@@ -486,7 +486,7 @@ class Hooks {
     /**
      * Mark an order created through the REST API as parent when it has products from multiple vendors.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.9
      *
      * @param WC_Order         $order
      * @param \WP_REST_Request $request
@@ -505,7 +505,7 @@ class Hooks {
     /**
      * Split an order saved through the REST API.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.9
      *
      * @param WC_Order $order
      *

@@ -47,7 +47,7 @@ class QueryFilter extends OrdersQueryFilter {
      * Modifies the admin report columns to include Dokan-specific data.
      *
      * @since 4.0.0
-     * @since DOKAN_SINCE Counts Suborders in `gross_sales`.
+     * @since 5.3.9 Counts Suborders in `gross_sales`.
      *
      * @param array  $column        The existing report columns.
      * @param string $context       The context of the report.
@@ -83,7 +83,7 @@ class QueryFilter extends OrdersQueryFilter {
      * parent Order's ID there, so WooCommerce's own column leaves every multi-vendor sale out.
      * This is WooCommerce's formula with that check replaced by "the row is not a refund".
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.9
      *
      * @param string $wc_table_name The WooCommerce table name being queried.
      *

@@ -844,7 +844,7 @@ class OrderController extends DokanRESTController {
      * Set vendor ID on order when creating from REST API
      *
      * @since 2.8.2
-     * @deprecated DOKAN_SINCE Use \WeDevs\Dokan\Order\Hooks::set_rest_order_author() instead.
+     * @deprecated 5.3.9 Use \WeDevs\Dokan\Order\Hooks::set_rest_order_author() instead.
      *
      * @param array $args
      *
@@ -858,7 +858,7 @@ class OrderController extends DokanRESTController {
      * Mark order as parent when it has products from multiple vendors
      *
      * @since 2.9.11
-     * @deprecated DOKAN_SINCE Use \WeDevs\Dokan\Order\Hooks::mark_rest_order_as_parent() instead.
+     * @deprecated 5.3.9 Use \WeDevs\Dokan\Order\Hooks::mark_rest_order_as_parent() instead.
      *
      * @param WC_Order        $order
      * @param WP_REST_Request $request
@@ -874,7 +874,7 @@ class OrderController extends DokanRESTController {
      * Insert into Dokan sync table once an order is created via API
      *
      * @since 2.8.2 [<description>]
-     * @deprecated DOKAN_SINCE Use \WeDevs\Dokan\Order\Hooks::split_rest_order() instead.
+     * @deprecated 5.3.9 Use \WeDevs\Dokan\Order\Hooks::split_rest_order() instead.
      *
      * @param  WC_Order $object
      * @param  WP_REST_Request $request
