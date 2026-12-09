@@ -2,6 +2,7 @@
 
 namespace WeDevs\Dokan\Analytics\Reports\Orders\Stats;
 
+use WeDevs\Dokan\Analytics\Reports\OrderType;
 use WeDevs\Dokan\Analytics\Reports\Orders\QueryFilter as OrdersQueryFilter;
 
 /**
@@ -46,6 +47,7 @@ class QueryFilter extends OrdersQueryFilter {
      * Modifies the admin report columns to include Dokan-specific data.
      *
      * @since 4.0.0
+     * @since DOKAN_SINCE Counts Suborders in `gross_sales`.
      *
      * @param array  $column        The existing report columns.
      * @param string $context       The context of the report.
@@ -69,8 +71,35 @@ class QueryFilter extends OrdersQueryFilter {
 		$column['avg_order_value']      = "COALESCE(SUM({$wc_table_name}.net_total) / {$order_count_safe}, 0) AS avg_order_value";
 		$column['avg_admin_commission'] = "COALESCE(SUM({$table_name}.admin_commission) / {$order_count_safe}, 0) AS avg_admin_commission";
 		$column['avg_vendor_earning']   = "COALESCE(SUM({$table_name}.vendor_earning) / {$order_count_safe}, 0) AS avg_vendor_earning";
+		$column['gross_sales']          = $this->get_gross_sales_column( $wc_table_name );
 
 		return $column;
+	}
+
+    /**
+     * Builds the `gross_sales` column so that it counts Suborders.
+     *
+     * WooCommerce counts a row in gross sales only when its `parent_id` is 0. A Suborder keeps its
+     * parent Order's ID there, so WooCommerce's own column leaves every multi-vendor sale out.
+     * This is WooCommerce's formula with that check replaced by "the row is not a refund".
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param string $wc_table_name The WooCommerce table name being queried.
+     *
+     * @return string The `gross_sales` column.
+     */
+	protected function get_gross_sales_column( string $wc_table_name ): string {
+		$table_name   = $this->get_dokan_table();
+		$refund_types = implode( ',', ( new OrderType() )->get_refund_types() );
+
+		$is_not_refund = "{$table_name}.order_type NOT IN ( {$refund_types} )";
+		$order_gross   = "{$wc_table_name}.total_sales - {$wc_table_name}.tax_total - {$wc_table_name}.shipping_total";
+
+		// Coupon discounts come from WooCommerce's coupon join, so the column takes no table prefix.
+		$coupons = 'COALESCE( SUM( discount_amount ), 0 )';
+
+		return "SUM( CASE WHEN {$is_not_refund} THEN {$order_gross} ELSE 0 END ) + {$coupons} AS gross_sales";
 	}
 
     /**
