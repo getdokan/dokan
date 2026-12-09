@@ -58,6 +58,8 @@ class Hooks {
         add_filter( 'dokan_rest_pre_insert_product_variation_object', [ $this, 'reject_negative_product_price' ], PHP_INT_MAX, 2 );
         // WooCommerce's wc/v1 product route fires its own filter, before it sets the prices.
         add_filter( 'woocommerce_rest_pre_insert_product', [ $this, 'reject_negative_product_price_on_v1_rest_save' ], 10, 2 );
+        // Every other WooCommerce product save has no error path, so a negative price is cleared there instead.
+        add_action( 'woocommerce_before_product_object_save', [ $this, 'clear_negative_product_price' ] );
         // Init Product Cache Class
         new VendorStoreInfo();
         new ProductCache();
@@ -195,6 +197,34 @@ class Hooks {
         }
 
         return $product;
+    }
+
+    /**
+     * Clear a negative price a vendor is saving on a product or variation.
+     *
+     * Covers the WooCommerce saves the REST checks never see, such as the variation save and
+     * bulk edit actions and the CSV import. Store Admins are exempt.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param \WC_Data $product Product or variation about to be saved.
+     *
+     * @return void
+     */
+    public function clear_negative_product_price( $product ) {
+        // A save with no logged-in user is the site's own (cron, WP-CLI), never a vendor's.
+        if ( ! is_user_logged_in() || current_user_can( 'manage_woocommerce' ) ) {
+            return;
+        }
+
+        $changes = $product->get_changes();
+
+        foreach ( [ 'regular_price', 'sale_price' ] as $type ) {
+            // Only a price this save changes, so a save a customer triggers never touches a stored price.
+            if ( isset( $changes[ $type ] ) && false !== strpos( (string) $changes[ $type ], '-' ) ) {
+                $product->{"set_$type"}( '' );
+            }
+        }
     }
 
     /**
