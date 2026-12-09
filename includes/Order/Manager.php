@@ -21,6 +21,13 @@ use WP_Error;
 class Manager {
 
     /**
+     * Sub-order meta: its coupon use is counted on the parent order only.
+     *
+     * @since DOKAN_SINCE
+     */
+    public const COUPON_USAGE_ON_PARENT_META = '_dokan_coupon_usage_on_parent';
+
+    /**
      * Get all orders
      *
      * @since 3.0.0
@@ -696,6 +703,9 @@ class Manager {
             $order->calculate_totals();
             // The customer already gets the parent order's email.
             EmailHooks::flag_synced_status( $order, $parent_order->get_status() );
+            // The parent order counts the coupon use; the sub-order must not count it again.
+            $order->update_meta_data( self::COUPON_USAGE_ON_PARENT_META, 'yes' );
+            $order->set_recorded_coupon_usage_counts( true );
             $order->set_status( $parent_order->get_status() );
             $order->set_parent_id( $parent_order->get_id() );
             $order->save();
