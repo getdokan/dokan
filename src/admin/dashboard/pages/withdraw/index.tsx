@@ -283,8 +283,8 @@ const WithdrawPage = () => {
     const actions = [
         {
             id: 'view',
-            label: () => getActionLabel( <Eye size={ 16 } className="!fill-none" />, __( 'View', 'dokan-lite' ) ),
-            icon: <Eye size={ 16 } className="!fill-none" />,
+            label: () => getActionLabel( <Eye size={ 16 } className="fill-none!" />, __( 'View', 'dokan-lite' ) ),
+            icon: <Eye size={ 16 } className="fill-none!" />,
             isPrimary: false,
             callback: ( items ) => {
                 openModal( 'view', items );
@@ -292,17 +292,30 @@ const WithdrawPage = () => {
         },
         {
             id: 'approved',
-            label: () => getActionLabel( <Check size={ 16 } className="!fill-none" />, __( 'Approve', 'dokan-lite' ) ),
-            icon: <Check size={ 16 } className="!fill-none" />,
+            label: () => getActionLabel( <Check size={ 16 } className="fill-none!" />, __( 'Approve', 'dokan-lite' ) ),
+            icon: <Check size={ 16 } className="fill-none!" />,
             isPrimary: false,
             supportsBulk: true,
+            isDestructive: true,
+            confirmTone: 'positive',
+            confirmTitle: __( 'Approve Withdrawal', 'dokan-lite' ),
+            confirmMessage: __(
+                'Are you sure you want to approve the selected withdrawal(s)?',
+                'dokan-lite'
+            ),
+            confirmButtonLabel: __( 'Approve', 'dokan-lite' ),
             isEligible: ( item ) => item?.status === 'pending',
-            callback: ( items ) => {
+            callback: async ( items: any[] ) => {
                 const failedItems = items.filter( ( item ) => {
-                    const requestedAmount = parseFloat( item?.amount ) || 0;
-                    const currentBalance = parseFloat( item?.user?.balance ) || 0;
+                    // Compare in integer cents so float drift can't reject an exact-balance request — mirrors the backend approval guard.
+                    const requestedCents = Math.round(
+                        ( parseFloat( item?.amount ) || 0 ) * 100
+                    );
+                    const balanceCents = Math.round(
+                        ( parseFloat( item?.user?.balance ) || 0 ) * 100
+                    );
 
-                    return currentBalance < requestedAmount;
+                    return balanceCents < requestedCents;
                 } );
 
                 if ( failedItems.length > 0 ) {
@@ -317,24 +330,37 @@ const WithdrawPage = () => {
                     return;
                 }
 
-                openModal( 'approve', items );
+                await handleBulkAction(
+                    'approved',
+                    items.map( ( item ) => item.id )
+                );
             },
         },
         {
             id: 'cancelled',
-            label: () => getActionLabel( <XCircle size={ 16 } className="!fill-none" />, __( 'Cancel', 'dokan-lite' ) ),
-            icon: <XCircle size={ 16 } className="!fill-none" />,
+            label: () => getActionLabel( <XCircle size={ 16 } className="fill-none!" />, __( 'Cancel', 'dokan-lite' ) ),
+            icon: <XCircle size={ 16 } className="fill-none!" />,
             isPrimary: false,
             supportsBulk: true,
+            isDestructive: true,
+            confirmTitle: __( 'Cancel Withdrawal', 'dokan-lite' ),
+            confirmMessage: __(
+                'Are you sure you want to cancel the selected withdrawal(s)?',
+                'dokan-lite'
+            ),
+            confirmButtonLabel: __( 'Cancel Withdrawal', 'dokan-lite' ),
             isEligible: ( item ) => item?.status === 'pending',
-            callback: ( items ) => {
-                openModal( 'cancel', items );
+            callback: async ( items: any[] ) => {
+                await handleBulkAction(
+                    'cancelled',
+                    items.map( ( item ) => item.id )
+                );
             },
         },
         {
             id: 'add-note',
-            label: () => getActionLabel( <MessageSquare size={ 16 } className="!fill-none" />, __( 'Add Note', 'dokan-lite' ) ),
-            icon: <MessageSquare size={ 16 } className="!fill-none" />,
+            label: () => getActionLabel( <MessageSquare size={ 16 } className="fill-none!" />, __( 'Add Note', 'dokan-lite' ) ),
+            icon: <MessageSquare size={ 16 } className="fill-none!" />,
             isPrimary: false,
             isEligible: ( item ) => item?.status !== 'approved',
             callback: ( items ) => {
@@ -343,18 +369,28 @@ const WithdrawPage = () => {
         },
         {
             id: 'delete',
-            label: () => getActionLabel( <Trash size={ 16 } className="!fill-none" />, __( 'Delete', 'dokan-lite' ) ),
-            icon: <Trash size={ 16 } className="!fill-none" />,
+            label: () => getActionLabel( <Trash size={ 16 } className="fill-none!" />, __( 'Delete', 'dokan-lite' ) ),
+            icon: <Trash size={ 16 } className="fill-none!" />,
             supportsBulk: true,
+            isDestructive: true,
+            confirmTitle: __( 'Delete Withdrawal', 'dokan-lite' ),
+            confirmMessage: __(
+                'Are you sure you want to delete the selected withdrawal(s)? This action cannot be undone.',
+                'dokan-lite'
+            ),
+            confirmButtonLabel: __( 'Delete', 'dokan-lite' ),
             isEligible: ( item ) => item?.status !== 'approved',
-            callback: ( items ) => {
-                openModal( 'delete', items );
+            callback: async ( items: any[] ) => {
+                await handleBulkAction(
+                    'delete',
+                    items.map( ( item ) => item.id )
+                );
             },
         },
         {
             id: 'paypal',
-            label: () => getActionLabel( <Download size={ 16 } className="!fill-none" />, __( 'Download PayPal mass payment file', 'dokan-lite' ) ),
-            icon: <Download size={ 16 } className="!fill-none" />,
+            label: () => getActionLabel( <Download size={ 16 } className="fill-none!" />, __( 'Download PayPal mass payment file', 'dokan-lite' ) ),
+            icon: <Download size={ 16 } className="fill-none!" />,
             isPrimary: false,
             supportsBulk: true,
             isEligible: ( item ) => 'paypal' === item?.method,
@@ -986,151 +1022,6 @@ const WithdrawPage = () => {
                     } }
                 />
             </div>
-
-            { /* DokanModal for approve, cancel, delete actions */ }
-            { modalState.isOpen && modalState.type === 'approve' && (
-                <DokanModal
-                    isOpen={ modalState.isOpen }
-                    namespace={ `approve-withdrawal-${ modalState.items.length }` }
-                    onClose={ closeModal }
-                    onConfirm={ async () => {
-                        await handleBulkAction(
-                            'approved',
-                            modalState.items.map( ( item ) => item.id )
-                        );
-                        closeModal();
-                    } }
-                    dialogTitle={ __( 'Approve Withdrawal', 'dokan-lite' ) }
-                    confirmButtonText={ __( 'Approve', 'dokan-lite' ) }
-                    confirmationTitle={ __( 'Confirm Approval', 'dokan-lite' ) }
-                    confirmationDescription={
-                        modalState.items.length === 1
-                            ? __(
-                                  'Are you sure you want to approve this withdrawal?',
-                                  'dokan-lite'
-                              )
-                            : sprintf(
-                                  __(
-                                      'Are you sure you want to approve these %d withdrawals?',
-                                      'dokan-lite'
-                                  ),
-                                  modalState.items.length
-                              )
-                    }
-                    confirmButtonVariant="primary"
-                    dialogIcon={
-                        <div className="flex items-center justify-center shrink-0 w-14 h-14 bg-green-50 border border-green-50 rounded-full">
-                            <svg
-                                className="w-6 h-6 text-green-600"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth="2"
-                                    d="M5 13l4 4L19 7"
-                                />
-                            </svg>
-                        </div>
-                    }
-                />
-            ) }
-
-            { modalState.isOpen && modalState.type === 'cancel' && (
-                <DokanModal
-                    isOpen={ modalState.isOpen }
-                    namespace={ `cancel-withdrawal-${ modalState.items.length }` }
-                    onClose={ closeModal }
-                    onConfirm={ async () => {
-                        await handleBulkAction(
-                            'cancelled',
-                            modalState.items.map( ( item ) => item.id )
-                        );
-                        closeModal();
-                    } }
-                    dialogTitle={ __( 'Cancel Withdrawal', 'dokan-lite' ) }
-                    confirmButtonText={ __(
-                        'Cancel Withdrawal',
-                        'dokan-lite'
-                    ) }
-                    confirmationTitle={ __(
-                        'Confirm Cancellation',
-                        'dokan-lite'
-                    ) }
-                    confirmationDescription={
-                        modalState.items.length === 1
-                            ? __(
-                                  'Are you sure you want to cancel this withdrawal?',
-                                  'dokan-lite'
-                              )
-                            : sprintf(
-                                  __(
-                                      'Are you sure you want to cancel these %d withdrawals?',
-                                      'dokan-lite'
-                                  ),
-                                  modalState.items.length
-                              )
-                    }
-                    confirmButtonVariant="primary"
-                    dialogIcon={
-                        <div className="flex items-center justify-center shrink-0 w-14 h-14 bg-orange-50 border border-orange-50 rounded-full">
-                            <svg
-                                className="w-6 h-6 text-orange-600"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth="2"
-                                    d="M6 18L18 6M6 6l12 12"
-                                />
-                            </svg>
-                        </div>
-                    }
-                />
-            ) }
-
-            { modalState.isOpen && modalState.type === 'delete' && (
-                <DokanModal
-                    isOpen={ modalState.isOpen }
-                    namespace={ `delete-withdrawal-${ modalState.items.length }` }
-                    onClose={ closeModal }
-                    onConfirm={ async () => {
-                        await handleBulkAction(
-                            'delete',
-                            modalState.items.map( ( item ) => item.id )
-                        );
-                        closeModal();
-                    } }
-                    dialogTitle={ __( 'Delete Withdrawal', 'dokan-lite' ) }
-                    confirmButtonText={ __( 'Delete', 'dokan-lite' ) }
-                    confirmationTitle={ __( 'Confirm Deletion', 'dokan-lite' ) }
-                    confirmationDescription={
-                        modalState.items.length === 1
-                            ? __(
-                                  'Are you sure you want to delete this withdrawal? This action cannot be undone.',
-                                  'dokan-lite'
-                              )
-                            : sprintf(
-                                  __(
-                                      'Are you sure you want to delete these %d withdrawals? This action cannot be undone.',
-                                      'dokan-lite'
-                                  ),
-                                  modalState.items.length
-                              )
-                    }
-                    confirmButtonVariant="primary"
-                    dialogIcon={
-                        <div className="flex items-center justify-center shrink-0 w-14 h-14 bg-red-50 border border-red-50 rounded-full">
-                            <Trash size={ 24 } className="text-red-600" />
-                        </div>
-                    }
-                />
-            ) }
 
             { modalState.isOpen &&
                 modalState.type === 'add-note' &&
