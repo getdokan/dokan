@@ -4,6 +4,7 @@ namespace WeDevs\Dokan;
 
 use WC_Customer;
 use WC_Data_Store;
+use WeDevs\Dokan\Utilities\VendorUtil;
 
 /**
  * Ajax handler for Dokan
@@ -56,6 +57,66 @@ class Ajax {
         add_action( 'wp_ajax_nopriv_dokan_login_user', [ $this, 'login_user' ] );
 
         add_action( 'wp_ajax_dokan-upgrade-dissmiss', [ $this, 'dismiss_pro_notice' ] );
+
+        // Admin Tools page (free): page installation + cache clearing.
+        add_action( 'wp_ajax_create_pages', [ $this, 'create_pages' ] );
+        add_action( 'wp_ajax_check_all_dokan_pages_exists', [ $this, 'check_all_dokan_pages_exists' ] );
+        add_action( 'wp_ajax_dokan_clear_caches', [ $this, 'clear_caches' ] );
+    }
+
+    /**
+     * Create the Dokan default pages (legacy Vue admin Tools page).
+     *
+     * @since 5.0.9
+     *
+     * @return void
+     */
+    public function create_pages() {
+        if ( ! current_user_can( 'manage_woocommerce' ) ) {
+            wp_send_json_error( __( 'You don\'t have enough permission', 'dokan-lite' ), 403 );
+        }
+
+        $tools = new \WeDevs\Dokan\Admin\Tools\ToolsActions();
+
+        wp_send_json_success( $tools->create_default_pages() );
+    }
+
+    /**
+     * Check whether all Dokan pages exist (legacy Vue admin Tools page).
+     *
+     * @since 5.0.9
+     *
+     * @return void
+     */
+    public function check_all_dokan_pages_exists() {
+        if ( ! current_user_can( 'manage_woocommerce' ) ) {
+            wp_send_json_error( __( 'You don\'t have enough permission', 'dokan-lite' ), 403 );
+        }
+
+        $tools = new \WeDevs\Dokan\Admin\Tools\ToolsActions();
+
+        wp_send_json_success( $tools->check_all_dokan_pages_exists() );
+    }
+
+    /**
+     * Clear all Dokan caches (legacy Vue admin Tools page).
+     *
+     * @since 5.0.9
+     *
+     * @return void
+     */
+    public function clear_caches() {
+        if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'dokan_admin' ) ) {
+            wp_send_json_error( __( 'Nonce verification failed', 'dokan-lite' ), 403 );
+        }
+
+        if ( ! current_user_can( 'manage_woocommerce' ) ) {
+            wp_send_json_error( __( 'You don\'t have enough permission', 'dokan-lite' ), 403 );
+        }
+
+        $tools = new \WeDevs\Dokan\Admin\Tools\ToolsActions();
+
+        wp_send_json_success( $tools->clear_dokan_caches() );
     }
 
     /**
@@ -112,36 +173,26 @@ class Ajax {
 
         global $user_ID;
 
-        $url_slug = isset( $_POST['url_slug'] ) ? sanitize_text_field( wp_unslash( $_POST['url_slug'] ) ) : '';
-        $check    = true;
-        $user     = get_user_by( 'slug', $url_slug );
+        $url_slug        = isset( $_POST['url_slug'] ) ? sanitize_text_field( wp_unslash( $_POST['url_slug'] ) ) : '';
+        $exclude_user_id = 0;
 
-        if ( false !== $user ) {
-            $check = false;
+        // A user becoming a vendor may keep their own nicename, as the Become a Vendor handler allows.
+        if ( is_user_logged_in() && ! dokan_is_user_seller( $user_ID ) ) {
+            $exclude_user_id = (int) $user_ID;
         }
 
-        // check if a customer wants to migrate, his username should be available
-        if ( is_user_logged_in() && dokan_is_user_customer( $user_ID ) ) {
-            $current_user = wp_get_current_user();
-
-            if ( $user && $current_user->user_nicename === $user->user_nicename ) {
-                $check = true;
-            }
+        // An admin editing a vendor may keep that vendor's nicename; is_admin() is always true under admin-ajax.
+        if ( current_user_can( 'manage_woocommerce' ) && isset( $_POST['vendor_id'] ) ) {
+            $exclude_user_id = intval( $_POST['vendor_id'] );
         }
 
-        if ( is_admin() && isset( $_POST['vendor_id'] ) ) {
-            $vendor = get_user_by( 'id', intval( $_POST['vendor_id'] ) );
-
-            if ( $vendor && $user && $vendor->user_nicename === $user->user_nicename ) {
-                $check = true;
-            }
-        }
+        $check = VendorUtil::is_shop_url_available( $url_slug, $exclude_user_id );
 
         if ( $check ) {
             wp_send_json_success(
                 [
                     'message' => __( 'Available', 'dokan-lite' ),
-                    'url'     => sanitize_user( $url_slug ),
+                    'url'     => VendorUtil::sanitize_shop_url( $url_slug ),
                 ]
             );
         }
@@ -255,7 +306,13 @@ class Ajax {
 
         foreach ( $product_ids as $product_id ) {
             $product = dokan()->product->get( $product_id );
-            $files   = $product->get_downloads();
+
+            // Only grant downloads for the vendor's own products, never another vendor's files.
+            if ( ! $product || ! dokan_is_product_author( $product_id ) ) {
+                continue;
+            }
+
+            $files = $product->get_downloads();
 
             if ( ! $order->get_billing_email() ) {
                 wp_die();
@@ -435,7 +492,7 @@ class Ajax {
         }
 
         $post_id   = isset( $_POST['post_id'] ) ? absint( $_POST['post_id'] ) : '';
-        $note      = isset( $_POST['note'] ) ? sanitize_textarea_field( wp_unslash( $_POST['note'] ) ) : '';
+        $note      = isset( $_POST['note'] ) ? wp_kses_data( wp_unslash( $_POST['note'] ) ) : '';
         $note_type = isset( $_POST['note_type'] ) ? sanitize_text_field( wp_unslash( $_POST['note_type'] ) ) : '';
 
         if ( ! dokan_is_seller_has_order( dokan_get_current_user_id(), $post_id ) ) {

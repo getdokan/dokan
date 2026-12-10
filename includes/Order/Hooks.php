@@ -41,6 +41,11 @@ class Hooks {
         add_action( 'woocommerce_checkout_update_order_meta', [ $this, 'split_vendor_orders' ] );
         add_action( 'woocommerce_store_api_checkout_order_processed', [ $this, 'split_vendor_orders' ] );
 
+        // Orders saved through the REST API are hooked here, once, not in each REST order controller version.
+        add_filter( 'woocommerce_new_order_data', [ $this, 'set_rest_order_author' ] );
+        add_filter( 'woocommerce_rest_pre_insert_shop_order_object', [ $this, 'mark_rest_order_as_parent' ], 10, 3 );
+        add_action( 'woocommerce_rest_insert_shop_order_object', [ $this, 'split_rest_order' ] );
+
         // order table synced for WooCommerce update order meta
         add_action( 'woocommerce_checkout_update_order_meta', 'dokan_sync_insert_order', 20 );
         add_action( 'woocommerce_store_api_checkout_order_processed', 'dokan_sync_insert_order', 20 );
@@ -129,6 +134,8 @@ class Hooks {
                 if ( is_callable( [ $sub_order, 'update_status' ] ) ) {
                     $current_status = $sub_order->get_status();
                     if ( $this->is_status_change_allowed( $current_status, $new_status ) ) {
+                        // The customer already gets the parent order's email.
+                        EmailHooks::flag_synced_status( $sub_order, $new_status );
                         $sub_order->update_status( $new_status );
                     } else {
                         $this->log_skipped_status_update( $sub_order->get_id(), $current_status, $new_status );
@@ -411,6 +418,7 @@ class Hooks {
         foreach ( $sub_orders as $sub_order ) {
             // if the order is a downloadable and virtual product, then we need to set the status to complete
             if ( 'processing' === $sub_order->get_status() && $order->is_paid() && ! in_array( $order->get_payment_method(), $excluded_gateways, true ) && ! $sub_order->needs_processing() ) {
+                EmailHooks::flag_auto_completed( $sub_order );
                 $sub_order->set_status( 'completed', __( 'Marked as completed because it contains digital products only.', 'dokan-lite' ) );
                 $sub_order->save();
             }
@@ -424,7 +432,23 @@ class Hooks {
         // seems like all the child orders are completed
         // mark the parent order as complete
         if ( $all_complete ) {
-            $parent_order = wc_get_order( $parent_order_id );
+            $parent_order     = wc_get_order( $parent_order_id );
+            $covers_suborders = false;
+
+            // The parent's completed email covers Suborders auto-completed whose own email is still queued.
+            foreach ( $sub_orders as $sub_order ) {
+                $fresh_sub_order = wc_get_order( $sub_order->get_id() );
+
+                if ( $fresh_sub_order && EmailHooks::skip_auto_completed_email( $fresh_sub_order ) ) {
+                    $covers_suborders = true;
+                }
+            }
+
+            // Otherwise the customer already got each Suborder's completed email.
+            if ( ! $covers_suborders ) {
+                EmailHooks::flag_synced_status( $parent_order, 'completed' );
+            }
+
             $parent_order->update_status( 'wc-completed', __( 'Mark parent order completed when all child orders are completed.', 'dokan-lite' ) );
         }
     }
@@ -440,6 +464,55 @@ class Hooks {
      */
     public function split_vendor_orders( $parent_order_id ) {
         dokan()->order->maybe_split_orders( $parent_order_id );
+    }
+
+    /**
+     * Set the current user as the author of an order created through the REST API.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param array $args
+     *
+     * @return array
+     */
+    public function set_rest_order_author( $args ) {
+        if ( defined( 'REST_REQUEST' ) ) {
+            $args['post_author'] = dokan_get_current_user_id();
+        }
+
+        return $args;
+    }
+
+    /**
+     * Mark an order created through the REST API as parent when it has products from multiple vendors.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param WC_Order         $order
+     * @param \WP_REST_Request $request
+     * @param bool             $creating
+     *
+     * @return WC_Order
+     */
+    public function mark_rest_order_as_parent( $order, $request, $creating ) {
+        if ( $creating && count( dokan_get_sellers_by( $order ) ) > 1 ) {
+            $order->update_meta_data( 'has_sub_order', true );
+        }
+
+        return $order;
+    }
+
+    /**
+     * Split an order saved through the REST API.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param WC_Order $order
+     *
+     * @return void
+     */
+    public function split_rest_order( $order ) {
+        dokan()->order->maybe_split_orders( $order->get_id() );
     }
 
     /**

@@ -175,6 +175,11 @@ class OrderUtil {
             return admin_url( 'post.php?post=' . absint( $order_id ) ) . '&action=edit';
         }
 
+        // WooCommerce looks the order up and writes a debug log entry when it is missing, so skip that without an order.
+        if ( empty( $order_id ) ) {
+            return admin_url( 'admin.php?page=wc-orders&action=edit&id=0' );
+        }
+
         return WCOrderUtil::get_order_admin_edit_url( $order_id );
     }
 
@@ -235,5 +240,26 @@ class OrderUtil {
          * @param WC_Order $order Order object.
          */
         return (bool) apply_filters( 'dokan_email_show_customer_details', true, $order );
+    }
+
+    /**
+     * Whether the current user may act on the given order in a bulk operation.
+     *
+     * A vendor may act only on their own orders; admins and shop managers (manage_woocommerce)
+     * may act on any order. Centralizing this keeps every bulk-order entry point — the REST
+     * bulk-actions endpoint and the legacy vendor-dashboard bulk form — guarded by one rule.
+     *
+     * @since 5.0.11
+     *
+     * @param int|string $order_id Order id to check.
+     *
+     * @return bool
+     */
+    public static function current_user_can_manage_order( $order_id ): bool {
+        if ( current_user_can( 'manage_woocommerce' ) ) {
+            return true;
+        }
+
+        return dokan_is_seller_has_order( dokan_get_current_user_id(), absint( $order_id ) );
     }
 }

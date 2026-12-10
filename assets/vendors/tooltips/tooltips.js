@@ -79,7 +79,16 @@
   }
 
   Tooltip.prototype.getOptions = function (options) {
-    options = $.extend({}, this.getDefaults(), this.$element.data(), options)
+    // Dokan: page content can carry data attributes, so it never picks the tip's markup, container or HTML mode.
+    var data     = $.extend({}, this.$element.data())
+    var asksHtml = !!data.html
+
+    delete data.html
+    delete data.template
+    delete data.container
+
+    options = $.extend({}, this.getDefaults(), data, options)
+    options.textFromHtml = asksHtml && !options.html
 
     if (options.delay && typeof options.delay == 'number') {
       options.delay = {
@@ -250,6 +259,9 @@
   Tooltip.prototype.setContent = function () {
     var $tip  = this.tip()
     var title = this.getTitle()
+
+    // Dokan: a title that asked for HTML through a data attribute is shown as its text, read from an inert document.
+    if (this.options.textFromHtml) title = new DOMParser().parseFromString(String(title), 'text/html').body.textContent
 
     $tip.find('.tooltip-inner')[this.options.html ? 'html' : 'text'](title)
     $tip.removeClass('fade in top bottom left right')
