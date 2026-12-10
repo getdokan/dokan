@@ -688,13 +688,19 @@ class ProductControllerV3 extends WC_REST_Products_Controller {
             'is_new_product'         => $is_new_product,
             'view_product_url'       => get_permalink( $product_id ),
             'vendor_earning'         => $vendor_earning,
-            'can_add_new_attribute'  => dokan_get_option( 'add_new_attribute', 'dokan_selling', 'off' ) === 'on',
+            // "Add New Attribute Values" is a Dokan Pro setting, so a value it left behind does not count without it.
+            'can_add_new_attribute'  => dokan()->is_pro_exists() && dokan_get_option( 'add_new_attribute', 'dokan_selling', 'off' ) === 'on',
             'ai_settings'            => [
                 'ai_text_enable'    => $manager->is_configured(),
                 'ai_image_enable'   => $is_image_configured,
             ],
             'products_url'           => dokan_get_navigation_url( 'products', true ),
         ];
+
+        if ( dokan_is_variable_product_handled_by_lite() ) {
+            $args['variation_form_layouts']    = FormSchema::get_variation_layouts();
+            $args['variation_handled_by_lite'] = true;
+        }
 
         $data = apply_filters( 'dokan_product_editor_args', $args, $product_id, $product );
 

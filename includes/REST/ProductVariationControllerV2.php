@@ -1,0 +1,419 @@
+<?php
+
+namespace WeDevs\Dokan\REST;
+
+use WC_REST_Product_Variations_Controller;
+use WeDevs\Dokan\ProductEditor\VariationPayloadResolver;
+use WP_REST_Server;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_Error;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * REST API product variations controller for Dokan v2.
+ *
+ * Extends WooCommerce's variation controller with Dokan vendor
+ * permission checks and hook integration.
+ *
+ * @since DOKAN_SINCE Moved from Dokan Pro.
+ */
+class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller {
+
+    /**
+     * Whether the rest_pre_dispatch filter has already been registered.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @var bool
+     */
+    private static $filter_registered = false;
+
+    /**
+     * Endpoint namespace.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @var string
+     */
+    protected $namespace = 'dokan/v2';
+
+    /**
+     * Register the routes for product variations.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return void
+     */
+    public function register_routes() {
+        if ( ! self::$filter_registered ) {
+            add_filter( 'rest_pre_dispatch', [ $this, 'resolve_variation_payload_before_validation' ], 1, 3 );
+            self::$filter_registered = true;
+        }
+
+        // Collection: GET (list) + POST (create).
+        register_rest_route(
+            $this->namespace,
+            '/' . $this->rest_base,
+            [
+                'args'   => [
+                    'product_id' => [
+                        'description' => __( 'Unique identifier for the variable product.', 'dokan-lite' ),
+                        'type'        => 'integer',
+                    ],
+                ],
+                [
+                    'methods'             => WP_REST_Server::READABLE,
+                    'callback'            => [ $this, 'get_items' ],
+                    'permission_callback' => [ $this, 'check_variation_permission' ],
+                    'args'                => $this->get_collection_params(),
+                ],
+                [
+                    'methods'             => WP_REST_Server::CREATABLE,
+                    'callback'            => [ $this, 'create_item' ],
+                    'permission_callback' => [ $this, 'check_variation_permission' ],
+                    'args'                => $this->get_endpoint_args_for_item_schema( WP_REST_Server::CREATABLE ),
+                ],
+                'schema' => [ $this, 'get_public_item_schema' ],
+            ]
+        );
+
+        // Single: GET + PUT/PATCH + DELETE.
+        register_rest_route(
+            $this->namespace,
+            '/' . $this->rest_base . '/(?P<id>[\d]+)',
+            [
+                'args'   => [
+                    'product_id' => [
+                        'description' => __( 'Unique identifier for the variable product.', 'dokan-lite' ),
+                        'type'        => 'integer',
+                    ],
+                    'id'         => [
+                        'description' => __( 'Unique identifier for the variation.', 'dokan-lite' ),
+                        'type'        => 'integer',
+                    ],
+                ],
+                [
+                    'methods'             => WP_REST_Server::READABLE,
+                    'callback'            => [ $this, 'get_item' ],
+                    'permission_callback' => [ $this, 'check_variation_permission' ],
+                ],
+                [
+                    'methods'             => WP_REST_Server::EDITABLE,
+                    'callback'            => [ $this, 'update_item' ],
+                    'permission_callback' => [ $this, 'check_variation_permission' ],
+                    'args'                => $this->get_endpoint_args_for_item_schema( WP_REST_Server::EDITABLE ),
+                ],
+                [
+                    'methods'             => WP_REST_Server::DELETABLE,
+                    'callback'            => [ $this, 'delete_item' ],
+                    'permission_callback' => [ $this, 'check_variation_permission' ],
+                    'args'                => [
+                        'force' => [
+                            'default'     => true,
+                            'type'        => 'boolean',
+                            'description' => __( 'Whether to bypass trash and force deletion.', 'dokan-lite' ),
+                        ],
+                    ],
+                ],
+                'schema' => [ $this, 'get_public_item_schema' ],
+            ]
+        );
+
+        // Batch: PUT/PATCH.
+        register_rest_route(
+            $this->namespace,
+            '/' . $this->rest_base . '/batch',
+            [
+                'args'   => [
+                    'product_id' => [
+                        'description' => __( 'Unique identifier for the variable product.', 'dokan-lite' ),
+                        'type'        => 'integer',
+                    ],
+                ],
+                [
+                    'methods'             => WP_REST_Server::EDITABLE,
+                    'callback'            => [ $this, 'batch_items' ],
+                    'permission_callback' => [ $this, 'check_variation_permission' ],
+                    'args'                => $this->get_endpoint_args_for_item_schema( WP_REST_Server::EDITABLE ),
+                ],
+                'schema' => [ $this, 'get_public_item_schema' ],
+            ]
+        );
+
+        // Generate: POST (create all variation combinations from attributes).
+        register_rest_route(
+            $this->namespace,
+            '/' . $this->rest_base . '/generate',
+            [
+                'args' => [
+                    'product_id'     => [
+                        'description' => __( 'Unique identifier for the variable product.', 'dokan-lite' ),
+                        'type'        => 'integer',
+                    ],
+                    'delete'         => [
+                        'description' => __( 'Deletes unused variations.', 'dokan-lite' ),
+                        'type'        => 'boolean',
+                    ],
+                    'default_values' => [
+                        'description' => __( 'Default values for generated variations.', 'dokan-lite' ),
+                        'type'        => 'object',
+                    ],
+                ],
+                [
+                    'methods'             => WP_REST_Server::CREATABLE,
+                    'callback'            => [ $this, 'generate' ],
+                    'permission_callback' => [ $this, 'check_variation_permission' ],
+                ],
+                'schema' => [ $this, 'get_public_item_schema' ],
+            ]
+        );
+    }
+
+    /**
+     * Resolve variation request body before WC schema validation.
+     *
+     * Runs VariationPayloadResolver::resolve() so the frontend can
+     * send data using form field IDs and the server resolves types/keys.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param mixed           $result  Response to replace the short-circuit result with.
+     * @param \WP_REST_Server $server  Server instance.
+     * @param WP_REST_Request $request Request used to generate the response.
+     *
+     * @return mixed Unchanged result so dispatch continues; request body is modified in place.
+     */
+    public function resolve_variation_payload_before_validation( $result, $server, $request ) {
+        $route  = trim( $request->get_route(), '/' );
+        $prefix = trim( $this->namespace . '/products/\d+/variations', '/' );
+
+        // Match create (dokan/v2/products/123/variations) or update (dokan/v2/products/123/variations/456).
+        if ( ! preg_match( '#^' . $prefix . '(/\d+)?$#', $route ) ) {
+            return $result;
+        }
+
+        $method = $request->get_method();
+        if ( ! in_array( $method, [ 'POST', 'PUT', 'PATCH' ], true ) ) {
+            return $result;
+        }
+
+        $params   = $request->get_params();
+        $resolved = VariationPayloadResolver::resolve( $params );
+        $request->set_body( wp_json_encode( $resolved ) );
+
+        return $result;
+    }
+
+    /**
+     * Check if the current user has permission to manage variations for a product.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param WP_REST_Request $request Full details about the request.
+     *
+     * @return bool|WP_Error
+     */
+    public function check_variation_permission( $request ) {
+        $product_id = absint( $request['product_id'] );
+
+        if ( ! $product_id || 'product' !== get_post_type( $product_id ) ) {
+            return new WP_Error(
+                'dokan_rest_product_invalid_id',
+                __( 'Invalid product ID.', 'dokan-lite' ),
+                [ 'status' => 404 ]
+            );
+        }
+
+        // Store Admins manage any product; a vendor or their staff only the vendor's own.
+        if ( ! current_user_can( 'manage_woocommerce' ) && ! ( current_user_can( 'dokandar' ) && current_user_can( 'dokan_edit_product' ) && dokan_is_product_author( $product_id ) ) ) {
+            return new WP_Error(
+                'dokan_rest_cannot_manage_variation',
+                __( 'You do not have permission to manage this product\'s variations.', 'dokan-lite' ),
+                [ 'status' => rest_authorization_required_code() ]
+            );
+        }
+
+        $variation_ids = array_merge(
+            [ $request['id'] ?? 0 ],
+            array_column( (array) ( $request['update'] ?? [] ), 'id' ),
+            (array) ( $request['delete'] ?? [] )
+        );
+
+        // WooCommerce loads a variation by its own ID, so each one named in the request has to belong to this product.
+        foreach ( array_filter( array_map( 'absint', $variation_ids ) ) as $variation_id ) {
+            if ( (int) wp_get_post_parent_id( $variation_id ) !== $product_id ) {
+                return new WP_Error(
+                    'dokan_rest_product_variation_invalid_id',
+                    __( 'Invalid variation ID.', 'dokan-lite' ),
+                    [ 'status' => 404 ]
+                );
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Prepare objects query.
+     *
+     * Forces variations to be sorted by menu_order (ASC) then ID (ASC),
+     * matching WooCommerce admin behavior.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param array           $prepared_args Prepared arguments.
+     * @param WP_REST_Request $request       Request object.
+     *
+     * @return array
+     */
+    protected function prepare_objects_query( $request ) {
+        $args = parent::prepare_objects_query( $request );
+
+        $args['orderby'] = [
+            'menu_order' => 'ASC',
+            'ID'         => 'ASC',
+        ];
+
+        return $args;
+    }
+
+    /**
+     * Prepare a single variation for response.
+     *
+     * Keeps all original WC response data and transforms the attributes
+     * to the FormSchema format (with options and selected_value).
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param \WC_Product_Variable     $product  Product data.
+     * @param WP_REST_Request $request Request object.
+     *
+     * @return WP_REST_Response
+     */
+    public function prepare_object_for_response( $product, $request ) {
+        $response       = parent::prepare_object_for_response( $product, $request );
+        $parent_product = wc_get_product( $product->get_parent_id() );
+
+        if ( ! $parent_product ) {
+            return $response;
+        }
+
+        $data             = $response->get_data();
+        $attribute_values = $product->get_attributes( 'edit' );
+        $formatted_attrs  = [];
+
+        foreach ( $parent_product->get_attributes( 'edit' ) as $attribute ) {
+            if ( ! $attribute->get_variation() ) {
+                continue;
+            }
+
+            $attr_key     = sanitize_title( $attribute->get_name() );
+            $selected_val = $attribute_values[ $attr_key ] ?? '';
+            $options      = [];
+            $selected     = null;
+
+            if ( $attribute->is_taxonomy() ) {
+                foreach ( $attribute->get_terms() as $term ) {
+                    $opt = [
+                        'value' => $term->slug,
+                        'label' => apply_filters( 'woocommerce_variation_option_name', $term->name, $term, $attribute->get_name(), $parent_product ),
+                    ];
+                    $options[] = $opt;
+                    if ( $selected_val === $opt['value'] ) {
+                        $selected = $opt;
+                    }
+                }
+            } else {
+                foreach ( $attribute->get_options() as $option ) {
+                    $opt = [
+                        'value' => $option,
+                        'label' => apply_filters( 'woocommerce_variation_option_name', $option, null, $attribute->get_name(), $parent_product ),
+                    ];
+                    $options[] = $opt;
+                    if ( $selected_val === $opt['value'] ) {
+                        $selected = $opt;
+                    }
+                }
+            }
+
+            $formatted_attrs[] = [
+                'label'          => wc_attribute_label( $attribute->get_name() ),
+                'value'          => $attr_key,
+                'selected_value' => $selected,
+                'options'        => $options,
+            ];
+        }
+
+        $data['attributes'] = $formatted_attrs;
+        $response->set_data( $data );
+
+        return $response;
+    }
+
+    /**
+     * Create a single variation.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param WP_REST_Request $request Full details about the request.
+     *
+     * @return WP_REST_Response|WP_Error
+     */
+    public function create_item( $request ) {
+        $response = parent::create_item( $request );
+
+        if ( ! is_wp_error( $response ) ) {
+            $variation_id = (int) $response->data['id'];
+            $object       = wc_get_product( $variation_id );
+
+            do_action( "dokan_rest_insert_{$this->post_type}_object", $object, $request, true );
+        }
+
+        return $response;
+    }
+
+    /**
+     * Update a single variation.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param WP_REST_Request $request Full details about the request.
+     *
+     * @return WP_REST_Response|WP_Error
+     */
+    public function update_item( $request ) {
+        $response = parent::update_item( $request );
+
+        if ( ! is_wp_error( $response ) ) {
+            $variation_id = (int) $response->data['id'];
+            $object       = wc_get_product( $variation_id );
+
+            do_action( "dokan_rest_insert_{$this->post_type}_object", $object, $request, false );
+        }
+
+        return $response;
+    }
+
+    /**
+     * Delete a single variation.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param WP_REST_Request $request Full details about the request.
+     *
+     * @return WP_REST_Response|WP_Error
+     */
+    public function delete_item( $request ) {
+        $variation_id = absint( $request['id'] );
+        $object       = wc_get_product( $variation_id );
+        $response     = parent::delete_item( $request );
+
+        if ( ! is_wp_error( $response ) && $object ) {
+            do_action( "dokan_rest_delete_{$this->post_type}_object", $object, $response, $request );
+        }
+
+        return $response;
+    }
+}

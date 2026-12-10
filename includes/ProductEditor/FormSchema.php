@@ -222,6 +222,226 @@ class FormSchema {
     }
 
     /**
+     * Get the attributes of a product in the shape the attribute field edits.
+     *
+     * @since DOKAN_SINCE Moved from Dokan Pro.
+     *
+     * @param WC_Product $product Product instance.
+     *
+     * @return array
+     */
+    private function get_attributes_value( WC_Product $product ): array {
+        // A variation holds the values it picked, not attribute definitions.
+        if ( $product->is_type( 'variation' ) ) {
+            return [];
+        }
+
+        $attributes = [];
+        $defaults   = $product->get_default_attributes();
+
+        foreach ( $product->get_attributes( 'edit' ) as $attr ) {
+            if ( ! $attr instanceof \WC_Product_Attribute ) {
+                continue;
+            }
+
+            $terms = [];
+
+            if ( $attr->is_taxonomy() && ! empty( $attr->get_options() ) ) {
+                $wp_terms = get_terms(
+                    [
+                        'taxonomy'   => $attr->get_name(),
+                        'include'    => $attr->get_options(),
+                        'hide_empty' => false,
+                    ]
+                );
+
+                foreach ( is_wp_error( $wp_terms ) ? [] : $wp_terms as $term ) {
+                    $terms[] = [
+                        'label' => $term->name,
+                        'value' => $term->term_id,
+                    ];
+                }
+            }
+
+            // WooCommerce keys the default of a custom attribute by its sanitized name.
+            $default_key    = $attr->is_taxonomy() ? $attr->get_name() : sanitize_title( $attr->get_name() );
+            $default_option = $attr->get_variation() && isset( $defaults[ $default_key ] ) ? $defaults[ $default_key ] : '';
+
+            if ( '' !== $default_option && $attr->is_taxonomy() ) {
+                $default_term   = get_term_by( 'slug', $default_option, $attr->get_name() );
+                $default_option = $default_term ? $default_term->name : $default_option;
+            }
+
+            $attributes[] = [
+                'id'          => $attr->get_id(),
+                'name'        => wc_attribute_label( $attr->get_name() ),
+                'value'       => $attr->get_name(),
+                'options'     => $attr->get_options(),
+                'visible'     => $attr->get_visible(),
+                'variation'   => $attr->get_variation(),
+                'position'    => $attr->get_position(),
+                'is_taxonomy' => $attr->is_taxonomy(),
+                'terms'       => $terms,
+                'default'     => $default_option,
+            ];
+        }
+
+        return $attributes;
+    }
+
+    /**
+     * Get the layout of the form a variation is edited with.
+     *
+     * Flat items with parent-child relationships, in the same format as get_layouts().
+     *
+     * @since DOKAN_SINCE Moved from Dokan Pro.
+     *
+     * @return array
+     */
+    public static function get_variation_layouts(): array {
+        $layouts = [
+            [
+                'id'         => 'variation_image_sku',
+                'parent_id'  => null,
+                'priority'   => 10,
+                'layout'     => [
+                    'type'      => 'row',
+                    'alignment' => 'start',
+                ],
+                'responsive' => [
+                    [
+                        'maxWidth' => 768,
+                        'layout'   => [ 'type' => 'regular' ],
+                    ],
+                ],
+                'children'   => [],
+            ],
+            [
+                'id'        => 'image_and_digital_options',
+                'parent_id' => 'variation_image_sku',
+                'priority'  => 10,
+                'layout'    => [
+                    'type'      => 'row',
+                    'alignment' => 'start',
+                    'styles'    => [
+                        Elements::FEATURED_IMAGE_ID     => [ 'width' => 'max-content' ],
+                        'variable_downloadable_options' => [ 'flex' => '1' ],
+                    ],
+                ],
+                'children'  => [ Elements::FEATURED_IMAGE_ID ],
+            ],
+            [
+                'id'        => 'variable_downloadable_options',
+                'parent_id' => 'image_and_digital_options',
+                'priority'  => 10,
+                'children'  => [
+                    Elements::ENABLED,
+                    Elements::DOWNLOADABLE,
+                    Elements::VIRTUAL,
+                    Elements::MANAGE_STOCK,
+                ],
+            ],
+            [
+                'id'        => 'variation_sku',
+                'parent_id' => 'variation_image_sku',
+                'priority'  => 20,
+                'layout'    => [ 'type' => 'regular' ],
+                'children'  => [ Elements::SKU, Elements::STOCK_STATUS ],
+            ],
+            [
+                'id'        => 'variation_prices',
+                'parent_id' => null,
+                'priority'  => 20,
+                'layout'    => [
+                    'type'      => 'row',
+                    'alignment' => 'start',
+                ],
+                'children'  => [ Elements::REGULAR_PRICE, Elements::SALE_PRICE ],
+            ],
+            [
+                'id'        => 'variation_discount_toggle',
+                'parent_id' => null,
+                'priority'  => 30,
+                'children'  => [ Elements::CREATE_SCHEDULE_FOR_DISCOUNT ],
+            ],
+            [
+                'id'        => 'variation_discount_schedule',
+                'parent_id' => null,
+                'priority'  => 40,
+                'layout'    => [ 'type' => 'row' ],
+                'children'  => [ Elements::DATE_ON_SALE_FROM, Elements::DATE_ON_SALE_TO ],
+            ],
+            [
+                'id'        => 'variation_stock_row',
+                'parent_id' => null,
+                'priority'  => 60,
+                'layout'    => [
+                    'type'      => 'row',
+                    'alignment' => 'start',
+                ],
+                'children'  => [ Elements::STOCK_QUANTITY, Elements::BACKORDERS ],
+            ],
+            [
+                'id'        => 'variation_standalone_fields',
+                'parent_id' => null,
+                'priority'  => 70,
+                'children'  => [ Elements::LOW_STOCK_AMOUNT, Elements::DESCRIPTION ],
+            ],
+            [
+                'id'        => 'variation_downloads',
+                'parent_id' => null,
+                'priority'  => 80,
+                'layout'    => [
+                    'type'       => 'card',
+                    'withHeader' => true,
+                ],
+                'children'  => [ Elements::DOWNLOADS ],
+            ],
+            [
+                'id'        => 'variation_downloads_settings',
+                'parent_id' => 'variation_downloads',
+                'priority'  => 10,
+                'layout'    => [
+                    'type'      => 'row',
+                    'alignment' => 'start',
+                ],
+                'children'  => [ Elements::DOWNLOAD_LIMIT, Elements::DOWNLOAD_EXPIRY ],
+            ],
+        ];
+
+        foreach ( $layouts as &$item ) {
+            /**
+             * Filters the fields of one item of the variation form layout.
+             *
+             * @since 5.0.0
+             *
+             * @param array $children Field IDs.
+             * @param array $item     The layout item.
+             */
+            $item['children'] = apply_filters( 'dokan_product_editor_variation_layout_children', $item['children'], $item );
+        }
+        unset( $item );
+
+        /**
+         * Filters the layout of the variation form.
+         *
+         * @since 5.0.0
+         *
+         * @param array $layouts Flat layout items, in the same format as `dokan_product_editor_layouts`.
+         */
+        $layouts = apply_filters( 'dokan_product_editor_variation_layouts', $layouts );
+
+        usort(
+            $layouts,
+            function ( $a, $b ) {
+                return ( $a['priority'] ?? 999 ) <=> ( $b['priority'] ?? 999 );
+            }
+        );
+
+        return $layouts;
+    }
+
+    /**
      * Get the flat layout definition.
      *
      * Predefined items are sorted by array position.
@@ -444,6 +664,19 @@ class FormSchema {
                 return $item;
             }, $layouts
         );
+
+        if ( dokan_is_variable_product_handled_by_lite() ) {
+            $layouts[] = [
+                'id'        => Elements::SECTION_ATTRIBUTES_AND_VARIATIONS,
+                'parent_id' => Elements::PRIMARY_COLUMN,
+                'priority'  => 60,
+                'layout'    => [
+                    'type'       => 'card',
+                    'withHeader' => true,
+                ],
+                'children'  => [],
+            ];
+        }
 
         /**
          * Filter the product editor form layout.
@@ -986,6 +1219,28 @@ class FormSchema {
             $others_fields,
         );
 
+        if ( dokan_is_variable_product_handled_by_lite() ) {
+            $items[] = [
+                'id'          => Elements::SECTION_ATTRIBUTES_AND_VARIATIONS,
+                'label'       => __( 'Attributes', 'dokan-lite' ),
+                'type'        => 'section',
+                'description' => __( 'Manage attributes and variations for this variable product.', 'dokan-lite' ),
+                'priority'    => 20,
+            ];
+
+            // Predefined attributes and their terms are fetched by the editor, so a store with many of them still loads.
+            $items[] = [
+                'id'         => Elements::ATTRIBUTES,
+                'section_id' => Elements::SECTION_ATTRIBUTES_AND_VARIATIONS,
+                'type'       => 'field',
+                'label'      => __( 'Attributes', 'dokan-lite' ),
+                'variant'    => 'attribute',
+                'required'   => false,
+                'priority'   => 20,
+                'visibility' => true,
+            ];
+        }
+
         $items = apply_filters( 'dokan_product_editor_schema', $items, $product_id );
 
         // Sort the items by priority (fallback to 30 when not set).
@@ -1213,6 +1468,10 @@ class FormSchema {
                 $value = apply_filters( 'dokan_product_editor_schema_value', null, $field_name, $product );
                 if ( null !== $value ) {
                     return $value;
+                }
+
+                if ( Elements::ATTRIBUTES === $field_name ) {
+                    return $this->get_attributes_value( $product );
                 }
 
                 // If the field name does not start with an underscore, it is a prop field.
