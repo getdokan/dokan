@@ -359,6 +359,12 @@ class ProductControllerV3 extends WC_REST_Products_Controller {
 
         $product = $this->apply_image_positions( $product, $request );
 
+        $invalid = $this->validate_required_featured_image( $request, $product, $creating );
+
+        if ( is_wp_error( $invalid ) ) {
+            return $invalid;
+        }
+
         /**
          * Filters a vendor product prepared for the database, before it is saved.
          *
@@ -456,6 +462,48 @@ class ProductControllerV3 extends WC_REST_Products_Controller {
         $product->set_gallery_image_ids( $gallery );
 
         return $product;
+    }
+
+    /**
+     * Reject a product saved without a featured image while the form marks "Feature Image" as required.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param WP_REST_Request $request  Full details about the request.
+     * @param WC_Data         $product  Product assembled from the request, not yet saved.
+     * @param bool            $creating Whether a new product is being created.
+     *
+     * @return WP_Error|null Error when the required image is missing, null otherwise.
+     */
+    protected function validate_required_featured_image( $request, $product, bool $creating ) {
+        // Updates that leave the images alone, such as a bulk status change, keep whatever the product already has.
+        if ( ! $product instanceof WC_Product || ( ! $creating && null === $request->get_param( 'images' ) ) ) {
+            return null;
+        }
+
+        if ( absint( $product->get_image_id() ) > 0 ) {
+            return null;
+        }
+
+        $product_type = $product->get_type();
+        $field        = FormSchema::get_field( dokan()->product_editor->get_schema(), Elements::FEATURED_IMAGE_ID );
+
+        if ( ! $field || ! FormSchema::is_required( $field, $product_type ) || ! FormSchema::is_visible( $field, $product_type ) ) {
+            return null;
+        }
+
+        $label = FormSchema::get_label( $field, $product_type );
+        $label = '' !== $label ? $label : __( 'Feature Image', 'dokan-lite' );
+
+        return new WP_Error(
+            'dokan_rest_product_image_required',
+            sprintf(
+                /* translators: %s: label of the featured image field. */
+                __( '%s is required. Please upload a featured image.', 'dokan-lite' ),
+                $label
+            ),
+            [ 'status' => 400 ]
+        );
     }
 
     /**
