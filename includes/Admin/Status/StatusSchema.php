@@ -52,6 +52,34 @@ class StatusSchema {
      * @return array Flat array of status elements.
      */
     public static function get_schema( array $args = [] ): array {
+        $schema = [];
+
+        foreach ( self::get_elements( $args ) as $element ) {
+            if ( ! self::is_element( $element ) ) {
+                continue;
+            }
+
+            $id = (string) $element['id'];
+
+            // The first element with an id wins.
+            if ( ! isset( $schema[ $id ] ) ) {
+                $schema[ $id ] = self::normalize( $element );
+            }
+        }
+
+        return self::sort_by_priority( array_values( $schema ) );
+    }
+
+    /**
+     * Collect the elements Lite, Pro and extensions add
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param array $args Request arguments
+     *
+     * @return array
+     */
+    protected static function get_elements( array $args ): array {
         // The Status page fired this action before the flat schema; its callbacks no longer run.
         if ( has_action( 'dokan_status_after_describing_elements' ) ) {
             _deprecated_hook( 'dokan_status_after_describing_elements', 'DOKAN_SINCE', 'dokan_get_admin_status_schema' );
@@ -68,11 +96,11 @@ class StatusSchema {
              * @param array $elements Flat array of status elements.
              * @param array $args     Request arguments; read a table's page with get_table_page().
              */
-            $elements = (array) apply_filters( 'dokan_get_admin_status_schema', [], $args );
+            return (array) apply_filters( 'dokan_get_admin_status_schema', [], $args );
         } catch ( Throwable $e ) {
-            // A failing provider must not take the page down, and the page must not read as up to date.
             dokan_log( sprintf( 'Dokan Status page: %s in %s:%d', $e->getMessage(), $e->getFile(), $e->getLine() ), 'error' );
 
+            // A failing provider must not take the page down, and the page must not read as up to date.
             return [
                 [
                     'id'          => 'status_error',
@@ -82,17 +110,19 @@ class StatusSchema {
                 ],
             ];
         }
+    }
 
-        $schema = [];
-
-        foreach ( $elements as $element ) {
-            // Skip anything that is not an element; the first element with an id wins.
-            if ( is_array( $element ) && self::is_key( $element['id'] ?? null ) && self::is_key( $element['type'] ?? null ) ) {
-                $schema[ (string) $element['id'] ] ??= self::normalize( $element );
-            }
-        }
-
-        return self::sort_by_priority( array_values( $schema ) );
+    /**
+     * Check that a provider's value is an element: an array with an id and a type
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param mixed $element Value a provider added
+     *
+     * @return bool
+     */
+    protected static function is_element( $element ): bool {
+        return is_array( $element ) && self::is_key( $element['id'] ?? null ) && self::is_key( $element['type'] ?? null );
     }
 
     /**
@@ -105,19 +135,14 @@ class StatusSchema {
      * @return array
      */
     protected static function normalize( array $element ): array {
-        $element['id']   = (string) $element['id'];
-        $element['type'] = (string) $element['type'];
-
-        // Keep only the most specific parent key, so the element renders once; tabs are top level.
-        $parent = [];
+        $parent = self::get_parent( $element );
 
         foreach ( self::PARENT_KEYS as $key ) {
-            if ( ! $parent && self::is_key( $element[ $key ] ?? null ) && 'tab' !== $element['type'] ) {
-                $parent = [ $key => (string) $element[ $key ] ];
-            }
-
             unset( $element[ $key ] );
         }
+
+        $element['id']   = (string) $element['id'];
+        $element['type'] = (string) $element['type'];
 
         foreach ( [ 'title', 'description' ] as $key ) {
             if ( isset( $element[ $key ] ) ) {
@@ -130,20 +155,59 @@ class StatusSchema {
         }
 
         if ( 'table' === $element['type'] ) {
-            $element['headers'] = array_map( [ self::class, 'text' ], array_values( (array) ( $element['headers'] ?? [] ) ) );
-            $element['rows']    = array_map(
-                fn( $row ) => array_map( [ self::class, 'cell' ], array_values( (array) $row ) ),
-                array_values( (array) ( $element['rows'] ?? [] ) )
-            );
-
-            foreach ( [ 'total', 'page', 'per_page' ] as $key ) {
-                if ( isset( $element[ $key ] ) ) {
-                    $element[ $key ] = absint( $element[ $key ] );
-                }
-            }
+            $element = self::normalize_table( $element );
         }
 
         return array_merge( $element, $parent );
+    }
+
+    /**
+     * Get the one parent key an element keeps, so it renders once
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param array $element Status element
+     *
+     * @return array The most specific parent key and its id, or an empty array for a top level element
+     */
+    protected static function get_parent( array $element ): array {
+        // Tabs are top level only.
+        if ( 'tab' === (string) $element['type'] ) {
+            return [];
+        }
+
+        foreach ( self::PARENT_KEYS as $key ) {
+            if ( self::is_key( $element[ $key ] ?? null ) ) {
+                return [ $key => (string) $element[ $key ] ];
+            }
+        }
+
+        return [];
+    }
+
+    /**
+     * Turn a table's headers, rows and paging numbers into lists and integers
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param array $table Table element
+     *
+     * @return array
+     */
+    protected static function normalize_table( array $table ): array {
+        $table['headers'] = array_map( [ self::class, 'text' ], array_values( (array) ( $table['headers'] ?? [] ) ) );
+        $table['rows']    = array_map(
+            fn( $row ) => array_map( [ self::class, 'cell' ], array_values( (array) $row ) ),
+            array_values( (array) ( $table['rows'] ?? [] ) )
+        );
+
+        foreach ( [ 'total', 'page', 'per_page' ] as $key ) {
+            if ( isset( $table[ $key ] ) ) {
+                $table[ $key ] = absint( $table[ $key ] );
+            }
+        }
+
+        return $table;
     }
 
     /**

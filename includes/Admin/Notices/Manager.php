@@ -74,13 +74,6 @@ class Manager {
      * @return void
      */
     public function render_global_admin_notices_html() {
-        global $plugin_page;
-
-        // The React dashboard renders these notices itself.
-        if ( 'dokan-dashboard' === $plugin_page ) {
-            return;
-        }
-
         echo '<div id="dokan-admin-notices"></div>';
     }
 

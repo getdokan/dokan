@@ -182,7 +182,11 @@ class AdminDashboardController extends DokanRESTAdminController {
     }
 
     public function get_status( $request ) {
-        return rest_ensure_response( StatusSchema::get_schema( [ 'tables' => (array) $request->get_param( 'tables' ) ] ) );
+        $args = [
+            'tables' => (array) $request->get_param( 'tables' ),
+        ];
+
+        return rest_ensure_response( StatusSchema::get_schema( $args ) );
     }
 
     /**

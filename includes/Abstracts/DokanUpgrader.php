@@ -58,8 +58,10 @@ abstract class DokanUpgrader {
         $base_class = $reflect->getShortName();
         $version = str_replace( [ 'V_', '_' ], [ '', '.' ], $base_class );
 
-        // Background jobs can finish out of order, so the stored version is only ever raised.
-        if ( version_compare( (string) get_option( static::get_db_version_key(), '' ), $version, '<' ) ) {
+        $installed_version = get_option( static::get_db_version_key(), '' );
+
+        // A job that finishes after a later upgrader's job must not lower the stored version.
+        if ( version_compare( $installed_version, $version, '<' ) ) {
             update_option( static::get_db_version_key(), $version );
         }
     }

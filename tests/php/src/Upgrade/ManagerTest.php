@@ -55,7 +55,11 @@ class ManagerTest extends DokanTestCase {
         return $this->required;
     }
 
-    public function get_test_upgrades() {
+    public function get_test_upgrades( $upgrades ) {
+        if ( ! $this->required ) {
+            return $upgrades;
+        }
+
         return [
             '9.9.2' => [ V_9_9_2::class ],
             '9.9.1' => [
@@ -65,26 +69,6 @@ class ManagerTest extends DokanTestCase {
                 ],
             ],
         ];
-    }
-
-    /**
-     * Get the arguments of the pending finish jobs.
-     *
-     * @return array[]
-     */
-    protected function get_finish_args(): array {
-        return array_map(
-            fn( $id ) => \ActionScheduler::store()->fetch_action( $id )->get_args(),
-            as_get_scheduled_actions(
-                [
-                    'hook'     => Manager::FINISH_HOOK,
-                    'group'    => Manager::GROUP,
-                    'status'   => 'pending',
-                    'per_page' => -1,
-                ],
-                'ids'
-            )
-        );
     }
 
     /**
@@ -118,11 +102,14 @@ class ManagerTest extends DokanTestCase {
         $this->assertSame( 1, $this->count_pending( Manager::FINISH_HOOK ) );
         $this->assertTrue( dokan()->upgrades->has_ongoing_process() );
         $this->assertFalse( get_option( 'dokan_is_upgrading_db' ) );
-        $this->assertSame(
-            [ [ 'queued' => [ crc32( V_9_9_1::class ), crc32( V_9_9_2::class ) ] ] ],
-            $this->get_finish_args(),
-            'The finish job knows which upgraders this update queued.'
-        );
+    }
+
+    public function test_an_update_that_is_running_is_not_queued_again() {
+        dokan()->upgrades->do_upgrade();
+        dokan()->upgrades->do_upgrade();
+
+        $this->assertSame( 2, $this->count_pending( Manager::UPDATE_HOOK ) );
+        $this->assertSame( 1, $this->count_pending( Manager::FINISH_HOOK ) );
     }
 
     public function test_a_job_runs_its_upgrader_and_records_the_version() {
@@ -148,27 +135,27 @@ class ManagerTest extends DokanTestCase {
 
     public function test_finish_waits_for_an_upgrader_that_has_not_run() {
         dokan()->upgrades->do_upgrade();
-        dokan()->upgrades->finish_update( [ crc32( V_9_9_1::class ), crc32( V_9_9_2::class ) ] );
+        dokan()->upgrades->finish_update();
 
         $this->assertFalse( get_option( Manager::DONE_OPTION ) );
         $this->assertSame( 2, $this->count_pending( Manager::FINISH_HOOK ), 'The finish job is queued again.' );
-
-        $args = $this->get_finish_args();
-        $this->assertSame( $args[0], $args[1], 'The finish job queued again keeps the queued upgraders.' );
     }
 
     public function test_finish_completes_the_update() {
-        dokan()->upgrades->finish_update( [ crc32( V_9_9_1::class ), crc32( V_9_9_2::class ) ] );
+        // Every upgrader has run, so none is pending.
+        $this->required = false;
+
+        dokan()->upgrades->finish_update();
 
         $this->assertSame( 1, did_action( 'dokan_upgrade_finished' ) );
         $this->assertNotEmpty( get_option( Manager::DONE_OPTION ) );
     }
 
-    public function test_finish_leaves_an_upgrader_that_was_not_queued() {
+    public function test_finish_leaves_an_upgrader_that_is_still_pending() {
         $finished = did_action( 'dokan_upgrade_finished' );
 
-        // V_9_9_2 came with a plugin update while the queued upgrader ran.
-        dokan()->upgrades->finish_update( [ crc32( V_9_9_1::class ) ] );
+        // The test upgraders came with a plugin update while the queued ones ran.
+        dokan()->upgrades->finish_update();
 
         $this->assertSame( $finished, did_action( 'dokan_upgrade_finished' ) );
         $this->assertFalse( get_option( Manager::DONE_OPTION ) );

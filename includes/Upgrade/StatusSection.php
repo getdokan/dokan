@@ -140,7 +140,7 @@ class StatusSection {
      *
      * @return string
      */
-    protected static function get_upgrader_label( $upgrader ) {
+    public static function get_upgrader_label( $upgrader ) {
         $namespace = explode( '\\', ltrim( $upgrader, '\\' ) );
         $plugin    = in_array( 'DokanPro', $namespace, true ) ? 'Dokan Pro' : 'Dokan Lite';
         $version   = str_replace( [ 'V_', '_' ], [ '', '.' ], end( $namespace ) );

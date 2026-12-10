@@ -1,8 +1,8 @@
 /**
  * Get the toasts of a notice list that this browser has not shown yet.
  *
- * Remembers the toasts of the listed notices, so the Vue and the React notice
- * renderers show each toast once, on whichever admin page is open.
+ * Remembers the toasts of the listed notices, so each toast shows once,
+ * on whichever dashboard route is open.
  *
  * @since DOKAN_SINCE
  *

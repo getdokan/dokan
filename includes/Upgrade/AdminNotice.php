@@ -99,14 +99,14 @@ class AdminNotice {
                 'type'        => 'alert',
                 'title'       => __( 'Dokan Data Update Failed', 'dokan-lite' ),
                 'description' => sprintf(
-                    /* translators: 1: upgrader class name, 2: error message, 3: how many updates have not run yet */
+                    /* translators: 1: update name, e.g. Dokan Lite 5.0.0, 2: error message, 3: how many updates have not run yet */
                     _n(
                         'The update stopped at %1$s (%2$s). %3$d more update is waiting. Fix the cause, then run the update again.',
                         'The update stopped at %1$s (%2$s). %3$d more updates are waiting. Fix the cause, then run the update again.',
                         $failed['waiting'],
                         'dokan-lite'
                     ),
-                    $failed['upgrader'],
+                    StatusSection::get_upgrader_label( $failed['upgrader'] ),
                     $failed['message'],
                     $failed['waiting']
                 ),
@@ -166,28 +166,6 @@ class AdminNotice {
         } catch ( Exception $e ) {
             self::send_response_error( $e );
         }
-    }
-
-    /**
-     * Load the toast the data update notices show when the update starts and completes
-     *
-     * @since DOKAN_SINCE
-     *
-     * @return void
-     */
-    public static function enqueue_toast_assets() {
-        if ( ! current_user_can( 'update_plugins' ) ) {
-            return;
-        }
-
-        // The completed toast can also show on the first page loaded after the update finished.
-        if ( ! dokan()->upgrades->is_upgrade_required() && ! dokan()->upgrades->has_ongoing_process() && ! get_option( Manager::DONE_OPTION ) ) {
-            return;
-        }
-
-        // The toast's own styles ship with the notice component; Lite's Tailwind bundle would restyle the form fields of other admin screens.
-        wp_enqueue_script( 'wp-element' );
-        wp_enqueue_script( 'dokan-ui' );
     }
 
     /**
