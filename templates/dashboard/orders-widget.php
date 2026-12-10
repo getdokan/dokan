@@ -82,6 +82,7 @@
                 labels: labels,
             },
             options: {
+                maintainAspectRatio: false,
                 plugins: {
                     legend: false
                 }
