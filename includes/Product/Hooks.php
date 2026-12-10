@@ -32,7 +32,7 @@ class Hooks {
         add_action( 'woocommerce_new_product', [ $this, 'update_category_data_for_new_and_update_product' ], 10, 1 );
         add_action( 'woocommerce_update_product', [ $this, 'update_category_data_for_new_and_update_product' ], 10, 1 );
         add_filter( 'dokan_post_status', [ $this, 'set_product_status' ], 1, 2 );
-        // Runs after the callbacks at 1 and 2 (Vendor Subscription), which is where Dokan Pro had it.
+        // Runs after the status callbacks at priority 1 and 2, which narrow the list first.
         add_filter( 'dokan_post_status', [ $this, 'offer_publish_status' ], 3, 2 );
         add_action( 'dokan_new_product_added', [ $this, 'set_new_product_email_status' ], 1, 1 );
 

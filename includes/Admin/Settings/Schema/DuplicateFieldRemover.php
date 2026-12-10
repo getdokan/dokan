@@ -5,17 +5,17 @@ namespace WeDevs\Dokan\Admin\Settings\Schema;
 use WeDevs\Dokan\Contracts\Hookable;
 
 /**
- * Settings fields that moved from Dokan Pro to Dokan Lite.
+ * Removes duplicate fields from the admin settings schema.
  *
- * A Dokan Pro released before the move still adds its own copy of these fields,
- * which would show each of them twice on the settings screen.
+ * Dokan Lite registers Product Status and Category Selection. A Dokan Pro version
+ * that registers them too would show each field twice on the settings screen.
  *
  * @since DOKAN_SINCE
  */
-class FieldsMovedFromPro implements Hookable {
+class DuplicateFieldRemover implements Hookable {
 
     /**
-     * Ids of the moved fields.
+     * Ids of the fields that must appear only once.
      */
     private const FIELD_IDS = [ 'product_status', 'vendor_product_category_selection_mode' ];
 
@@ -27,12 +27,12 @@ class FieldsMovedFromPro implements Hookable {
      * @return void
      */
     public function register_hooks(): void {
-        // Dokan Pro adds its fields at priority 10, so its copies are in the list by 11.
-        add_filter( 'dokan_get_admin_settings_schema', [ $this, 'remove_copies_from_older_pro' ], 11 );
+        // Dokan Pro adds its fields at priority 10, so a duplicate is in the list by 11.
+        add_filter( 'dokan_get_admin_settings_schema', [ $this, 'remove_duplicate_fields' ], 11 );
     }
 
     /**
-     * Keep Lite's definition of each moved field and remove the copy an older Dokan Pro added.
+     * Keep the first definition of each field and remove any duplicate.
      *
      * @since DOKAN_SINCE
      *
@@ -40,7 +40,7 @@ class FieldsMovedFromPro implements Hookable {
      *
      * @return array
      */
-    public function remove_copies_from_older_pro( array $elements ): array {
+    public function remove_duplicate_fields( array $elements ): array {
         $found = [];
 
         foreach ( $elements as $index => $element ) {
@@ -50,7 +50,7 @@ class FieldsMovedFromPro implements Hookable {
                 continue;
             }
 
-            // Lite's field comes first in the list; a later one with the same id is Pro's copy.
+            // Lite's field comes first in the list, so a later one with the same id is the duplicate.
             if ( isset( $found[ $id ] ) ) {
                 unset( $elements[ $index ] );
             }

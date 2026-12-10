@@ -57,22 +57,22 @@ class ProductStatusSettingTest extends DokanTestCase {
         $this->assertEqualsCanonicalizing( [ 'draft', 'publish' ], array_keys( dokan_get_available_post_status( $product_id ) ) );
     }
 
-    public function test_each_setting_has_one_field_even_when_an_older_pro_adds_its_own() {
-        $pro_copy = static function ( $elements ) {
+    public function test_each_setting_has_one_field_when_dokan_pro_registers_it_too() {
+        $pro_fields = static function ( $elements ) {
             foreach ( [ 'product_status', 'vendor_product_category_selection_mode' ] as $id ) {
                 $elements[] = [
                     'id'         => $id,
                     'type'       => 'field',
                     'variant'    => 'radio_capsule',
                     'section_id' => 'vendor_capabilities',
-                    'title'      => 'Copy from an older Dokan Pro',
+                    'title'      => 'Field registered by Dokan Pro',
                 ];
             }
 
             return $elements;
         };
 
-        add_filter( 'dokan_get_admin_settings_schema', $pro_copy );
+        add_filter( 'dokan_get_admin_settings_schema', $pro_fields );
 
         $fields = array_filter(
             SettingsSchema::get_schema(),
@@ -81,10 +81,10 @@ class ProductStatusSettingTest extends DokanTestCase {
             }
         );
 
-        remove_filter( 'dokan_get_admin_settings_schema', $pro_copy );
+        remove_filter( 'dokan_get_admin_settings_schema', $pro_fields );
 
         $this->assertCount( 2, $fields );
-        $this->assertNotContains( 'Copy from an older Dokan Pro', array_column( $fields, 'title' ) );
+        $this->assertNotContains( 'Field registered by Dokan Pro', array_column( $fields, 'title' ) );
         $this->assertSame(
             [
                 'product_status'                         => [
