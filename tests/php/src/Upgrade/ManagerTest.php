@@ -163,7 +163,6 @@ class ManagerTest extends DokanTestCase {
 
     public function test_notice_follows_the_update() {
         wp_set_current_user( $this->admin_id );
-        grant_super_admin( $this->admin_id );
 
         $title = fn() => implode( '|', array_column( AdminNotice::show_notice( [] ), 'title' ) );
 
@@ -178,9 +177,18 @@ class ManagerTest extends DokanTestCase {
         $this->assertSame( 'Dokan Data Update Complete', $title() );
     }
 
+    public function test_the_notice_needs_the_capability_of_the_tools_buttons() {
+        $notice = fn() => array_column( AdminNotice::show_notice( [] ), 'title' );
+
+        wp_set_current_user( $this->factory()->user->create( [ 'role' => 'shop_manager' ] ) );
+        $this->assertSame( [ 'Dokan Data Update Required' ], $notice() );
+
+        wp_set_current_user( $this->factory()->user->create( [ 'role' => 'seller' ] ) );
+        $this->assertSame( [], $notice() );
+    }
+
     public function test_a_failed_job_stops_the_update_and_keeps_its_error() {
         wp_set_current_user( $this->admin_id );
-        grant_super_admin( $this->admin_id );
 
         dokan()->upgrades->do_upgrade();
 

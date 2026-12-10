@@ -20,7 +20,7 @@ class AdminNotice {
      * @return array
      */
     public static function show_notice( $notices ) {
-        if ( ! current_user_can( 'update_plugins' ) ) {
+        if ( ! current_user_can( 'manage_woocommerce' ) ) {
             return $notices;
         }
 
@@ -148,7 +148,7 @@ class AdminNotice {
         check_ajax_referer( 'dokan_admin' );
 
         try {
-            if ( ! current_user_can( 'update_plugins' ) ) {
+            if ( ! current_user_can( 'manage_woocommerce' ) ) {
                 throw new DokanException( 'dokan_ajax_upgrade_error', __( 'You are not authorize to perform this operation.', 'dokan-lite' ), 403 );
             }
 
@@ -178,7 +178,7 @@ class AdminNotice {
     public static function dismiss_done_notice() {
         check_ajax_referer( 'dokan_admin', 'nonce' );
 
-        if ( ! current_user_can( 'update_plugins' ) ) {
+        if ( ! current_user_can( 'manage_woocommerce' ) ) {
             wp_send_json_error( __( 'You are not authorize to perform this operation.', 'dokan-lite' ), 403 );
         }
 
