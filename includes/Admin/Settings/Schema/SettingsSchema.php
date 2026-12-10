@@ -75,29 +75,7 @@ class SettingsSchema {
          *
          * @param array $elements Flat array of settings elements.
          */
-        $elements = apply_filters( 'dokan_get_admin_settings_schema', $elements );
-
-        // A Dokan Pro from before these two settings moved to Lite appends its own copy of them; only the first is kept.
-        $moved_from_pro = [ 'product_status', 'vendor_product_category_selection_mode' ];
-        $seen           = [];
-
-        return array_values(
-            array_filter(
-                (array) $elements,
-                static function ( $element ) use ( $moved_from_pro, &$seen ) {
-                    $id = is_array( $element ) && 'field' === ( $element['type'] ?? '' ) ? ( $element['id'] ?? '' ) : '';
-
-                    if ( ! in_array( $id, $moved_from_pro, true ) ) {
-                        return true;
-                    }
-
-                    $is_first    = empty( $seen[ $id ] );
-                    $seen[ $id ] = true;
-
-                    return $is_first;
-                }
-            )
-        );
+        return apply_filters( 'dokan_get_admin_settings_schema', $elements );
     }
 
     /**

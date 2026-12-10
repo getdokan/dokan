@@ -32,7 +32,8 @@ class Hooks {
         add_action( 'woocommerce_new_product', [ $this, 'update_category_data_for_new_and_update_product' ], 10, 1 );
         add_action( 'woocommerce_update_product', [ $this, 'update_category_data_for_new_and_update_product' ], 10, 1 );
         add_filter( 'dokan_post_status', [ $this, 'set_product_status' ], 1, 2 );
-        add_filter( 'dokan_post_status', [ $this, 'allow_publish_status_by_default_product_status' ], 3, 2 );
+        // Runs after the callbacks at 1 and 2 (Vendor Subscription), which is where Dokan Pro had it.
+        add_filter( 'dokan_post_status', [ $this, 'offer_publish_status' ], 3, 2 );
         add_action( 'dokan_new_product_added', [ $this, 'set_new_product_email_status' ], 1, 1 );
 
         // Add WooCommerce product brands support.
@@ -590,16 +591,22 @@ class Hooks {
      *
      * @return array
      */
-    public function allow_publish_status_by_default_product_status( $all_statuses, $product_id ) {
+    public function offer_publish_status( $all_statuses, $product_id ) {
         $product = wc_get_product( $product_id );
 
-        if ( ! $product || 'publish' !== dokan_get_default_product_status( dokan_get_vendor_by_product( $product_id, true ) ) ) {
+        if ( ! $product ) {
+            return $all_statuses;
+        }
+
+        $vendor_id = dokan_get_vendor_by_product( $product_id, true );
+
+        if ( 'publish' !== dokan_get_default_product_status( $vendor_id ) ) {
             return $all_statuses;
         }
 
         $all_statuses['publish'] = dokan_get_post_status( 'publish' );
 
-        // A product that waits for review can stay there; any other no longer needs the review status.
+        // A product that is waiting for review can stay there; any other one has no use for that status.
         if ( 'pending' !== $product->get_status() ) {
             unset( $all_statuses['pending'] );
         }
