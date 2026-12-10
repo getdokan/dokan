@@ -196,13 +196,15 @@ if ( ! isProduction ) {
         allowedHosts: 'all',
         host: 'localhost',
         port: 8887,
-        proxy: {
-            '/assets/dist': {
+        // webpack-dev-server 5+ only accepts the array form of `proxy`.
+        proxy: [
+            {
+                context: [ '/assets/dist' ],
                 pathRewrite: {
                     '^/assets/dist': '',
                 },
             },
-        },
+        ],
     };
 }
 
