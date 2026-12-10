@@ -137,8 +137,9 @@ class Manager {
     public function run_update_callback( $upgrader, $required_version = null ) {
         // A queued job may only run a Dokan upgrader class; the exception marks the job failed with this message.
         if ( ! is_string( $upgrader ) || ! is_subclass_of( $upgrader, DokanUpgrader::class ) ) {
+            $name = is_string( $upgrader ) ? $upgrader : gettype( $upgrader );
             /* translators: %s: upgrader class name */
-            throw new Exception( esc_html( sprintf( __( '%s is not a Dokan upgrader.', 'dokan-lite' ), is_string( $upgrader ) ? $upgrader : gettype( $upgrader ) ) ) );
+            throw new Exception( esc_html( sprintf( __( '%s is not a Dokan upgrader.', 'dokan-lite' ), $name ) ) );
         }
 
         call_user_func( [ $upgrader, 'run' ], $required_version );
@@ -225,7 +226,9 @@ class Manager {
             return null;
         }
 
-        $failed['waiting'] = max( 0, array_sum( array_map( 'count', $this->get_upgrades() ) ) - 1 );
+        // The failed upgrader is still pending, so it is not counted as waiting.
+        $pending           = array_sum( array_map( 'count', $this->get_upgrades() ) );
+        $failed['waiting'] = max( 0, $pending - 1 );
 
         return $failed;
     }

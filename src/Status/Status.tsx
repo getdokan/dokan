@@ -55,7 +55,11 @@ const Status = () => {
                 }
             } )
             // The elements on screen stay; an empty page then says it failed, not that all is well.
-            .catch( () => stale || setFailed( true ) )
+            .catch( () => {
+                if ( ! stale ) {
+                    setFailed( true );
+                }
+            } )
             .finally( () => setLoading( false ) );
 
         return () => {

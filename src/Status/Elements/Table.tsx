@@ -93,27 +93,20 @@ const columnStyles = ( table: HTMLTableElement, count: number ) => {
         return {};
     }
 
-    const content = Array.from( { length: count }, ( _, index ) =>
-        Math.max(
-            0,
-            ...Array.from(
-                table.querySelectorAll< HTMLElement >(
-                    `[data-status-column="${ index }"]`
-                ),
-                ( node ) => {
-                    const cell = getComputedStyle(
-                        node.closest( 'td' ) ?? node
-                    );
+    const content: number[] = new Array( count ).fill( 0 );
 
-                    return (
-                        node.offsetWidth +
-                        parseFloat( cell.paddingLeft ) +
-                        parseFloat( cell.paddingRight )
-                    );
-                }
-            )
-        )
-    );
+    table
+        .querySelectorAll< HTMLElement >( '[data-status-column]' )
+        .forEach( ( node ) => {
+            const index = Number( node.dataset.statusColumn );
+            const cell = getComputedStyle( node.closest( 'td' ) ?? node );
+            const width =
+                node.offsetWidth +
+                parseFloat( cell.paddingLeft ) +
+                parseFloat( cell.paddingRight );
+
+            content[ index ] = Math.max( content[ index ], width );
+        } );
     const used = content.reduce( ( carry, width ) => carry + width, 0 );
     const spare = Math.max( 0, ( table.clientWidth - used ) / ( count - 1 ) );
 
@@ -236,11 +229,11 @@ const Table = ( { element }: { element: StatusElement } ) => {
                 } }
                 // Not responsive: its narrow-screen switch to the list layout would come back through onChangeView.
                 responsive={ false }
-                onChangeView={ ( view: { page?: number } ) =>
-                    view.page &&
-                    view.page !== page &&
-                    setTable( element.id, view.page )
-                }
+                onChangeView={ ( view: { page?: number } ) => {
+                    if ( view.page && view.page !== page ) {
+                        setTable( element.id, view.page );
+                    }
+                } }
                 paginationInfo={ {
                     totalItems: total,
                     totalPages: Math.ceil( total / perPage ),

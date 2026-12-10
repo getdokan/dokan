@@ -237,12 +237,16 @@ class StatusSchema {
      * @return string|array
      */
     protected static function line( $line ) {
-        if ( is_array( $line ) && isset( $line['code'] ) ) {
+        if ( ! is_array( $line ) ) {
+            return self::text( $line );
+        }
+
+        if ( isset( $line['code'] ) ) {
             return [ 'code' => self::text( $line['code'] ) ];
         }
 
         foreach ( [ 'text', 'badge' ] as $key ) {
-            if ( is_array( $line ) && isset( $line[ $key ] ) ) {
+            if ( isset( $line[ $key ] ) ) {
                 return [
                     $key   => self::text( $line[ $key ] ),
                     'tone' => self::text( $line['tone'] ?? '' ),

@@ -344,15 +344,19 @@ class VendorNavMenuChecker {
         ];
 
         if ( ! empty( $overridden_templates ) ) {
+            $remove_note = __( 'Please Remove the above file to enable new features.', 'dokan-lite' );
+            $rows        = [];
+
+            foreach ( $overridden_templates as $template ) {
+                $rows[] = [ [ [ 'code' => $template ], $remove_note ] ];
+            }
+
             $elements[] = [
                 'id'         => 'override_templates_table',
                 'type'       => 'table',
                 'section_id' => 'overridden_features',
                 'headers'    => [ __( 'Template', 'dokan-lite' ) ],
-                'rows'       => array_map(
-                    fn( $template ) => [ [ [ 'code' => $template ], __( 'Please Remove the above file to enable new features.', 'dokan-lite' ) ] ],
-                    array_values( $overridden_templates )
-                ),
+                'rows'       => $rows,
             ];
         }
 

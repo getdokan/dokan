@@ -24,6 +24,8 @@ class AdminNotice {
             return $notices;
         }
 
+        $log_url = admin_url( 'admin.php?page=dokan-dashboard#/status' );
+
         if ( dokan()->upgrades->has_ongoing_process() ) {
             $notices[] = [
                 'type'             => 'info',
@@ -70,7 +72,7 @@ class AdminNotice {
                         [
                             'type'   => 'primary',
                             'text'   => __( 'View Log', 'dokan-lite' ),
-                            'action' => admin_url( 'admin.php?page=dokan-dashboard#/status' ),
+                            'action' => $log_url,
                         ],
                     ],
                 ];
@@ -117,7 +119,7 @@ class AdminNotice {
                     [
                         'type'   => 'secondary',
                         'text'   => __( 'View Log', 'dokan-lite' ),
-                        'action' => admin_url( 'admin.php?page=dokan-dashboard#/status' ),
+                        'action' => $log_url,
                     ],
                 ],
             ];

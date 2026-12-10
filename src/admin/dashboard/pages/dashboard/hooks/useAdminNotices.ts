@@ -94,17 +94,15 @@ export const useAdminNotices = ( {
             const status = ( err as { data?: { status?: number } } )?.data
                 ?.status;
 
-            // The session or its nonce is gone, so every further poll would fail the same way.
-            if ( isPoll && ( 401 === status || 403 === status ) ) {
-                setSessionLost( true );
-            }
-
             if ( ! isPoll ) {
                 setError(
                     err instanceof Error
                         ? err.message
                         : 'Failed to fetch notices'
                 );
+            } else if ( 401 === status || 403 === status ) {
+                // The session or its nonce is gone, so every further poll would fail the same way.
+                setSessionLost( true );
             }
         } finally {
             setLoading( false );
