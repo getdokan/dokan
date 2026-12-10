@@ -84,7 +84,7 @@ class Hooks {
     /**
      * Stop WooCommerce's variation AJAX when it targets a product the user does not own.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.9
      *
      * @return void
      */
@@ -174,7 +174,7 @@ class Hooks {
      * WooCommerce's price setters only normalise the value and keep a leading minus, so a negative
      * regular or sale price would otherwise be stored. Store Admins are exempt.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.9
      *
      * @param \WC_Data              $product Product or variation assembled from the request, not yet saved.
      * @param \WP_REST_Request|null $request Request the save came from.
@@ -207,7 +207,7 @@ class Hooks {
      * That route sets the prices after this filter and saves the filter's result unchecked, so the
      * prices are read from the request and the save is stopped with the exception the route catches.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.9
      *
      * @param \WC_Data         $product Product assembled from the request, prices not yet set.
      * @param \WP_REST_Request $request Request the save came from.
@@ -239,7 +239,7 @@ class Hooks {
      * Covers the WooCommerce saves the REST checks never see, such as the variation save and
      * bulk edit actions and the CSV import. Store Admins are exempt.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.9
      *
      * @param \WC_Data $product Product or variation about to be saved.
      *
