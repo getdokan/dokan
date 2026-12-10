@@ -1,14 +1,14 @@
 # Copyright (c) 2026 Dokan Inc. All Rights Reserved.
 msgid ""
 msgstr ""
-"Project-Id-Version: Dokan 5.3.8\n"
+"Project-Id-Version: Dokan 5.3.9\n"
 "Report-Msgid-Bugs-To: https://dokan.co/contact/\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-27T05:53:17+00:00\n"
+"POT-Creation-Date: 2026-12-09T10:53:24+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: dokan-lite\n"
@@ -317,7 +317,7 @@ msgid "To manipulate product variations you should use the /products/&lt;product
 msgstr ""
 
 #: includes/Abstracts/DokanRESTController.php:111
-#: includes/REST/OrderController.php:238
+#: includes/REST/OrderController.php:236
 #: includes/REST/ProductController.php:431
 #: includes/REST/ProductController.php:456
 msgid "Invalid ID."
@@ -1063,7 +1063,7 @@ msgstr ""
 #: includes/Admin/Dashboard/Pages/Status.php:24
 #: includes/Admin/WithdrawLogExporter.php:114
 #: includes/Product/functions.php:215
-#: includes/ProductEditor/FormSchema.php:943
+#: includes/ProductEditor/FormSchema.php:944
 #: includes/REST/WithdrawExportController.php:44
 #: templates/my-orders.php:27
 #: templates/orders/listing.php:33
@@ -1800,7 +1800,7 @@ msgstr ""
 
 #: includes/Admin/Settings.php:531
 #: includes/Admin/Settings.php:584
-#: includes/Product/Hooks.php:563
+#: includes/Product/Hooks.php:698
 #: assets/js/dokan-admin-dashboard.js:2
 #: assets/js/dokan-setup-wizard-commission.js:1
 #: assets/js/vue-admin.js:2
@@ -4029,7 +4029,7 @@ msgid "Delete"
 msgstr ""
 
 #: includes/Ajax.php:642
-#: includes/Product/Hooks.php:137
+#: includes/Product/Hooks.php:272
 msgid "Error: Nonce verification failed"
 msgstr ""
 
@@ -4922,7 +4922,7 @@ msgid "Order not editable"
 msgstr ""
 
 #: includes/Commission/RecalculateCommissions.php:187
-#: includes/REST/OrderController.php:408
+#: includes/REST/OrderController.php:406
 msgid "Invalid order"
 msgstr ""
 
@@ -5116,14 +5116,14 @@ msgid "Details of your product ..."
 msgstr ""
 
 #: includes/Dashboard/Templates/Products.php:313
-#: includes/Dashboard/Templates/Products.php:481
+#: includes/Dashboard/Templates/Products.php:488
 #: includes/Product/functions.php:33
 msgid "Please enter product title"
 msgstr ""
 
 #: includes/Dashboard/Templates/Products.php:319
 #: includes/Dashboard/Templates/Products.php:325
-#: includes/Dashboard/Templates/Products.php:501
+#: includes/Dashboard/Templates/Products.php:508
 #: includes/Product/functions.php:39
 #: includes/Product/functions.php:47
 msgid "Please select a category"
@@ -5134,16 +5134,16 @@ msgstr ""
 msgid "Please select at least one category"
 msgstr ""
 
-#: includes/Dashboard/Templates/Products.php:486
+#: includes/Dashboard/Templates/Products.php:493
 msgid "No product found!"
 msgstr ""
 
-#: includes/Dashboard/Templates/Products.php:497
+#: includes/Dashboard/Templates/Products.php:504
 msgid "I swear this is not your product!"
 msgstr ""
 
 #. translators: %s: maximum tag length
-#: includes/Dashboard/Templates/Products.php:518
+#: includes/Dashboard/Templates/Products.php:525
 #: includes/Product/functions.php:121
 msgid "You can only select %s tags"
 msgstr ""
@@ -6744,7 +6744,7 @@ msgid "Earnings"
 msgstr ""
 
 #: includes/Order/functions.php:639
-#: includes/REST/OrderController.php:107
+#: includes/REST/OrderController.php:103
 msgid "Order Status"
 msgstr ""
 
@@ -6848,15 +6848,15 @@ msgstr ""
 msgid "Customer Note"
 msgstr ""
 
-#: includes/Order/Hooks.php:417
+#: includes/Order/Hooks.php:422
 msgid "Marked as completed because it contains digital products only."
 msgstr ""
 
-#: includes/Order/Hooks.php:447
+#: includes/Order/Hooks.php:452
 msgid "Mark parent order completed when all child orders are completed."
 msgstr ""
 
-#: includes/Order/Hooks.php:498
+#: includes/Order/Hooks.php:552
 msgid "This coupon is invalid for multiple vendors."
 msgstr ""
 
@@ -7200,7 +7200,7 @@ msgid "Set scheduled sale dates"
 msgstr ""
 
 #: includes/Product/functions.php:229
-#: includes/ProductEditor/FormSchema.php:765
+#: includes/ProductEditor/FormSchema.php:766
 #: templates/products/inventory.php:3
 msgid "Inventory"
 msgstr ""
@@ -7304,7 +7304,7 @@ msgid "Catalog"
 msgstr ""
 
 #: includes/Product/functions.php:363
-#: includes/Product/Hooks.php:275
+#: includes/Product/Hooks.php:410
 #: templates/products/listing-filter.php:110
 #: assets/js/components.js:2
 #: assets/js/dashboard-charts.js:1
@@ -7362,35 +7362,40 @@ msgstr ""
 msgid "Relevance"
 msgstr ""
 
-#: includes/Product/Hooks.php:144
+#: includes/Product/Hooks.php:195
+#: includes/Product/Hooks.php:228
+msgid "Product price cannot be negative."
+msgstr ""
+
+#: includes/Product/Hooks.php:279
 msgid "Products not found with this search"
 msgstr ""
 
-#: includes/Product/Hooks.php:234
+#: includes/Product/Hooks.php:369
 #: templates/orders/commission-meta-box-html.php:85
 #: assets/js/frontend.js:2
 msgid "SKU:"
 msgstr ""
 
-#: includes/Product/Hooks.php:271
+#: includes/Product/Hooks.php:406
 msgid "Enter product name"
 msgstr ""
 
-#: includes/Product/Hooks.php:279
+#: includes/Product/Hooks.php:414
 msgid "Shop order"
 msgstr ""
 
-#: includes/Product/Hooks.php:497
+#: includes/Product/Hooks.php:632
 msgid "As this is your own product, the \"Add to Cart\" button has been removed. Please visit as a guest to view it."
 msgstr ""
 
-#: includes/Product/Hooks.php:567
-#: includes/Product/Hooks.php:568
+#: includes/Product/Hooks.php:702
+#: includes/Product/Hooks.php:703
 #: assets/js/vue-admin.js:2
 msgid "When the value is 0, no commissions will be deducted from this vendor."
 msgstr ""
 
-#: includes/Product/Manager.php:474
+#: includes/Product/Manager.php:481
 msgid "No product ID found for updating"
 msgstr ""
 
@@ -7547,204 +7552,204 @@ msgstr ""
 msgid "Enter product description"
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:742
+#: includes/ProductEditor/FormSchema.php:743
 #: templates/products/download-virtual.php:4
 #: templates/products/products-listing-row.php:246
 msgid "Downloadable"
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:744
+#: includes/ProductEditor/FormSchema.php:745
 #: templates/products/download-virtual.php:4
 msgid "Downloadable products give access to a file upon purchase."
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:752
+#: includes/ProductEditor/FormSchema.php:753
 #: templates/products/download-virtual.php:9
 #: templates/products/products-listing-row.php:244
 msgid "Virtual"
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:754
+#: includes/ProductEditor/FormSchema.php:755
 msgid "Virtual products are intangible and are not shipped."
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:766
+#: includes/ProductEditor/FormSchema.php:767
 msgid "Manage inventory for this product"
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:773
+#: includes/ProductEditor/FormSchema.php:774
 #: templates/products/inventory.php:14
 #: templates/products/products-listing-row.php:172
 #: templates/products/products-listing.php:125
 msgid "SKU"
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:773
+#: includes/ProductEditor/FormSchema.php:774
 msgid "Stock Keeping Unit"
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:775
+#: includes/ProductEditor/FormSchema.php:776
 msgid "Enter product SKU"
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:776
+#: includes/ProductEditor/FormSchema.php:777
 msgid "SKU refers to a Stock-keeping unit, a unique identifier for each distinct product and service that can be purchased."
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:783
+#: includes/ProductEditor/FormSchema.php:784
 msgid "GTIN, UPC, EAN, or ISBN"
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:783
+#: includes/ProductEditor/FormSchema.php:784
 msgid "Product Identifiers"
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:785
+#: includes/ProductEditor/FormSchema.php:786
 msgid "Enter code"
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:786
+#: includes/ProductEditor/FormSchema.php:787
 msgid "Enter a barcode or any other identifier unique to this product. It can help you list this product on other channels or marketplaces."
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:793
+#: includes/ProductEditor/FormSchema.php:794
 #: templates/products/inventory.php:19
 msgid "Stock Status"
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:795
+#: includes/ProductEditor/FormSchema.php:796
 #: includes/REST/DummyDataController.php:444
 #: includes/REST/ProductController.php:2287
 msgid "Controls whether or not the product is listed as \"in stock\" or \"out of stock\" on the frontend."
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:810
+#: includes/ProductEditor/FormSchema.php:811
 msgid "Manage stock?"
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:812
+#: includes/ProductEditor/FormSchema.php:813
 msgid "Manage stock level (quantity)"
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:819
+#: includes/ProductEditor/FormSchema.php:820
 #: templates/products/inventory.php:47
 msgid "Stock quantity"
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:822
+#: includes/ProductEditor/FormSchema.php:823
 msgid "Stock quantity. If this is a variable product this value will be used to control stock for all variations, unless you define stock at variation level."
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:836
+#: includes/ProductEditor/FormSchema.php:837
 #: templates/products/inventory.php:55
 msgid "Low stock threshold"
 msgstr ""
 
 #. translators: %d: store-wide threshold
-#: includes/ProductEditor/FormSchema.php:840
+#: includes/ProductEditor/FormSchema.php:841
 msgid "Store-wide threshold (%d)"
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:843
+#: includes/ProductEditor/FormSchema.php:844
 msgid "When product stock reaches this amount you will be notified by email. It is possible to define different values for each variation individually."
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:857
+#: includes/ProductEditor/FormSchema.php:858
 #: templates/products/inventory.php:61
 msgid "Allow Backorders"
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:859
+#: includes/ProductEditor/FormSchema.php:860
 msgid "If managing stock, this controls whether or not backorders are allowed. If enabled, stock quantity can go below 0."
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:874
+#: includes/ProductEditor/FormSchema.php:875
 msgid "Allow only one quantity of this product to be bought in a single order."
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:876
+#: includes/ProductEditor/FormSchema.php:877
 msgid "Check to let customers to purchase only 1 item in a single order. This is particularly useful for items that have limited quantity, for example art or handmade goods."
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:886
+#: includes/ProductEditor/FormSchema.php:887
 #: templates/products/downloadable.php:3
 msgid "Downloadable Options"
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:887
+#: includes/ProductEditor/FormSchema.php:888
 #: templates/products/downloadable.php:4
 msgid "Configure your downloadable product settings"
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:896
+#: includes/ProductEditor/FormSchema.php:897
 #: includes/REST/ProductControllerV3.php:516
 msgid "Downloadable Files"
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:899
+#: includes/ProductEditor/FormSchema.php:900
 msgid "Pick downloadable files from upload directory which is approved by the store admin."
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:900
+#: includes/ProductEditor/FormSchema.php:901
 msgid "Upload files that customers can download after purchase."
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:909
+#: includes/ProductEditor/FormSchema.php:910
 #: templates/products/downloadable.php:58
 msgid "Download Limit"
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:911
+#: includes/ProductEditor/FormSchema.php:912
 #: templates/orders/order-download-permission-html.php:64
 #: templates/products/downloadable.php:59
 msgid "Unlimited"
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:912
+#: includes/ProductEditor/FormSchema.php:913
 msgid "Leave blank for unlimited re-downloads."
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:921
+#: includes/ProductEditor/FormSchema.php:922
 #: templates/products/downloadable.php:63
 msgid "Download Expiry"
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:923
+#: includes/ProductEditor/FormSchema.php:924
 #: templates/orders/order-download-permission-html.php:72
 #: templates/products/downloadable.php:64
 msgid "Never"
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:924
+#: includes/ProductEditor/FormSchema.php:925
 msgid "Enter the number of days before a download link expires, or leave blank."
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:935
+#: includes/ProductEditor/FormSchema.php:936
 #: templates/products/others.php:7
 msgid "Other Options"
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:936
+#: includes/ProductEditor/FormSchema.php:937
 #: templates/products/others.php:8
 msgid "Set your extra product options"
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:954
+#: includes/ProductEditor/FormSchema.php:955
 #: templates/products/others.php:28
 msgid "Visibility"
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:965
-#: includes/ProductEditor/FormSchema.php:967
+#: includes/ProductEditor/FormSchema.php:966
+#: includes/ProductEditor/FormSchema.php:968
 #: templates/products/others.php:41
 msgid "Purchase Note"
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:968
+#: includes/ProductEditor/FormSchema.php:969
 msgid "Customer will get this in order email."
 msgstr ""
 
-#: includes/ProductEditor/FormSchema.php:975
+#: includes/ProductEditor/FormSchema.php:976
 #: templates/products/others.php:52
 msgid "Enable product reviews"
 msgstr ""
@@ -8403,14 +8408,14 @@ msgid "Vendors products data."
 msgstr ""
 
 #: includes/REST/DummyDataController.php:181
-#: includes/REST/OrderController.php:926
+#: includes/REST/OrderController.php:915
 #: includes/REST/ProductController.php:2054
 #: includes/REST/VendorProductCategoriesController.php:58
 msgid "Unique identifier for the resource."
 msgstr ""
 
 #: includes/REST/DummyDataController.php:187
-#: includes/REST/OrderController.php:1282
+#: includes/REST/OrderController.php:1271
 #: includes/REST/ProductController.php:2060
 msgid "Product name."
 msgstr ""
@@ -8867,45 +8872,45 @@ msgid "Menu order, used to custom sort products."
 msgstr ""
 
 #: includes/REST/DummyDataController.php:831
-#: includes/REST/OrderController.php:1243
-#: includes/REST/OrderController.php:1355
-#: includes/REST/OrderController.php:1446
-#: includes/REST/OrderController.php:1532
-#: includes/REST/OrderController.php:1630
-#: includes/REST/OrderController.php:1688
+#: includes/REST/OrderController.php:1232
+#: includes/REST/OrderController.php:1344
+#: includes/REST/OrderController.php:1435
+#: includes/REST/OrderController.php:1521
+#: includes/REST/OrderController.php:1619
+#: includes/REST/OrderController.php:1677
 #: includes/REST/ProductController.php:2631
 msgid "Meta data."
 msgstr ""
 
 #: includes/REST/DummyDataController.php:838
+#: includes/REST/OrderController.php:1239
+#: includes/REST/OrderController.php:1351
+#: includes/REST/OrderController.php:1442
+#: includes/REST/OrderController.php:1528
+#: includes/REST/OrderController.php:1626
+#: includes/REST/OrderController.php:1684
+#: includes/REST/ProductController.php:2638
+msgid "Meta ID."
+msgstr ""
+
+#: includes/REST/DummyDataController.php:845
+#: includes/REST/OrderController.php:1245
+#: includes/REST/OrderController.php:1357
+#: includes/REST/OrderController.php:1448
+#: includes/REST/OrderController.php:1534
+#: includes/REST/OrderController.php:1632
+#: includes/REST/OrderController.php:1690
+#: includes/REST/ProductController.php:2644
+msgid "Meta key."
+msgstr ""
+
+#: includes/REST/DummyDataController.php:851
 #: includes/REST/OrderController.php:1250
 #: includes/REST/OrderController.php:1362
 #: includes/REST/OrderController.php:1453
 #: includes/REST/OrderController.php:1539
 #: includes/REST/OrderController.php:1637
 #: includes/REST/OrderController.php:1695
-#: includes/REST/ProductController.php:2638
-msgid "Meta ID."
-msgstr ""
-
-#: includes/REST/DummyDataController.php:845
-#: includes/REST/OrderController.php:1256
-#: includes/REST/OrderController.php:1368
-#: includes/REST/OrderController.php:1459
-#: includes/REST/OrderController.php:1545
-#: includes/REST/OrderController.php:1643
-#: includes/REST/OrderController.php:1701
-#: includes/REST/ProductController.php:2644
-msgid "Meta key."
-msgstr ""
-
-#: includes/REST/DummyDataController.php:851
-#: includes/REST/OrderController.php:1261
-#: includes/REST/OrderController.php:1373
-#: includes/REST/OrderController.php:1464
-#: includes/REST/OrderController.php:1550
-#: includes/REST/OrderController.php:1648
-#: includes/REST/OrderController.php:1706
 #: includes/REST/ProductController.php:2649
 msgid "Meta value."
 msgstr ""
@@ -8998,9 +9003,9 @@ msgstr ""
 msgid "Total vendors"
 msgstr ""
 
-#: includes/REST/OrderController.php:90
-#: includes/REST/OrderController.php:121
-#: includes/REST/OrderController.php:152
+#: includes/REST/OrderController.php:86
+#: includes/REST/OrderController.php:117
+#: includes/REST/OrderController.php:150
 #: includes/REST/ProductBlockController.php:42
 #: includes/REST/ProductController.php:154
 #: includes/REST/ProductController.php:178
@@ -9017,456 +9022,456 @@ msgstr ""
 msgid "Unique identifier for the object."
 msgstr ""
 
-#: includes/REST/OrderController.php:139
+#: includes/REST/OrderController.php:135
 msgid "Order note content."
 msgstr ""
 
-#: includes/REST/OrderController.php:156
+#: includes/REST/OrderController.php:154
 msgid "Unique identifier for the note object."
 msgstr ""
 
-#: includes/REST/OrderController.php:212
+#: includes/REST/OrderController.php:210
 msgid "Invalid Order ID."
 msgstr ""
 
-#: includes/REST/OrderController.php:232
+#: includes/REST/OrderController.php:230
 #: includes/REST/ProductController.php:381
 #: includes/REST/ProductController.php:425
 msgid "No seller found"
 msgstr ""
 
-#: includes/REST/OrderController.php:244
+#: includes/REST/OrderController.php:242
 #: includes/REST/ProductController.php:437
 #: includes/REST/ProductController.php:462
 msgid "Sorry, you have no permission to do this. Since it's not your product."
 msgstr ""
 
-#: includes/REST/OrderController.php:382
+#: includes/REST/OrderController.php:380
 msgid "Invalid order ID"
 msgstr ""
 
-#: includes/REST/OrderController.php:390
+#: includes/REST/OrderController.php:388
 msgid "Order status must me required"
 msgstr ""
 
-#: includes/REST/OrderController.php:398
+#: includes/REST/OrderController.php:396
 msgid "Order status not valid"
 msgstr ""
 
-#: includes/REST/OrderController.php:589
-#: includes/REST/OrderController.php:659
-#: includes/REST/OrderController.php:701
-#: includes/REST/OrderController.php:733
+#: includes/REST/OrderController.php:587
+#: includes/REST/OrderController.php:657
+#: includes/REST/OrderController.php:699
+#: includes/REST/OrderController.php:731
 msgid "Invalid order ID."
 msgstr ""
 
-#: includes/REST/OrderController.php:595
-#: includes/REST/OrderController.php:697
-#: includes/REST/OrderController.php:729
+#: includes/REST/OrderController.php:593
+#: includes/REST/OrderController.php:695
+#: includes/REST/OrderController.php:727
 msgid "You have no permission to view this notes"
 msgstr ""
 
 #. translators: 1) %s: post type name
-#: includes/REST/OrderController.php:648
+#: includes/REST/OrderController.php:646
 #: includes/REST/ProductController.php:390
 msgid "Cannot create existing %s."
 msgstr ""
 
-#: includes/REST/OrderController.php:655
+#: includes/REST/OrderController.php:653
 msgid "You have no permission to create this notes"
 msgstr ""
 
-#: includes/REST/OrderController.php:666
+#: includes/REST/OrderController.php:664
 msgid "Cannot create order note, please try again."
 msgstr ""
 
-#: includes/REST/OrderController.php:707
-#: includes/REST/OrderController.php:739
+#: includes/REST/OrderController.php:705
+#: includes/REST/OrderController.php:737
 msgid "Invalid resource ID."
 msgstr ""
 
-#: includes/REST/OrderController.php:748
+#: includes/REST/OrderController.php:746
 msgid "Given order note cannot be deleted."
 msgstr ""
 
-#: includes/REST/OrderController.php:932
+#: includes/REST/OrderController.php:921
 msgid "Parent order ID."
 msgstr ""
 
-#: includes/REST/OrderController.php:937
+#: includes/REST/OrderController.php:926
 msgid "Orders belongs to specific seller"
 msgstr ""
 
-#: includes/REST/OrderController.php:943
+#: includes/REST/OrderController.php:932
 msgid "Order number."
 msgstr ""
 
-#: includes/REST/OrderController.php:949
+#: includes/REST/OrderController.php:938
 msgid "Order key."
 msgstr ""
 
-#: includes/REST/OrderController.php:955
+#: includes/REST/OrderController.php:944
 msgid "Shows where the order was created."
 msgstr ""
 
-#: includes/REST/OrderController.php:961
+#: includes/REST/OrderController.php:950
 msgid "Version of WooCommerce which last updated the order."
 msgstr ""
 
-#: includes/REST/OrderController.php:967
+#: includes/REST/OrderController.php:956
 msgid "Order status."
 msgstr ""
 
-#: includes/REST/OrderController.php:974
+#: includes/REST/OrderController.php:963
 msgid "Currency the order was created with, in ISO format."
 msgstr ""
 
-#: includes/REST/OrderController.php:981
+#: includes/REST/OrderController.php:970
 msgid "The date the order was created, in the site's timezone."
 msgstr ""
 
-#: includes/REST/OrderController.php:988
+#: includes/REST/OrderController.php:977
 msgid "The date the order was created, as GMT."
 msgstr ""
 
-#: includes/REST/OrderController.php:994
+#: includes/REST/OrderController.php:983
 msgid "The date the order was last modified, in the site's timezone."
 msgstr ""
 
-#: includes/REST/OrderController.php:1000
+#: includes/REST/OrderController.php:989
 msgid "The date the order was last modified, as GMT."
 msgstr ""
 
-#: includes/REST/OrderController.php:1006
+#: includes/REST/OrderController.php:995
 msgid "Total discount amount for the order."
 msgstr ""
 
-#: includes/REST/OrderController.php:1012
+#: includes/REST/OrderController.php:1001
 msgid "Total discount tax amount for the order."
 msgstr ""
 
-#: includes/REST/OrderController.php:1018
+#: includes/REST/OrderController.php:1007
 msgid "Total shipping amount for the order."
 msgstr ""
 
-#: includes/REST/OrderController.php:1024
+#: includes/REST/OrderController.php:1013
 msgid "Total shipping tax amount for the order."
 msgstr ""
 
-#: includes/REST/OrderController.php:1030
+#: includes/REST/OrderController.php:1019
 msgid "Sum of line item taxes only."
 msgstr ""
 
-#: includes/REST/OrderController.php:1036
+#: includes/REST/OrderController.php:1025
 msgid "Grand total."
 msgstr ""
 
-#: includes/REST/OrderController.php:1042
+#: includes/REST/OrderController.php:1031
 msgid "Sum of all taxes."
 msgstr ""
 
-#: includes/REST/OrderController.php:1048
+#: includes/REST/OrderController.php:1037
 msgid "True the prices included tax during checkout."
 msgstr ""
 
-#: includes/REST/OrderController.php:1054
+#: includes/REST/OrderController.php:1043
 #: includes/REST/VendorDashboardController.php:627
 msgid "User ID who owns the order. 0 for guests."
 msgstr ""
 
-#: includes/REST/OrderController.php:1060
+#: includes/REST/OrderController.php:1049
 msgid "Order id to search order"
 msgstr ""
 
-#: includes/REST/OrderController.php:1066
+#: includes/REST/OrderController.php:1055
 msgid "Customer's IP address."
 msgstr ""
 
-#: includes/REST/OrderController.php:1072
+#: includes/REST/OrderController.php:1061
 msgid "User agent of the customer."
 msgstr ""
 
-#: includes/REST/OrderController.php:1078
+#: includes/REST/OrderController.php:1067
 msgid "Note left by customer during checkout."
 msgstr ""
 
-#: includes/REST/OrderController.php:1083
+#: includes/REST/OrderController.php:1072
 msgid "Billing address."
 msgstr ""
 
-#: includes/REST/OrderController.php:1088
-#: includes/REST/OrderController.php:1151
+#: includes/REST/OrderController.php:1077
+#: includes/REST/OrderController.php:1140
 msgid "First name."
 msgstr ""
 
-#: includes/REST/OrderController.php:1093
-#: includes/REST/OrderController.php:1156
+#: includes/REST/OrderController.php:1082
+#: includes/REST/OrderController.php:1145
 msgid "Last name."
 msgstr ""
 
-#: includes/REST/OrderController.php:1098
-#: includes/REST/OrderController.php:1161
+#: includes/REST/OrderController.php:1087
+#: includes/REST/OrderController.php:1150
 msgid "Company name."
 msgstr ""
 
-#: includes/REST/OrderController.php:1103
-#: includes/REST/OrderController.php:1166
+#: includes/REST/OrderController.php:1092
+#: includes/REST/OrderController.php:1155
 #: templates/admin-setup-wizard/step-store-wc-fields.php:37
 msgid "Address line 1"
 msgstr ""
 
-#: includes/REST/OrderController.php:1108
-#: includes/REST/OrderController.php:1171
+#: includes/REST/OrderController.php:1097
+#: includes/REST/OrderController.php:1160
 #: templates/admin-setup-wizard/step-store-wc-fields.php:44
 msgid "Address line 2"
 msgstr ""
 
-#: includes/REST/OrderController.php:1113
-#: includes/REST/OrderController.php:1176
+#: includes/REST/OrderController.php:1102
+#: includes/REST/OrderController.php:1165
 msgid "City name."
 msgstr ""
 
-#: includes/REST/OrderController.php:1118
-#: includes/REST/OrderController.php:1181
+#: includes/REST/OrderController.php:1107
+#: includes/REST/OrderController.php:1170
 msgid "ISO code or name of the state, province or district."
 msgstr ""
 
-#: includes/REST/OrderController.php:1123
-#: includes/REST/OrderController.php:1186
+#: includes/REST/OrderController.php:1112
+#: includes/REST/OrderController.php:1175
 msgid "Postal code."
 msgstr ""
 
-#: includes/REST/OrderController.php:1128
-#: includes/REST/OrderController.php:1191
+#: includes/REST/OrderController.php:1117
+#: includes/REST/OrderController.php:1180
 msgid "Country code in ISO 3166-1 alpha-2 format."
 msgstr ""
 
-#: includes/REST/OrderController.php:1133
+#: includes/REST/OrderController.php:1122
 msgid "Email address."
 msgstr ""
 
-#: includes/REST/OrderController.php:1139
+#: includes/REST/OrderController.php:1128
 msgid "Phone number."
 msgstr ""
 
-#: includes/REST/OrderController.php:1146
+#: includes/REST/OrderController.php:1135
 msgid "Shipping address."
 msgstr ""
 
-#: includes/REST/OrderController.php:1198
+#: includes/REST/OrderController.php:1187
 msgid "Payment method ID."
 msgstr ""
 
-#: includes/REST/OrderController.php:1203
+#: includes/REST/OrderController.php:1192
 msgid "Payment method title."
 msgstr ""
 
-#: includes/REST/OrderController.php:1208
+#: includes/REST/OrderController.php:1197
 msgid "Unique transaction ID."
 msgstr ""
 
-#: includes/REST/OrderController.php:1213
+#: includes/REST/OrderController.php:1202
 msgid "The date the order was paid, in the site's timezone."
 msgstr ""
 
-#: includes/REST/OrderController.php:1219
+#: includes/REST/OrderController.php:1208
 msgid "The date the order was paid, as GMT."
 msgstr ""
 
-#: includes/REST/OrderController.php:1225
+#: includes/REST/OrderController.php:1214
 msgid "The date the order was completed, in the site's timezone."
 msgstr ""
 
-#: includes/REST/OrderController.php:1231
+#: includes/REST/OrderController.php:1220
 msgid "The date the order was completed, as GMT."
 msgstr ""
 
-#: includes/REST/OrderController.php:1237
+#: includes/REST/OrderController.php:1226
 msgid "MD5 hash of cart items to ensure orders are not modified."
 msgstr ""
 
-#: includes/REST/OrderController.php:1269
+#: includes/REST/OrderController.php:1258
 msgid "Line items data."
 msgstr ""
 
-#: includes/REST/OrderController.php:1276
-#: includes/REST/OrderController.php:1404
-#: includes/REST/OrderController.php:1482
-#: includes/REST/OrderController.php:1568
-#: includes/REST/OrderController.php:1666
+#: includes/REST/OrderController.php:1265
+#: includes/REST/OrderController.php:1393
+#: includes/REST/OrderController.php:1471
+#: includes/REST/OrderController.php:1557
+#: includes/REST/OrderController.php:1655
 msgid "Item ID."
 msgstr ""
 
-#: includes/REST/OrderController.php:1287
+#: includes/REST/OrderController.php:1276
 #: includes/REST/OrderControllerV2.php:93
 msgid "Product ID."
 msgstr ""
 
-#: includes/REST/OrderController.php:1292
+#: includes/REST/OrderController.php:1281
 msgid "Variation ID, if applicable."
 msgstr ""
 
-#: includes/REST/OrderController.php:1297
+#: includes/REST/OrderController.php:1286
 msgid "Quantity ordered."
 msgstr ""
 
-#: includes/REST/OrderController.php:1302
+#: includes/REST/OrderController.php:1291
 msgid "Tax class of product."
 msgstr ""
 
-#: includes/REST/OrderController.php:1307
+#: includes/REST/OrderController.php:1296
 msgid "Line subtotal (before discounts)."
 msgstr ""
 
-#: includes/REST/OrderController.php:1312
+#: includes/REST/OrderController.php:1301
 msgid "Line subtotal tax (before discounts)."
+msgstr ""
+
+#: includes/REST/OrderController.php:1307
+#: includes/REST/OrderController.php:1487
+#: includes/REST/OrderController.php:1579
+msgid "Line total (after discounts)."
+msgstr ""
+
+#: includes/REST/OrderController.php:1312
+#: includes/REST/OrderController.php:1492
+#: includes/REST/OrderController.php:1584
+msgid "Line total tax (after discounts)."
 msgstr ""
 
 #: includes/REST/OrderController.php:1318
 #: includes/REST/OrderController.php:1498
 #: includes/REST/OrderController.php:1590
-msgid "Line total (after discounts)."
-msgstr ""
-
-#: includes/REST/OrderController.php:1323
-#: includes/REST/OrderController.php:1503
-#: includes/REST/OrderController.php:1595
-msgid "Line total tax (after discounts)."
-msgstr ""
-
-#: includes/REST/OrderController.php:1329
-#: includes/REST/OrderController.php:1509
-#: includes/REST/OrderController.php:1601
 msgid "Line taxes."
 msgstr ""
 
-#: includes/REST/OrderController.php:1337
-#: includes/REST/OrderController.php:1416
-#: includes/REST/OrderController.php:1517
-#: includes/REST/OrderController.php:1609
+#: includes/REST/OrderController.php:1326
+#: includes/REST/OrderController.php:1405
+#: includes/REST/OrderController.php:1506
+#: includes/REST/OrderController.php:1598
 msgid "Tax rate ID."
 msgstr ""
 
-#: includes/REST/OrderController.php:1342
-#: includes/REST/OrderController.php:1523
-#: includes/REST/OrderController.php:1615
+#: includes/REST/OrderController.php:1331
+#: includes/REST/OrderController.php:1512
+#: includes/REST/OrderController.php:1604
 msgid "Tax total."
 msgstr ""
 
-#: includes/REST/OrderController.php:1347
-#: includes/REST/OrderController.php:1621
+#: includes/REST/OrderController.php:1336
+#: includes/REST/OrderController.php:1610
 msgid "Tax subtotal."
 msgstr ""
 
-#: includes/REST/OrderController.php:1381
+#: includes/REST/OrderController.php:1370
 msgid "Product SKU."
 msgstr ""
 
-#: includes/REST/OrderController.php:1387
+#: includes/REST/OrderController.php:1376
 msgid "Product price."
 msgstr ""
 
-#: includes/REST/OrderController.php:1396
+#: includes/REST/OrderController.php:1385
 msgid "Tax lines data."
 msgstr ""
 
-#: includes/REST/OrderController.php:1410
+#: includes/REST/OrderController.php:1399
 msgid "Tax rate code."
 msgstr ""
 
-#: includes/REST/OrderController.php:1422
+#: includes/REST/OrderController.php:1411
 msgid "Tax rate label."
 msgstr ""
 
-#: includes/REST/OrderController.php:1428
+#: includes/REST/OrderController.php:1417
 msgid "Show if is a compound tax rate."
 msgstr ""
 
-#: includes/REST/OrderController.php:1434
+#: includes/REST/OrderController.php:1423
 msgid "Tax total (not including shipping taxes)."
 msgstr ""
 
-#: includes/REST/OrderController.php:1440
+#: includes/REST/OrderController.php:1429
 msgid "Shipping tax total."
 msgstr ""
 
-#: includes/REST/OrderController.php:1475
+#: includes/REST/OrderController.php:1464
 msgid "Shipping lines data."
 msgstr ""
 
-#: includes/REST/OrderController.php:1488
+#: includes/REST/OrderController.php:1477
 msgid "Shipping method name."
 msgstr ""
 
-#: includes/REST/OrderController.php:1493
+#: includes/REST/OrderController.php:1482
 msgid "Shipping method ID."
 msgstr ""
 
-#: includes/REST/OrderController.php:1561
+#: includes/REST/OrderController.php:1550
 msgid "Fee lines data."
 msgstr ""
 
-#: includes/REST/OrderController.php:1574
+#: includes/REST/OrderController.php:1563
 msgid "Fee name."
 msgstr ""
 
-#: includes/REST/OrderController.php:1579
+#: includes/REST/OrderController.php:1568
 msgid "Tax class of fee."
 msgstr ""
 
-#: includes/REST/OrderController.php:1584
+#: includes/REST/OrderController.php:1573
 msgid "Tax status of fee."
 msgstr ""
 
-#: includes/REST/OrderController.php:1659
+#: includes/REST/OrderController.php:1648
 msgid "Coupons line data."
 msgstr ""
 
-#: includes/REST/OrderController.php:1672
+#: includes/REST/OrderController.php:1661
 msgid "Coupon code."
 msgstr ""
 
-#: includes/REST/OrderController.php:1677
+#: includes/REST/OrderController.php:1666
 msgid "Discount total."
 msgstr ""
 
-#: includes/REST/OrderController.php:1682
+#: includes/REST/OrderController.php:1671
 msgid "Discount total tax."
 msgstr ""
 
-#: includes/REST/OrderController.php:1717
+#: includes/REST/OrderController.php:1706
 msgid "List of refunds."
 msgstr ""
 
-#: includes/REST/OrderController.php:1725
+#: includes/REST/OrderController.php:1714
 msgid "Refund ID."
 msgstr ""
 
-#: includes/REST/OrderController.php:1731
+#: includes/REST/OrderController.php:1720
 msgid "Refund reason."
 msgstr ""
 
-#: includes/REST/OrderController.php:1737
+#: includes/REST/OrderController.php:1726
 msgid "Refund total."
 msgstr ""
 
-#: includes/REST/OrderController.php:1746
+#: includes/REST/OrderController.php:1735
 msgid "Define if the order is paid. It will set the status to processing and reduce stock items."
 msgstr ""
 
-#: includes/REST/OrderController.php:1752
+#: includes/REST/OrderController.php:1741
 msgid "Vendor earning for the order."
 msgstr ""
 
-#: includes/REST/OrderController.php:1781
+#: includes/REST/OrderController.php:1770
 msgid "The customer_id must be an integer, accepted value is 0 or any integer value"
 msgstr ""
 
-#: includes/REST/OrderController.php:1837
+#: includes/REST/OrderController.php:1826
 msgid "Limit response to resources published after a given ISO8601 compliant date."
 msgstr ""
 
-#: includes/REST/OrderController.php:1844
+#: includes/REST/OrderController.php:1833
 msgid "Limit response to resources published before a given ISO8601 compliant date."
 msgstr ""
 
@@ -9549,6 +9554,7 @@ msgstr ""
 #: includes/REST/ProductAttributeController.php:150
 #: includes/REST/ProductAttributeController.php:165
 #: includes/REST/ProductAttributeController.php:224
+#: includes/REST/ProductAttributeTermsController.php:116
 msgid "Resource does not exist."
 msgstr ""
 
@@ -9610,11 +9616,15 @@ msgstr ""
 msgid "Failed to create attribute term."
 msgstr ""
 
-#: includes/REST/ProductAttributeTermsController.php:89
+#: includes/REST/ProductAttributeTermsController.php:109
+msgid "Attribute does not exist."
+msgstr ""
+
+#: includes/REST/ProductAttributeTermsController.php:159
 msgid "The term cannot found"
 msgstr ""
 
-#: includes/REST/ProductAttributeTermsController.php:97
+#: includes/REST/ProductAttributeTermsController.php:168
 msgid "The resource cannot be deleted."
 msgstr ""
 
@@ -11561,18 +11571,18 @@ msgid "Random"
 msgstr ""
 
 #. Translators: 1: user display name; 2: username;
-#: includes/Vendor/UserSwitch.php:135
-#: includes/Vendor/UserSwitch.php:185
+#: includes/Vendor/UserSwitch.php:164
+#: includes/Vendor/UserSwitch.php:214
 msgid "Switched to %1$s (%2$s)."
 msgstr ""
 
 #. Translators: 1: user display name; 2: username;
-#: includes/Vendor/UserSwitch.php:149
+#: includes/Vendor/UserSwitch.php:178
 msgid "Switch back to %1$s (%2$s)"
 msgstr ""
 
 #. Translators: 1: user display name; 2: username;
-#: includes/Vendor/UserSwitch.php:178
+#: includes/Vendor/UserSwitch.php:207
 msgid "Switched back to %1$s (%2$s)."
 msgstr ""
 
@@ -11639,11 +11649,11 @@ msgstr ""
 msgid "The listed templates or vendor dashboard routes are currently overridden, which are preventing enabling new features."
 msgstr ""
 
-#: includes/wc-functions.php:395
+#: includes/wc-functions.php:402
 msgid "Product SKU must be unique"
 msgstr ""
 
-#: includes/wc-functions.php:859
+#: includes/wc-functions.php:866
 #: templates/account/update-customer-to-vendor.php:26
 #: templates/account/vendor-registration.php:18
 #: templates/global/seller-registration-form.php:16
@@ -11653,7 +11663,7 @@ msgstr ""
 msgid "First Name"
 msgstr ""
 
-#: includes/wc-functions.php:860
+#: includes/wc-functions.php:867
 #: templates/account/update-customer-to-vendor.php:30
 #: templates/account/vendor-registration.php:23
 #: templates/global/seller-registration-form.php:21
@@ -11663,57 +11673,57 @@ msgstr ""
 msgid "Last Name"
 msgstr ""
 
-#: includes/wc-functions.php:861
+#: includes/wc-functions.php:868
 #: templates/account/vendor-registration.php:36
 #: templates/dashboard/edit-account.php:65
 msgid "Email address"
 msgstr ""
 
-#: includes/wc-functions.php:867
+#: includes/wc-functions.php:874
 msgid "is a required field."
 msgstr ""
 
-#: includes/wc-functions.php:873
+#: includes/wc-functions.php:880
 msgid "Please provide a valid email address."
 msgstr ""
 
-#: includes/wc-functions.php:875
+#: includes/wc-functions.php:882
 msgid "This email address is already registered."
 msgstr ""
 
-#: includes/wc-functions.php:881
+#: includes/wc-functions.php:888
 msgid "Your current password is incorrect."
 msgstr ""
 
-#: includes/wc-functions.php:886
+#: includes/wc-functions.php:893
 msgid "Please fill out all password fields."
 msgstr ""
 
-#: includes/wc-functions.php:889
+#: includes/wc-functions.php:896
 msgid "Please enter your current password."
 msgstr ""
 
-#: includes/wc-functions.php:892
+#: includes/wc-functions.php:899
 msgid "Please re-enter your password."
 msgstr ""
 
-#: includes/wc-functions.php:895
+#: includes/wc-functions.php:902
 msgid "New passwords do not match."
 msgstr ""
 
-#: includes/wc-functions.php:915
+#: includes/wc-functions.php:922
 msgid "Account details changed successfully."
 msgstr ""
 
-#: includes/wc-functions.php:961
+#: includes/wc-functions.php:968
 msgid "More Products"
 msgstr ""
 
-#: includes/wc-functions.php:1014
+#: includes/wc-functions.php:1021
 msgid "No product has been found!"
 msgstr ""
 
-#: includes/wc-functions.php:1087
+#: includes/wc-functions.php:1094
 msgid "Reviews cannot be posted for products that you own."
 msgstr ""
 
@@ -16862,6 +16872,54 @@ msgid "Error fetching most reported vendors: %s"
 msgstr ""
 
 #: assets/js/dokan-admin-dashboard.js:2
+msgid "Switching to a vendor uses the free User Switching plugin. Activating it keeps it active on your site, and administrators can then switch to any user they are allowed to edit. Activate it?"
+msgstr ""
+
+#: assets/js/dokan-admin-dashboard.js:2
+msgid "Switching to a vendor uses the free User Switching plugin, and this site does not allow installing plugins from the dashboard. Install it from its plugin page, then come back to switch."
+msgstr ""
+
+#: assets/js/dokan-admin-dashboard.js:2
+msgid "Switching to a vendor uses the free User Switching plugin. Installing it downloads it from WordPress.org and keeps it active on your site, and administrators can then switch to any user they are allowed to edit. Install it?"
+msgstr ""
+
+#: assets/js/dokan-admin-dashboard.js:2
+msgid "Install and switch"
+msgstr ""
+
+#: assets/js/dokan-admin-dashboard.js:2
+msgid "Activate and switch"
+msgstr ""
+
+#: assets/js/dokan-admin-dashboard.js:2
+msgid "Installing…"
+msgstr ""
+
+#: assets/js/dokan-admin-dashboard.js:2
+msgid "Activating…"
+msgstr ""
+
+#: assets/js/dokan-admin-dashboard.js:2
+msgid "Switch to vendor"
+msgstr ""
+
+#: assets/js/dokan-admin-dashboard.js:2
+msgid "Get User Switching"
+msgstr ""
+
+#: assets/js/dokan-admin-dashboard.js:2
+msgid "User Switching could not be installed on this site. You can install it yourself from its plugin page."
+msgstr ""
+
+#: assets/js/dokan-admin-dashboard.js:2
+msgid "User Switching could not be activated. You can activate it from the Plugins screen."
+msgstr ""
+
+#: assets/js/dokan-admin-dashboard.js:2
+msgid "User Switching is now active, but you are not allowed to switch to this vendor."
+msgstr ""
+
+#: assets/js/dokan-admin-dashboard.js:2
 #: assets/js/vue-admin.js:2
 msgid "Registered"
 msgstr ""
@@ -17069,10 +17127,6 @@ msgstr ""
 
 #: assets/js/dokan-admin-dashboard.js:2
 msgid "Get Addon"
-msgstr ""
-
-#: assets/js/dokan-admin-dashboard.js:2
-msgid "Installing…"
 msgstr ""
 
 #: assets/js/dokan-admin-dashboard.js:2
