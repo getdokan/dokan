@@ -2,6 +2,7 @@
 
 namespace WeDevs\Dokan\Commission;
 
+use Automattic\WooCommerce\Utilities\NumberUtil;
 use WC_Order;
 use WC_Order_Refund;
 use WeDevs\Dokan\Analytics\Reports\OrderType;
@@ -338,7 +339,7 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
      * @return float|int
      */
     public function get_vendor_earning(): float {
-        return $this->get_vendor_net_earning() + $this->get_total_vendor_fees();
+        return $this->scale_by_amount_only_refunds( $this->get_vendor_net_earning() + $this->get_total_vendor_fees() );
     }
 
     /**
@@ -529,7 +530,7 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
      * @return float
      */
     public function get_admin_commission(): float {
-        return $this->get_admin_net_commission() + $this->get_total_admin_fees();
+        return $this->scale_by_amount_only_refunds( $this->get_admin_net_commission() + $this->get_total_admin_fees() );
     }
 
     /**
@@ -540,7 +541,87 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
      * @return float
      */
     public function get_admin_total_earning(): float {
-        return parent::get_admin_commission() + $this->get_total_admin_fees();
+        return $this->scale_by_amount_only_refunds( parent::get_admin_commission() + $this->get_total_admin_fees() );
+    }
+
+    /**
+     * Lower a figure of the order by the refunds entered as an amount only.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param float $amount The figure before such refunds.
+     *
+     * @return float The figure, rounded to the price decimals when such a refund lowered it.
+     */
+    protected function scale_by_amount_only_refunds( float $amount ): float {
+        $share_left = $this->get_share_left_by_amount_only_refunds();
+
+        // An order without such a refund keeps its figure as it is.
+        if ( 1.0 === $share_left ) {
+            return $amount;
+        }
+
+        return NumberUtil::round( $amount * $share_left, wc_get_price_decimals() );
+    }
+
+    /**
+     * Get the share of the order that refunds entered as an amount only leave.
+     *
+     * Such a refund has no amount on its lines, so it is spread over what the itemised refunds left of the order.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param WC_Order_Refund|null $excluded_refund A refund to leave out, for the share before that refund.
+     *
+     * @return float 1 when the order has no such refund.
+     */
+    public function get_share_left_by_amount_only_refunds( ?WC_Order_Refund $excluded_refund = null ): float {
+        if ( ! $this->get_should_adjust_refund() ) {
+            return 1.0;
+        }
+
+        $left_after_itemised = (float) $this->order->get_total();
+        $refunded_by_amount  = 0.0;
+
+        foreach ( $this->order->get_refunds() as $refund ) {
+            if ( $excluded_refund && $excluded_refund->get_id() === $refund->get_id() ) {
+                continue;
+            }
+
+            if ( $this->is_amount_only_refund( $refund ) ) {
+                $refunded_by_amount += (float) $refund->get_amount();
+            } else {
+                $left_after_itemised -= (float) $refund->get_amount();
+            }
+        }
+
+        // The itemised refunds left nothing to spread over.
+        if ( $left_after_itemised <= 0 ) {
+            return 1.0;
+        }
+
+        return max( 0.0, 1 - $refunded_by_amount / $left_after_itemised );
+    }
+
+    /**
+     * Whether a refund was entered as an amount only, with nothing on its lines.
+     *
+     * WooCommerce adds no lines to such a refund, and a Dokan Pro refund request adds them at zero.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param WC_Order_Refund $refund The refund to check.
+     *
+     * @return bool
+     */
+    protected function is_amount_only_refund( WC_Order_Refund $refund ): bool {
+        foreach ( $refund->get_items( [ 'line_item', 'shipping', 'fee' ] ) as $item ) {
+            if ( (float) $item->get_total() || (float) $item->get_total_tax() ) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

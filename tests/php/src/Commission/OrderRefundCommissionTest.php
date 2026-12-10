@@ -152,6 +152,77 @@ class OrderRefundCommissionTest extends \WeDevs\Dokan\Test\DokanTestCase {
 	}
 
 	/**
+	 * Create a refund entered as an amount only, with no lines.
+	 *
+	 * @param WC_Order $order
+	 * @param float    $amount
+	 *
+	 * @return \WC_Order_Refund
+	 */
+	protected function create_amount_only_refund( WC_Order $order, float $amount ) {
+		$refund = wc_create_refund(
+			[
+				'amount'         => $amount,
+				'order_id'       => $order->get_id(),
+				'refund_payment' => false,
+			]
+		);
+
+		$this->assertNotWPError( $refund );
+
+		return $refund;
+	}
+
+	/**
+	 * Get the order's commission after refunds, from a fresh order.
+	 *
+	 * @param WC_Order $order
+	 *
+	 * @return OrderCommission
+	 */
+	protected function get_order_commission( WC_Order $order ): OrderCommission {
+		$order_commission = dokan_get_container()->get( OrderCommission::class );
+		$order_commission->set_order( wc_get_order( $order->get_id() ) );
+
+		return $order_commission->calculate();
+	}
+
+	/**
+	 * Get the refund credits booked on the vendor balance for an order, oldest first.
+	 *
+	 * @param WC_Order $order
+	 *
+	 * @return float[]
+	 */
+	protected function get_refund_credits( WC_Order $order ): array {
+		global $wpdb;
+
+		$credits = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT credit FROM {$wpdb->dokan_vendor_balance} WHERE trn_id = %d AND trn_type = 'dokan_refund' ORDER BY id",
+				$order->get_id()
+			)
+		);
+
+		return array_map( 'floatval', $credits );
+	}
+
+	/**
+	 * Get the vendor's net amount stored in dokan_orders for an order.
+	 *
+	 * @param WC_Order $order
+	 *
+	 * @return float
+	 */
+	protected function get_net_amount( WC_Order $order ): float {
+		global $wpdb;
+
+		return (float) $wpdb->get_var(
+			$wpdb->prepare( "SELECT net_amount FROM {$wpdb->dokan_orders} WHERE order_id = %d", $order->get_id() )
+		);
+	}
+
+	/**
 	 * Get a fresh calculator instance for a refund.
 	 *
 	 * @param \WC_Order_Refund $refund
@@ -399,5 +470,94 @@ class OrderRefundCommissionTest extends \WeDevs\Dokan\Test\DokanTestCase {
 		$this->assertEquals( 0.0, $refund_commission->get_admin_net_commission() );
 
 		$this->assertEquals( 0.0, floatval( apply_filters( 'dokan_vendor_earning_in_refund', $refund, $order ) ) );
+	}
+
+	/**
+	 * A refund entered as an amount only is spread over the order.
+	 *
+	 * Order total 45: item 30 (vendor 27, admin 3) and shipping 15 to the admin. Refund 15, a third of the order.
+	 */
+	public function test_amount_only_refund_is_spread_over_the_order() {
+		$order  = $this->create_order();
+		$refund = $this->create_amount_only_refund( $order, 15 );
+
+		$this->assertEquals( 9.0, $this->get_refund_commission( $refund, $order )->get_vendor_total_refund() );
+
+		$order_commission = $this->get_order_commission( $order );
+
+		$this->assertEquals( 18.0, $order_commission->get_vendor_earning() );
+		$this->assertEquals( 12.0, $order_commission->get_admin_commission() );
+	}
+
+	/**
+	 * A Dokan Pro refund request keeps its lines at zero, which is an amount-only refund too.
+	 */
+	public function test_refund_with_zero_lines_is_spread_like_an_amount_only_refund() {
+		$order   = $this->create_order();
+		$item_id = array_key_first( $order->get_items() );
+
+		$refund = wc_create_refund(
+			[
+				'amount'         => 15,
+				'order_id'       => $order->get_id(),
+				'line_items'     => [
+					$item_id => [
+						'qty'          => 0,
+						'refund_total' => '0.00',
+						'refund_tax'   => [],
+					],
+				],
+				'refund_payment' => false,
+			]
+		);
+
+		$this->assertEquals( 9.0, $this->get_refund_commission( $refund, $order )->get_vendor_total_refund() );
+	}
+
+	/**
+	 * The vendor balance gets the credit, and dokan_orders keeps the lower earning after the next order save.
+	 */
+	public function test_amount_only_refund_is_booked_on_the_balance_and_in_dokan_orders() {
+		$order = $this->create_order();
+
+		$this->create_amount_only_refund( $order, 15 );
+		wc_get_order( $order->get_id() )->save();
+
+		$this->assertEquals( [ 9.0 ], $this->get_refund_credits( $order ) );
+		$this->assertEquals( 18.0, $this->get_net_amount( $order ) );
+	}
+
+	/**
+	 * An amount-only refund after an itemised one takes only what the itemised refund left.
+	 *
+	 * Vendor earning 27. Refund 10 of the item by lines (vendor 9), then the rest of the order by amount (vendor 18).
+	 */
+	public function test_amount_only_refund_after_an_itemised_one_takes_what_is_left() {
+		$order = $this->create_order();
+
+		$this->create_refund( $order, 10 );
+		$the_rest = $this->create_amount_only_refund( $order, 35 );
+
+		$this->assertEquals( 18.0, $this->get_refund_commission( $the_rest, $order )->get_vendor_total_refund() );
+		$this->assertEquals( 0.0, $this->get_order_commission( $order )->get_vendor_earning() );
+	}
+
+	/**
+	 * Amount-only refunds are rounded to the cent, and their credits add up to the earning.
+	 *
+	 * Shipping goes to the vendor: earning 42. A refund of 0.07 takes 0.0653… of it.
+	 */
+	public function test_amount_only_refunds_are_rounded_to_the_cent() {
+		$this->set_fee_recipients( [ 'shipping_fee_recipient' => 'seller' ] );
+		$order = $this->create_order();
+
+		$this->create_amount_only_refund( $order, 0.07 );
+		$this->create_amount_only_refund( $order, 0.07 );
+
+		$this->assertEquals( 41.87, $this->get_order_commission( $order )->get_vendor_earning() );
+
+		$this->create_amount_only_refund( $order, 44.86 );
+
+		$this->assertEquals( [ 0.07, 0.06, 41.87 ], $this->get_refund_credits( $order ) );
 	}
 }
