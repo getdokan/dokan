@@ -1,6 +1,7 @@
 import { dokanConfig } from './dokan-config';
 import { getHistory } from '@woocommerce/navigation';
 import { applyFilters } from '@wordpress/hooks';
+import { addQueryArgs, getQueryArgs } from '@wordpress/url';
 
 declare const vendorAnalyticsDokanConfig: {
     seller_id: number;
@@ -79,7 +80,15 @@ export const shouldBlockNavigation = () => {
 
         // Every other rule (e.g. the reports page) keeps its original redirect fallback,
         // since no inline route is registered for those paths.
-        document.location.href = matchingRedirectRule.redirect;
+        // Preserve the current query args (e.g. WPML's ?lang= in parameter-based mode),
+        // except `path` — the redirect target's own path must win.
+        const { path, ...currentParams } = getQueryArgs(
+            document.location.href
+        );
+        document.location.href = addQueryArgs(
+            matchingRedirectRule.redirect,
+            currentParams
+        );
     }
 
     return applyFilters( BLOCK_NAVIGATION_FILTER, isAnalyticsExcluded );
