@@ -34,7 +34,7 @@ Lite only. The Store Admin creates `SPRING15` (`percent`, 15 %, no product restr
 
 - **Store Admin–owned products** are discounted like any Vendor's products.
 - **Product restrictions** set by the Store Admin (products, categories, exclusions, sale items) work exactly as in WooCommerce and are the only way to aim a coupon at one Vendor in Lite.
-- **Usage limits** are counted per order, including Suborders; see [ADR-0088](./0088-a-coupon-used-on-a-multi-vendor-order-counts-one-use-for-the-order-and-one-for-each-suborder.md).
+- **Usage limits** count one use per checkout, on the parent order; see [ADR-0088](./0088-a-coupon-used-on-a-multi-vendor-order-counts-one-use-on-the-parent-order.md).
 
 ## Why
 

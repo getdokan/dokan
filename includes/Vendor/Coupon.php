@@ -10,6 +10,8 @@ use WC_Order_Item_Product;
 use WC_Order_Item_Coupon;
 use WC_Data;
 use Exception;
+use WeDevs\Dokan\Order\Manager;
+use WeDevs\Dokan\Order\SubOrderCouponDataStore;
 
 class Coupon {
 
@@ -261,8 +263,43 @@ class Coupon {
                 continue;
             }
             // Add the coupon to the order
-            $sub_order->apply_coupon( $coupon_code );
-            $sub_order->save();
+            $this->without_sub_order_coupon_usage(
+                $sub_order,
+                function () use ( $sub_order, $coupon_code ) {
+                    $sub_order->apply_coupon( $coupon_code );
+                    $sub_order->save();
+                }
+            );
+        }
+    }
+
+    /**
+     * Run a coupon edit on a sub-order without changing usage counts the parent order owns.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param WC_Order $sub_order Sub-order.
+     * @param callable $callback  Coupon edit.
+     *
+     * @return void
+     */
+    private function without_sub_order_coupon_usage( WC_Order $sub_order, callable $callback ): void {
+        // Sub-orders created before this marker keep WooCommerce's own counting.
+        if ( 'yes' !== $sub_order->get_meta( Manager::COUPON_USAGE_ON_PARENT_META ) ) {
+            $callback();
+            return;
+        }
+
+        $use_sub_order_store = static function ( $store ) {
+            return 'WC_Coupon_Data_Store_CPT' === $store ? SubOrderCouponDataStore::class : $store;
+        };
+
+        add_filter( 'woocommerce_coupon_data_store', $use_sub_order_store, PHP_INT_MAX );
+
+        try {
+            $callback();
+        } finally {
+            remove_filter( 'woocommerce_coupon_data_store', $use_sub_order_store, PHP_INT_MAX );
         }
     }
 
@@ -276,8 +313,13 @@ class Coupon {
         foreach ( $sub_orders as $sub_order ) {
             $used_coupons = $sub_order->get_coupon_codes();
             if ( in_array( $removed_coupon, $used_coupons, true ) ) {
-                $sub_order->remove_coupon( $removed_coupon );
-                $sub_order->save();
+                $this->without_sub_order_coupon_usage(
+                    $sub_order,
+                    function () use ( $sub_order, $removed_coupon ) {
+                        $sub_order->remove_coupon( $removed_coupon );
+                        $sub_order->save();
+                    }
+                );
             }
         }
     }
