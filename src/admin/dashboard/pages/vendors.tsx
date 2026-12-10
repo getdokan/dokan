@@ -9,7 +9,6 @@ import {
     SearchInput,
     getActionLabel,
 } from '@dokan/components';
-import DokanModal from '../../../components/modals/DokanModal';
 import { Vendor } from '../../../definitions/dokan-vendor';
 import {
     Plus,
@@ -25,6 +24,9 @@ import { applyFilters } from '@wordpress/hooks';
 import UserCard from '@src/components/UserCard';
 import { Slot } from '@wordpress/components';
 import { PluginArea } from '@wordpress/plugins';
+import SwitchToVendorDialog, {
+    UserSwitchingStatus,
+} from './vendor-switch/SwitchToVendorDialog';
 
 const defaultLayouts = {
     table: { density: 'comfortable' },
@@ -122,6 +124,28 @@ const VendorsPage = ( props ) => {
     // Keep track of current selection in DataViews so we can clear it after bulk actions
     const [ selection, setSelection ] = useState< string[] >( [] );
 
+    const userSwitching =
+        dokanAdminDashboardSettings?.vendors?.user_switching || {};
+    const [ switchingStatus, setSwitchingStatus ] =
+        useState< UserSwitchingStatus >( userSwitching.status || 'active' );
+    const [ vendorToSwitch, setVendorToSwitch ] = useState< Vendor | null >(
+        null
+    );
+
+    // Before User Switching is active, offer "Switch to" to users who can activate plugins; hosts that block installs still get a link to the plugin.
+    const canSwitchTo = ( item: Vendor ) => {
+        if ( switchingStatus === 'active' ) {
+            return !! item?.switch_url;
+        }
+
+        // Nobody can switch to themselves.
+        if ( item?.id === userSwitching.current_user_id ) {
+            return false;
+        }
+
+        return !! userSwitching.can_activate;
+    };
+
     const [ data, setData ] = useState< Vendor[] >( [] );
     const [ isLoading, setIsLoading ] = useState< boolean >( false );
     const [ totalItems, setTotalItems ] = useState< number >( 0 );
@@ -130,22 +154,6 @@ const VendorsPage = ( props ) => {
         approved: 0,
         pending: 0,
     } );
-
-    // Confirmation modal state for single and bulk actions
-    const [ confirmState, setConfirmState ] = useState<
-        | null
-        | {
-              mode: 'single';
-              action: 'approve' | 'disable';
-              vendor: Vendor;
-          }
-        | {
-              mode: 'bulk';
-              action: 'approve' | 'disable';
-              vendorIds: number[];
-          }
-    >( null );
-    const [ isConfirmLoading, setIsConfirmLoading ] = useState( false );
 
     const fetchVendors = async (
         args?: Partial< {
@@ -255,7 +263,7 @@ const VendorsPage = ( props ) => {
 
     // Fields for DataViews
     const loadingClass = twMerge(
-        '!bg-neutral-200 !rounded !animate-pulse !text-transparent'
+        'bg-neutral-200! rounded! animate-pulse! text-transparent!'
     );
     const fields = applyFilters(
         'dokan-admin-vendors-list-column-fields',
@@ -375,66 +383,40 @@ const VendorsPage = ( props ) => {
         }
         return [];
     };
-    const extractSingleFromArgs = ( args: any ): Vendor | null => {
-        if ( args?.item ) {
-            return args.item as Vendor;
-        }
-        if ( Array.isArray( args ) && args.length ) {
-            return args[ 0 ] as Vendor;
-        }
-        return null;
-    };
-    const openConfirmFor = ( action: 'approve' | 'disable', args: any ) => {
-        const ids = extractIdsFromArgs( args );
-        if ( ids.length > 1 ) {
-            setConfirmState( { mode: 'bulk', action, vendorIds: ids } );
+    const runVendorStatusAction = async (
+        action: 'approve' | 'disable',
+        ids: number[],
+        isBulk: boolean
+    ) => {
+        if ( ! ids.length ) {
             return;
         }
-        const v = extractSingleFromArgs( args );
-        if ( v ) {
-            setConfirmState( { mode: 'single', action, vendor: v } );
+        if ( ! isBulk ) {
+            await apiFetch( {
+                path: `/dokan/v1/stores/${ ids[ 0 ] }/status`,
+                method: 'PUT',
+                data: {
+                    status: action === 'approve' ? 'active' : 'inactive',
+                },
+            } as any );
+        } else {
+            await apiFetch( {
+                path: `/dokan/v1/stores/batch`,
+                method: 'POST',
+                data:
+                    action === 'approve' ? { approved: ids } : { pending: ids },
+            } as any );
         }
+        await fetchVendors();
+        // Clear any row selection regardless of bulk/single so a single
+        // selected row doesn't stay highlighted after the action.
+        setSelection( [] );
     };
-    const getConfirmConfig = ( state: NonNullable< typeof confirmState > ) => {
-        const isApprove = state.action === 'approve';
-        const isBulk = state.mode === 'bulk';
-        return {
-            title: isApprove
-                ? __( 'Approve Vendor', 'dokan-lite' )
-                : __( 'Disable Vendor', 'dokan-lite' ),
-            // @ts-ignore
-            // eslint-disable-next-line no-nested-ternary
-            description: isBulk
-                ? isApprove
-                    ? __(
-                          'Are you sure you want to approve the selected vendors?',
-                          'dokan-lite'
-                      )
-                    : __(
-                          'Are you sure you want to disable the selected vendors from selling?',
-                          'dokan-lite'
-                      )
-                : isApprove
-                ? __(
-                      'Are you sure you want to approve this vendor?',
-                      'dokan-lite'
-                  )
-                : __(
-                      'Are you sure you want to disable this vendor from selling?',
-                      'dokan-lite'
-                  ),
-            confirmText: isApprove
-                ? __( 'Yes, Approve', 'dokan-lite' )
-                : __( 'Yes, Disable', 'dokan-lite' ),
-            variant: isApprove ? 'primary' : ( 'danger' as const ),
-        };
-    };
-
     // Handle tab selection for status filtering
     const handleTabSelect = ( tabName ) => {
+        // Updating status + resetting the page drives a single refetch via the
+        // effect above; calling fetchVendors() here too would double-fetch.
         setStatus( tabName );
-        // also refresh current page with new status
-        fetchVendors( { status: tabName, page: 1 } );
         setView( ( prev: any ) => ( { ...prev, page: 1 } ) );
     };
 
@@ -468,72 +450,6 @@ const VendorsPage = ( props ) => {
 
             { /* Table */ }
             <div>
-                { /* Confirmation Modal */ }
-                { confirmState &&
-                    ( () => {
-                        const cfg = getConfirmConfig( confirmState );
-                        return (
-                            <DokanModal
-                                isOpen={ !! confirmState }
-                                onClose={ () => setConfirmState( null ) }
-                                namespace="dokan-admin-vendors-confirm"
-                                dialogTitle={ __(
-                                    'Confirmation',
-                                    'dokan-lite'
-                                ) }
-                                confirmationTitle={ cfg.title }
-                                confirmationDescription={ cfg.description }
-                                confirmButtonText={ cfg.confirmText }
-                                // @ts-ignore
-                                confirmButtonVariant={ cfg.variant }
-                                loading={ isConfirmLoading }
-                                onConfirm={ async () => {
-                                    setIsConfirmLoading( true );
-                                    try {
-                                        if ( confirmState.mode === 'single' ) {
-                                            await apiFetch( {
-                                                path: `/dokan/v1/stores/${ confirmState.vendor.id }/status`,
-                                                method: 'PUT',
-                                                data: {
-                                                    status:
-                                                        confirmState.action ===
-                                                        'approve'
-                                                            ? 'active'
-                                                            : 'inactive',
-                                                },
-                                            } as any );
-                                        } else {
-                                            const ids = confirmState.vendorIds;
-                                            if (
-                                                confirmState.action ===
-                                                'approve'
-                                            ) {
-                                                await apiFetch( {
-                                                    path: `/dokan/v1/stores/batch`,
-                                                    method: 'POST',
-                                                    data: { approved: ids },
-                                                } as any );
-                                            } else {
-                                                await apiFetch( {
-                                                    path: `/dokan/v1/stores/batch`,
-                                                    method: 'POST',
-                                                    data: { pending: ids },
-                                                } as any );
-                                            }
-                                        }
-                                        await fetchVendors();
-                                        // Clear selection after bulk actions
-                                        if ( confirmState.mode === 'bulk' ) {
-                                            setSelection( [] );
-                                        }
-                                    } finally {
-                                        setIsConfirmLoading( false );
-                                    }
-                                } }
-                            />
-                        );
-                    } )() }
-
                 <div className="dokan-admin-dashboard-datatable">
                     <DataViews
                         data={ data }
@@ -552,13 +468,13 @@ const VendorsPage = ( props ) => {
                                     id: 'edit',
                                     label: () =>
                                         getActionLabel(
-                                            <Pencil size={ 16 } className="!fill-none" />,
+                                            <Pencil size={ 16 } className="fill-none!" />,
                                             __( 'Edit', 'dokan-lite' )
                                         ),
                                     icon: (
                                         <Pencil
                                             size={ 16 }
-                                            className="!fill-none"
+                                            className="fill-none!"
                                         />
                                     ),
                                     isPrimary: false,
@@ -577,13 +493,13 @@ const VendorsPage = ( props ) => {
                                     id: 'see-products',
                                     label: () =>
                                         getActionLabel(
-                                            <Box size={ 16 } className="!fill-none" />,
+                                            <Box size={ 16 } className="fill-none!" />,
                                             __( 'See Products', 'dokan-lite' )
                                         ),
                                     icon: (
                                         <Box
                                             size={ 16 }
-                                            className="!fill-none"
+                                            className="fill-none!"
                                         />
                                     ),
                                     supportsBulk: false,
@@ -602,13 +518,13 @@ const VendorsPage = ( props ) => {
                                     id: 'see-orders',
                                     label: () =>
                                         getActionLabel(
-                                            <ShoppingBag size={ 16 } className="!fill-none" />,
+                                            <ShoppingBag size={ 16 } className="fill-none!" />,
                                             __( 'See Orders', 'dokan-lite' )
                                         ),
                                     icon: (
                                         <ShoppingBag
                                             size={ 16 }
-                                            className="!fill-none"
+                                            className="fill-none!"
                                         />
                                     ),
                                     isPrimary: false,
@@ -628,25 +544,28 @@ const VendorsPage = ( props ) => {
                                     id: 'switch-to',
                                     label: () =>
                                         getActionLabel(
-                                            <ArrowLeftRight size={ 16 } className="!fill-none" />,
+                                            <ArrowLeftRight size={ 16 } className="fill-none!" />,
                                             __( 'Switch to', 'dokan-lite' )
                                         ),
                                     icon: (
                                         <ArrowLeftRight
                                             size={ 16 }
-                                            className="!fill-none"
+                                            className="fill-none!"
                                         />
                                     ),
                                     isPrimary: false,
                                     supportsBulk: false,
-                                    isEligible: ( item: Vendor ) =>
-                                        item?.switch_url &&
-                                        item?.switch_url.length &&
-                                        dokanAdminDashboardSettings?.vendors
-                                            ?.is_vendor_switching_enabled,
+                                    isEligible: canSwitchTo,
                                     callback: ( item ) => {
                                         const vendor: Vendor =
                                             item[ 0 ] as Vendor;
+
+                                        if ( switchingStatus !== 'active' ) {
+                                            setVendorToSwitch( vendor );
+
+                                            return;
+                                        }
+
                                         window.location.href =
                                             vendor?.switch_url;
                                     },
@@ -655,42 +574,85 @@ const VendorsPage = ( props ) => {
                                     id: 'approve-vendor',
                                     label: () =>
                                         getActionLabel(
-                                            <Check size={ 16 } className="!fill-none" />,
+                                            <Check size={ 16 } className="fill-none!" />,
                                             __( 'Approve Vendors', 'dokan-lite' )
                                         ),
                                     icon: (
                                         <Check
                                             size={ 16 }
-                                            className="!fill-none"
+                                            className="fill-none!"
                                         />
                                     ),
                                     supportsBulk: true,
                                     isPrimary: false,
+                                    isDestructive: true,
+                                    confirmTone: 'positive',
+                                    confirmTitle: __( 'Approve Vendor', 'dokan-lite' ),
+                                    confirmMessage: __(
+                                        'Are you sure you want to approve the selected vendor(s)?',
+                                        'dokan-lite'
+                                    ),
+                                    confirmButtonLabel: __( 'Yes, Approve', 'dokan-lite' ),
                                     isEligible: ( item: Vendor ) =>
                                         ! item.enabled,
-                                    callback: ( args: any ) => {
-                                        openConfirmFor( 'approve', args );
+                                    callback: async ( args: any ) => {
+                                        try {
+                                            const ids =
+                                                extractIdsFromArgs( args );
+                                            await runVendorStatusAction(
+                                                'approve',
+                                                ids,
+                                                ids.length > 1
+                                            );
+                                        } catch ( e ) {
+                                            // eslint-disable-next-line no-console
+                                            console.error(
+                                                'Failed to approve vendor(s)',
+                                                e
+                                            );
+                                        }
                                     },
                                 },
                                 {
                                     id: 'disable-selling',
                                     label: () =>
                                         getActionLabel(
-                                            <Ban size={ 16 } className="!fill-none" />,
+                                            <Ban size={ 16 } className="fill-none!" />,
                                             __( 'Disable Selling', 'dokan-lite' )
                                         ),
                                     icon: (
                                         <Ban
                                             size={ 16 }
-                                            className="!fill-none"
+                                            className="fill-none!"
                                         />
                                     ),
                                     supportsBulk: true,
                                     isPrimary: false,
+                                    isDestructive: true,
+                                    confirmTitle: __( 'Disable Vendor', 'dokan-lite' ),
+                                    confirmMessage: __(
+                                        'Are you sure you want to disable the selected vendor(s) from selling?',
+                                        'dokan-lite'
+                                    ),
+                                    confirmButtonLabel: __( 'Yes, Disable', 'dokan-lite' ),
                                     isEligible: ( item: Vendor ) =>
                                         !! item.enabled,
-                                    callback: ( args: any ) => {
-                                        openConfirmFor( 'disable', args );
+                                    callback: async ( args: any ) => {
+                                        try {
+                                            const ids =
+                                                extractIdsFromArgs( args );
+                                            await runVendorStatusAction(
+                                                'disable',
+                                                ids,
+                                                ids.length > 1
+                                            );
+                                        } catch ( e ) {
+                                            // eslint-disable-next-line no-console
+                                            console.error(
+                                                'Failed to disable vendor(s)',
+                                                e
+                                            );
+                                        }
                                     },
                                 },
                             ] as any
@@ -730,6 +692,21 @@ const VendorsPage = ( props ) => {
                     />
                 </div>
             </div>
+
+            <SwitchToVendorDialog
+                vendor={ vendorToSwitch }
+                status={ switchingStatus }
+                canInstall={ !! userSwitching.can_install }
+                onClose={ ( activated ) => {
+                    setVendorToSwitch( null );
+
+                    // Once active, the vendors' switch links come with the list.
+                    if ( activated ) {
+                        setSwitchingStatus( 'active' );
+                        fetchVendors();
+                    }
+                } }
+            />
 
             { /* Plugin Area for Extensions */ }
             <PluginArea scope="dokan-admin-vendors-list-page" />
