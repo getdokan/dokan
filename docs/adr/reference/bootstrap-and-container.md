@@ -525,6 +525,8 @@ All tables use `CREATE TABLE IF NOT EXISTS … ENGINE=InnoDB` with the site char
 | `dokan_new_settings_page_enabled` | `Installer::do_install` (`LegacySwitcher::NEW_SETTINGS_OPTION`) | Set to `yes` on fresh installs so they start on the new settings UI. |
 | `woocommerce_enable_myaccount_registration` | `Installer::woocommerce_settings` | WooCommerce option set to `yes`. |
 | `dokan_data_update_completed` | `Upgrade\Manager::finish_update` | Unix time the last data update finished; shows the "Dokan Data Update Complete" notice. Deleted when the notice is dismissed or a new update starts. |
+| `dokan_data_update_queue` | `Upgrade\Manager::do_upgrade`, `::queue_job_after` | The upgraders the current data update has left, in run order; a stopped run continues from it. Deleted by the finish job. |
+| `dokan_data_update_failed` | `Upgrade\Manager::stop_after_failure` | The upgrader a data update stopped at (empty for the finish job), one line of its error and the kind of stop; shows the "Dokan Data Update Needs Attention" notice. Deleted when the update is queued again or the job finishes after all. |
 | `dokan_background_processes` | `DokanBackgroundProcesses::dispatch_process` / `clear_process` | `[ Class => file ]` of processes to restore. |
 | `dokan_rewrite_rules_needs_flashing` | `Rewrites::maybe_flash_rewrite_rules` | `no` after the one-time flush. |
 | `dokan_general` (`custom_store_url`, `admin_access`, `store_products_per_page`) | settings | Read by `Rewrites` and `Core` through `dokan_get_option()`. |

@@ -454,6 +454,8 @@ Some upgraders run as background processes. Their class name and file path are s
 |---|---|---|
 | `dokan_theme_version` | `Installer::do_install`, `DokanUpgrader::update_db_version`, `Upgrades::update_db_dokan_version` | Lite DB schema version (`WeDevs_Dokan::$db_version_key`) |
 | `dokan_data_update_completed` | `Upgrade\Manager::finish_update` | Unix time the last data update finished. Shows the "Dokan Data Update Complete" notice until an administrator dismisses it. |
+| `dokan_data_update_queue` | `Upgrade\Manager::do_upgrade`, `::queue_job_after` | The upgraders the current data update has left, in run order; a stopped run continues from it. Deleted by the finish job. |
+| `dokan_data_update_failed` | `Upgrade\Manager::stop_after_failure` | The upgrader a data update stopped at (empty for the finish job), one line of its error and the kind of stop. Shows the "Dokan Data Update Needs Attention" notice. Deleted when the update is queued again or the job finishes after all. |
 | `dokan_background_processes` | `DokanBackgroundProcesses` | Map of background-process class to file path |
 | `dokan_installed_time` | `Installer::add_version_info`, `V_3_3_1::add_version_info` | Unix time of first install |
 | `dokan_pages_created` | `Installer::setup_pages` | Guard so pages are created only once |
