@@ -62,6 +62,8 @@ class Hooks {
 
         // prevent stock reduction for parent orders
         add_filter( 'woocommerce_can_reduce_order_stock', [ $this, 'prevent_stock_reduction_for_parent_order' ], 10, 2 );
+        // ...and restoration: the sub-orders took the stock, so they give it back.
+        add_filter( 'woocommerce_can_restore_order_stock', [ $this, 'prevent_stock_restoration_for_parent_order' ], 10, 2 );
 
         add_action( 'woocommerce_reduce_order_item_stock', [ $this, 'sync_parent_order_item_stock' ], 10, 3 );
 
@@ -211,7 +213,7 @@ class Hooks {
         // Define the default whitelist of allowed status transitions
         $default_whitelist = [
             'wc-pending'    => [ 'any' ],
-            'wc-on-hold'    => [ 'wc-pending', 'wc-on-hold', 'wc-processing', 'wc-completed', 'wc-failed' ],
+            'wc-on-hold'    => [ 'wc-pending', 'wc-on-hold', 'wc-processing', 'wc-completed', 'wc-failed', 'wc-cancelled' ],
             'wc-processing' => [ 'wc-completed', 'wc-failed', 'wc-cancelled', 'wc-refunded' ],
             'wc-completed'  => [ 'wc-refunded' ],
             'wc-failed'     => [ 'wc-pending', 'wc-on-hold', 'wc-processing', 'wc-failed', 'wc-cancelled' ],
@@ -582,6 +584,29 @@ class Hooks {
         }
 
         return $can_reduce;
+    }
+
+    /**
+     * Prevent stock restoration for parent orders.
+     *
+     * A parent order never reduces stock, but WooCommerce still flags it as
+     * stock-reduced and its items carry the `_reduced_stock` synced from the
+     * sub-orders. Restoring on the parent would return the stock a second time
+     * when its cancelled sub-orders restore their own.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param bool     $can_restore Whether stock can be restored.
+     * @param WC_Order $order       The order object.
+     *
+     * @return bool False if this is a parent order, true otherwise.
+     */
+    public function prevent_stock_restoration_for_parent_order( $can_restore, $order ) {
+        if ( $order instanceof WC_Order && $order->get_meta( 'has_sub_order' ) ) {
+            return false;
+        }
+
+        return $can_restore;
     }
 
     /**

@@ -117,6 +117,47 @@ class OrderStatusChangeTest extends DokanTestCase {
     }
 
     /**
+     * Cancelling an on-hold parent returns each product's stock once.
+     *
+     * The sub-orders reduce the stock; the parent must not restore it as well
+     * when the cancellation cascades to them.
+     */
+    public function test_cancelling_on_hold_parent_restores_stock_once() {
+        update_option( 'woocommerce_manage_stock', 'yes' );
+
+        $params = $this->get_multi_vendor_order_data();
+        $params['status'] = 'pending';
+        foreach ( $params['line_items'] as $key => $line_item ) {
+            $params['line_items'][ $key ]['product']['manage_stock']   = true;
+            $params['line_items'][ $key ]['product']['stock_quantity'] = 10;
+        }
+
+        $order = wc_get_order( $this->create_multi_vendor_order( $params ) );
+
+        $product_ids = [];
+        foreach ( $order->get_items() as $item ) {
+            $product_ids[ $item->get_product_id() ] = $item->get_quantity();
+        }
+
+        $order->update_status( 'on-hold' );
+
+        foreach ( $product_ids as $product_id => $qty ) {
+            $this->assertSame( 10 - $qty, wc_get_product( $product_id )->get_stock_quantity(), 'Sub-orders reduce stock once.' );
+        }
+
+        $order = wc_get_order( $order->get_id() );
+        $order->update_status( 'cancelled' );
+
+        foreach ( dokan()->order->get_child_orders( $order->get_id() ) as $sub_order ) {
+            $this->assertSame( 'cancelled', $sub_order->get_status() );
+        }
+
+        foreach ( array_keys( $product_ids ) as $product_id ) {
+            $this->assertSame( 10, wc_get_product( $product_id )->get_stock_quantity(), 'Stock is restored once.' );
+        }
+    }
+
+    /**
      * Helper method to verify status transitions
      */
     private function verify_status_transition( $from_status, $to_status, $should_change ) {
@@ -173,6 +214,8 @@ class OrderStatusChangeTest extends DokanTestCase {
             // #2354. Cancelling the parent must cancel the vendor's sub-order, otherwise
             // vendors keep fulfilling an order the customer already cancelled.
             [ 'processing', 'cancelled' ],
+            // Cancelling an on-hold parent must cancel its on-hold sub-orders (dokan-pro#6444).
+            [ 'on-hold', 'cancelled' ],
         ];
     }
 
@@ -184,6 +227,7 @@ class OrderStatusChangeTest extends DokanTestCase {
             [ 'completed', 'processing' ],
             [ 'refunded', 'completed' ],
             [ 'cancelled', 'processing' ],
+            [ 'on-hold', 'refunded' ],
         ];
     }
 
