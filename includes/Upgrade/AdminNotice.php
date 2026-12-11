@@ -47,6 +47,60 @@ class AdminNotice {
             return $notices;
         }
 
+        $update_action = [
+            'type'            => 'primary',
+            'text'            => __( 'Update', 'dokan-lite' ),
+            'loading_text'    => __( 'Updating...', 'dokan-lite' ),
+            'competed_text'   => __( 'Updated', 'dokan-lite' ),
+            'refresh'         => true,
+            'confirm_message' => __( 'It is strongly recommended that you backup your database before proceeding. Are you sure you wish to run the updater now?', 'dokan-lite' ),
+            'ajax_data'       => [
+                'action'   => 'dokan_do_upgrade',
+                '_wpnonce' => wp_create_nonce( 'dokan_admin' ),
+            ],
+        ];
+
+        // A stopped run shows first: the stored versions can already say that nothing is pending.
+        $failed = dokan()->upgrades->get_failed_update();
+
+        if ( $failed ) {
+            $description = sprintf(
+                /* translators: 1: update name, e.g. Dokan Lite 5.0.0, 2: error message */
+                __( 'The update stopped at %1$s (%2$s).', 'dokan-lite' ),
+                StatusSection::get_upgrader_label( $failed['upgrader'] ),
+                $failed['message']
+            );
+
+            if ( $failed['waiting'] ) {
+                $description .= ' ' . sprintf(
+                    /* translators: %d: how many updates have not run yet */
+                    _n( '%d more update is waiting.', '%d more updates are waiting.', $failed['waiting'], 'dokan-lite' ),
+                    $failed['waiting']
+                );
+            }
+
+            $description .= ' ' . __( 'Fix the cause, then run the update again.', 'dokan-lite' );
+
+            $notices[] = [
+                'type'        => 'alert',
+                'title'       => __( 'Dokan Data Update Failed', 'dokan-lite' ),
+                // The notice description is printed as HTML, and an error message can hold any text.
+                'description' => esc_html( $description ),
+                'priority'    => 1,
+                'scope'       => 'global',
+                'actions'     => [
+                    array_merge( $update_action, [ 'text' => __( 'Run Again', 'dokan-lite' ) ] ),
+                    [
+                        'type'   => 'secondary',
+                        'text'   => __( 'View Log', 'dokan-lite' ),
+                        'action' => $log_url,
+                    ],
+                ],
+            ];
+
+            return $notices;
+        }
+
         if ( ! dokan()->upgrades->is_upgrade_required() ) {
             /**
              * Fires when upgrade is not required
@@ -77,52 +131,6 @@ class AdminNotice {
                     ],
                 ];
             }
-
-            return $notices;
-        }
-
-        $update_action = [
-            'type'            => 'primary',
-            'text'            => __( 'Update', 'dokan-lite' ),
-            'loading_text'    => __( 'Updating...', 'dokan-lite' ),
-            'competed_text'   => __( 'Updated', 'dokan-lite' ),
-            'refresh'         => true,
-            'confirm_message' => __( 'It is strongly recommended that you backup your database before proceeding. Are you sure you wish to run the updater now?', 'dokan-lite' ),
-            'ajax_data'       => [
-                'action'   => 'dokan_do_upgrade',
-                '_wpnonce' => wp_create_nonce( 'dokan_admin' ),
-            ],
-        ];
-
-        $failed = dokan()->upgrades->get_failed_update();
-
-        if ( $failed ) {
-            $notices[] = [
-                'type'        => 'alert',
-                'title'       => __( 'Dokan Data Update Failed', 'dokan-lite' ),
-                'description' => sprintf(
-                    /* translators: 1: update name, e.g. Dokan Lite 5.0.0, 2: error message, 3: how many updates have not run yet */
-                    _n(
-                        'The update stopped at %1$s (%2$s). %3$d more update is waiting. Fix the cause, then run the update again.',
-                        'The update stopped at %1$s (%2$s). %3$d more updates are waiting. Fix the cause, then run the update again.',
-                        $failed['waiting'],
-                        'dokan-lite'
-                    ),
-                    StatusSection::get_upgrader_label( $failed['upgrader'] ),
-                    $failed['message'],
-                    $failed['waiting']
-                ),
-                'priority'    => 1,
-                'scope'       => 'global',
-                'actions'     => [
-                    array_merge( $update_action, [ 'text' => __( 'Run Again', 'dokan-lite' ) ] ),
-                    [
-                        'type'   => 'secondary',
-                        'text'   => __( 'View Log', 'dokan-lite' ),
-                        'action' => $log_url,
-                    ],
-                ],
-            ];
 
             return $notices;
         }
@@ -158,7 +166,7 @@ class AdminNotice {
                 throw new DokanException( 'dokan_ajax_upgrade_error', __( 'There is an upgrading process going on.', 'dokan-lite' ), 400 );
             }
 
-            if ( ! dokan()->upgrades->is_upgrade_required() ) {
+            if ( ! dokan()->upgrades->can_start_update() ) {
                 throw new DokanException( 'dokan_ajax_upgrade_error', __( 'Update is not required.', 'dokan-lite' ), 400 );
             }
 

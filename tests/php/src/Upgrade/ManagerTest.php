@@ -2,8 +2,12 @@
 
 namespace WeDevs\Dokan\Test\Upgrade;
 
+use ActionScheduler;
+use ActionScheduler_QueueCleaner;
+use ActionScheduler_Store;
 use Exception;
 use WeDevs\Dokan\Abstracts\DokanUpgrader;
+use WeDevs\Dokan\Admin\Tools\ToolsActions;
 use WeDevs\Dokan\Test\DokanTestCase;
 use WeDevs\Dokan\Upgrade\AdminNotice;
 use WeDevs\Dokan\Upgrade\Manager;
@@ -15,7 +19,18 @@ use WeDevs\Dokan\Upgrade\Manager;
  */
 class V_9_9_1 extends DokanUpgrader {
 
+    /**
+     * Error message the first upgrader fails with, or empty to let it pass.
+     *
+     * @var string
+     */
+    public static $error = '';
+
     public static function mark_as_run() {
+        if ( self::$error && self::class === static::class ) {
+            throw new Exception( esc_html( self::$error ) );
+        }
+
         update_option( 'dokan_test_upgrader_ran', static::class );
     }
 
@@ -27,7 +42,7 @@ class V_9_9_1 extends DokanUpgrader {
 class V_9_9_2 extends V_9_9_1 {}
 
 /**
- * Data updates run as background jobs.
+ * Data updates run as background jobs, one upgrader at a time.
  *
  * @group dokan-upgrade
  *
@@ -37,30 +52,27 @@ class V_9_9_2 extends V_9_9_1 {}
  */
 class ManagerTest extends DokanTestCase {
 
-    /**
-     * Whether the test upgraders are pending.
-     *
-     * @var bool
-     */
-    protected $required = true;
+    public function set_up() {
+        parent::set_up();
 
-    public function setUp(): void {
-        parent::setUp();
+        V_9_9_1::$error = '';
+        update_option( 'dokan_test_db_version', '9.9.0' );
 
         add_filter( 'dokan_upgrade_is_upgrade_required', [ $this, 'is_required' ], 999 );
         add_filter( 'dokan_upgrade_upgrades', [ $this, 'get_test_upgrades' ], 999 );
     }
 
     public function is_required() {
-        return $this->required;
+        return (bool) $this->get_test_upgrades();
     }
 
-    public function get_test_upgrades( $upgrades ) {
-        if ( ! $this->required ) {
-            return $upgrades;
-        }
-
-        return [
+    /**
+     * The test upgraders that are pending: as in Dokan, an upgrader waits while the stored version is below its own.
+     *
+     * @return array
+     */
+    public function get_test_upgrades() {
+        $upgrades = [
             '9.9.2' => [ V_9_9_2::class ],
             '9.9.1' => [
                 [
@@ -69,22 +81,30 @@ class ManagerTest extends DokanTestCase {
                 ],
             ],
         ];
+
+        return array_filter(
+            $upgrades,
+            fn( $version ) => version_compare( get_option( 'dokan_test_db_version' ), $version, '<' ),
+            ARRAY_FILTER_USE_KEY
+        );
     }
 
     /**
-     * Count the pending jobs of a hook.
+     * Get the pending jobs of a hook, oldest first.
      *
      * @param string $hook Job hook.
      *
-     * @return int
+     * @return int[]
      */
-    protected function count_pending( string $hook ): int {
-        return count(
+    protected function get_pending( string $hook ): array {
+        return array_values(
             as_get_scheduled_actions(
                 [
                     'hook'     => $hook,
                     'group'    => Manager::GROUP,
                     'status'   => 'pending',
+                    'orderby'  => 'date',
+                    'order'    => 'ASC',
                     'per_page' => -1,
                 ],
                 'ids'
@@ -92,14 +112,48 @@ class ManagerTest extends DokanTestCase {
         );
     }
 
-    public function test_update_queues_a_job_per_upgrader_and_a_finish_job() {
+    /**
+     * Run a queued job the way Action Scheduler's queue runner does.
+     *
+     * @param int $action_id Job id.
+     *
+     * @return void
+     */
+    protected function run_job( int $action_id ): void {
+        ActionScheduler::runner()->process_action( $action_id, 'test' );
+    }
+
+    /**
+     * Get the upgrader a job runs.
+     *
+     * @param int $action_id Job id.
+     *
+     * @return string
+     */
+    protected function get_job_upgrader( int $action_id ): string {
+        return ActionScheduler::store()->fetch_action( $action_id )->get_args()['upgrader'];
+    }
+
+    /**
+     * Get the titles of the data update notices the current user sees.
+     *
+     * @return string[]
+     */
+    protected function get_notice_titles(): array {
+        return array_column( AdminNotice::show_notice( [] ), 'title' );
+    }
+
+    public function test_update_queues_only_the_first_upgrader() {
         update_option( 'dokan_is_upgrading_db', [ 'left by a crashed run' ], false );
         $this->assertFalse( dokan()->upgrades->has_ongoing_process(), 'The old flag no longer means an update is running.' );
 
         dokan()->upgrades->do_upgrade();
 
-        $this->assertSame( 2, $this->count_pending( Manager::UPDATE_HOOK ) );
-        $this->assertSame( 1, $this->count_pending( Manager::FINISH_HOOK ) );
+        $jobs = $this->get_pending( Manager::UPDATE_HOOK );
+
+        $this->assertCount( 1, $jobs );
+        $this->assertSame( V_9_9_1::class, $this->get_job_upgrader( $jobs[0] ), 'The lowest version runs first.' );
+        $this->assertSame( [], $this->get_pending( Manager::FINISH_HOOK ) );
         $this->assertTrue( dokan()->upgrades->has_ongoing_process() );
         $this->assertFalse( get_option( 'dokan_is_upgrading_db' ) );
     }
@@ -108,8 +162,31 @@ class ManagerTest extends DokanTestCase {
         dokan()->upgrades->do_upgrade();
         dokan()->upgrades->do_upgrade();
 
-        $this->assertSame( 2, $this->count_pending( Manager::UPDATE_HOOK ) );
-        $this->assertSame( 1, $this->count_pending( Manager::FINISH_HOOK ) );
+        $this->assertCount( 1, $this->get_pending( Manager::UPDATE_HOOK ) );
+    }
+
+    public function test_each_job_queues_the_next_and_the_last_one_queues_the_finish_job() {
+        dokan()->upgrades->do_upgrade();
+
+        $this->run_job( $this->get_pending( Manager::UPDATE_HOOK )[0] );
+
+        $jobs = $this->get_pending( Manager::UPDATE_HOOK );
+
+        $this->assertCount( 1, $jobs );
+        $this->assertSame( V_9_9_2::class, $this->get_job_upgrader( $jobs[0] ) );
+        $this->assertSame( [], $this->get_pending( Manager::FINISH_HOOK ), 'The update does not finish before its last upgrader.' );
+
+        $this->run_job( $jobs[0] );
+
+        $this->assertSame( [], $this->get_pending( Manager::UPDATE_HOOK ) );
+        $this->assertCount( 1, $this->get_pending( Manager::FINISH_HOOK ) );
+
+        $this->run_job( $this->get_pending( Manager::FINISH_HOOK )[0] );
+
+        $this->assertSame( '9.9.2', get_option( 'dokan_test_db_version' ) );
+        $this->assertNotEmpty( get_option( Manager::DONE_OPTION ) );
+        $this->assertFalse( get_option( Manager::QUEUE_OPTION ) );
+        $this->assertFalse( dokan()->upgrades->has_ongoing_process() );
     }
 
     public function test_a_job_runs_its_upgrader_and_records_the_version() {
@@ -117,6 +194,13 @@ class ManagerTest extends DokanTestCase {
 
         $this->assertSame( V_9_9_1::class, get_option( 'dokan_test_upgrader_ran' ) );
         $this->assertSame( '9.9.1', get_option( 'dokan_test_db_version' ) );
+    }
+
+    public function test_a_job_run_again_by_hand_queues_nothing() {
+        // No update is running, so the job is not on a saved list.
+        dokan()->upgrades->run_update_callback( V_9_9_1::class );
+
+        $this->assertFalse( dokan()->upgrades->has_ongoing_process() );
     }
 
     public function test_a_job_for_a_class_that_is_not_an_upgrader_fails() {
@@ -133,21 +217,15 @@ class ManagerTest extends DokanTestCase {
         $this->assertSame( '9.9.2', get_option( 'dokan_test_db_version' ) );
     }
 
-    public function test_finish_waits_for_an_upgrader_that_has_not_run() {
-        dokan()->upgrades->do_upgrade();
-        dokan()->upgrades->finish_update();
-
-        $this->assertFalse( get_option( Manager::DONE_OPTION ) );
-        $this->assertSame( 2, $this->count_pending( Manager::FINISH_HOOK ), 'The finish job is queued again.' );
-    }
-
     public function test_finish_completes_the_update() {
+        $finished = did_action( 'dokan_upgrade_finished' );
+
         // Every upgrader has run, so none is pending.
-        $this->required = false;
+        update_option( 'dokan_test_db_version', '9.9.2' );
 
         dokan()->upgrades->finish_update();
 
-        $this->assertSame( 1, did_action( 'dokan_upgrade_finished' ) );
+        $this->assertSame( $finished + 1, did_action( 'dokan_upgrade_finished' ) );
         $this->assertNotEmpty( get_option( Manager::DONE_OPTION ) );
     }
 
@@ -161,53 +239,52 @@ class ManagerTest extends DokanTestCase {
         $this->assertFalse( get_option( Manager::DONE_OPTION ) );
     }
 
+    public function test_finish_run_by_hand_during_an_update_does_nothing() {
+        dokan()->upgrades->do_upgrade();
+        dokan()->upgrades->finish_update();
+
+        $this->assertCount( 2, get_option( Manager::QUEUE_OPTION ), 'The upgraders that wait are still on the list.' );
+        $this->assertFalse( get_option( Manager::DONE_OPTION ) );
+    }
+
     public function test_notice_follows_the_update() {
         wp_set_current_user( $this->admin_id );
 
-        $title = fn() => implode( '|', array_column( AdminNotice::show_notice( [] ), 'title' ) );
-
-        $this->assertSame( 'Dokan Data Update Required', $title() );
+        $this->assertSame( [ 'Dokan Data Update Required' ], $this->get_notice_titles() );
 
         dokan()->upgrades->do_upgrade();
-        $this->assertSame( 'Dokan Data Update In Progress', $title() );
+        $this->assertSame( [ 'Dokan Data Update In Progress' ], $this->get_notice_titles() );
 
-        as_unschedule_all_actions( '', [], Manager::GROUP );
-        $this->required = false;
-        update_option( Manager::DONE_OPTION, time(), false );
-        $this->assertSame( 'Dokan Data Update Complete', $title() );
+        $this->run_job( $this->get_pending( Manager::UPDATE_HOOK )[0] );
+        $this->run_job( $this->get_pending( Manager::UPDATE_HOOK )[0] );
+        $this->assertSame( [ 'Dokan Data Update In Progress' ], $this->get_notice_titles(), 'The finish job still waits.' );
+
+        $this->run_job( $this->get_pending( Manager::FINISH_HOOK )[0] );
+        $this->assertSame( [ 'Dokan Data Update Complete' ], $this->get_notice_titles() );
     }
 
     public function test_the_notice_needs_the_capability_of_the_tools_buttons() {
-        $notice = fn() => array_column( AdminNotice::show_notice( [] ), 'title' );
-
         wp_set_current_user( $this->factory()->user->create( [ 'role' => 'shop_manager' ] ) );
-        $this->assertSame( [ 'Dokan Data Update Required' ], $notice() );
+        $this->assertSame( [ 'Dokan Data Update Required' ], $this->get_notice_titles() );
 
         wp_set_current_user( $this->factory()->user->create( [ 'role' => 'seller' ] ) );
-        $this->assertSame( [], $notice() );
+        $this->assertSame( [], $this->get_notice_titles() );
     }
 
     public function test_a_failed_job_stops_the_update_and_keeps_its_error() {
         wp_set_current_user( $this->admin_id );
 
+        V_9_9_1::$error = 'Broken upgrader';
+
         dokan()->upgrades->do_upgrade();
 
-        $first = as_get_scheduled_actions(
-            [
-                'hook'     => Manager::UPDATE_HOOK,
-                'group'    => Manager::GROUP,
-                'status'   => 'pending',
-                'orderby'  => 'date',
-                'order'    => 'ASC',
-                'per_page' => 1,
-            ],
-            'ids'
-        );
+        $first = $this->get_pending( Manager::UPDATE_HOOK )[0];
 
-        dokan()->upgrades->stop_after_failure( reset( $first ), new Exception( 'Broken upgrader' ) );
+        $this->run_job( $first );
 
-        $this->assertSame( 0, $this->count_pending( Manager::UPDATE_HOOK ), 'No later upgrader runs past the failed one.' );
-        $this->assertSame( 0, $this->count_pending( Manager::FINISH_HOOK ), 'The versions stay where they are.' );
+        $this->assertSame( ActionScheduler_Store::STATUS_FAILED, ActionScheduler::store()->get_status( $first ) );
+        $this->assertFalse( dokan()->upgrades->has_ongoing_process(), 'No later upgrader runs past the failed one.' );
+        $this->assertSame( '9.9.0', get_option( 'dokan_test_db_version' ), 'The versions stay where they are.' );
         $this->assertSame(
             [
                 'upgrader' => V_9_9_1::class,
@@ -216,10 +293,71 @@ class ManagerTest extends DokanTestCase {
             ],
             dokan()->upgrades->get_failed_update()
         );
-        $this->assertSame( 'Dokan Data Update Failed', implode( '|', array_column( AdminNotice::show_notice( [] ), 'title' ) ) );
+        $this->assertSame( [ 'Dokan Data Update Failed' ], $this->get_notice_titles() );
 
         dokan()->upgrades->do_upgrade();
         $this->assertFalse( get_option( Manager::FAILED_OPTION ), 'Running again clears the failure.' );
+    }
+
+    public function test_running_again_continues_from_the_upgrader_the_update_stopped_at() {
+        wp_set_current_user( $this->admin_id );
+
+        V_9_9_1::$error = 'Broken upgrader';
+
+        dokan()->upgrades->do_upgrade();
+        $this->run_job( $this->get_pending( Manager::UPDATE_HOOK )[0] );
+
+        // Another upgrader of the same plugin raised the stored version past the failed one.
+        update_option( 'dokan_test_db_version', '9.9.2' );
+
+        $this->assertSame( [ 'Dokan Data Update Failed' ], $this->get_notice_titles(), 'The stopped run still shows.' );
+        $this->assertTrue( dokan()->upgrades->can_start_update() );
+
+        V_9_9_1::$error = '';
+
+        dokan()->upgrades->do_upgrade();
+
+        $this->assertSame( V_9_9_1::class, $this->get_job_upgrader( $this->get_pending( Manager::UPDATE_HOOK )[0] ), 'The failed upgrader is not skipped.' );
+    }
+
+    public function test_a_job_whose_process_was_killed_stops_the_update() {
+        wp_set_current_user( $this->admin_id );
+
+        dokan()->upgrades->do_upgrade();
+
+        $first = $this->get_pending( Manager::UPDATE_HOOK )[0];
+
+        // The process dies mid-job: the job stays "in progress" until Action Scheduler's cleaner fails it.
+        ActionScheduler::store()->log_execution( $first );
+        add_filter( 'action_scheduler_failure_period', '__return_zero' );
+        ( new ActionScheduler_QueueCleaner() )->mark_failures();
+        remove_filter( 'action_scheduler_failure_period', '__return_zero' );
+
+        $this->assertSame( ActionScheduler_Store::STATUS_FAILED, ActionScheduler::store()->get_status( $first ) );
+        $this->assertFalse( dokan()->upgrades->has_ongoing_process() );
+        $this->assertSame( '9.9.0', get_option( 'dokan_test_db_version' ) );
+        $this->assertSame( V_9_9_1::class, dokan()->upgrades->get_failed_update()['upgrader'] );
+        $this->assertSame( [ 'Dokan Data Update Failed' ], $this->get_notice_titles() );
+
+        // The job was only slow: its process finishes after Action Scheduler gave up on it.
+        dokan()->upgrades->run_update_callback( V_9_9_1::class );
+
+        $this->assertFalse( get_option( Manager::FAILED_OPTION ), 'A job that did finish is not a failure.' );
+        $this->assertSame( V_9_9_2::class, $this->get_job_upgrader( $this->get_pending( Manager::UPDATE_HOOK )[0] ) );
+    }
+
+    public function test_a_cancelled_job_stops_the_update() {
+        wp_set_current_user( $this->admin_id );
+
+        dokan()->upgrades->do_upgrade();
+
+        // An admin cancels the job on the Scheduled Actions screen.
+        ActionScheduler::store()->cancel_action( $this->get_pending( Manager::UPDATE_HOOK )[0] );
+
+        $this->assertFalse( dokan()->upgrades->has_ongoing_process() );
+        $this->assertSame( '9.9.0', get_option( 'dokan_test_db_version' ) );
+        $this->assertSame( V_9_9_1::class, dokan()->upgrades->get_failed_update()['upgrader'] );
+        $this->assertSame( [ 'Dokan Data Update Failed' ], $this->get_notice_titles() );
     }
 
     public function test_a_failed_job_of_another_plugin_is_ignored() {
@@ -228,7 +366,43 @@ class ManagerTest extends DokanTestCase {
 
         dokan()->upgrades->stop_after_failure( $other, new Exception( 'Not ours' ) );
 
-        $this->assertSame( 2, $this->count_pending( Manager::UPDATE_HOOK ) );
+        $this->assertCount( 1, $this->get_pending( Manager::UPDATE_HOOK ) );
         $this->assertFalse( get_option( Manager::FAILED_OPTION ) );
+    }
+
+    public function test_the_failed_notice_prints_the_error_as_one_line_of_text() {
+        wp_set_current_user( $this->admin_id );
+
+        // Only the last upgrader is pending, so nothing waits after it.
+        update_option( 'dokan_test_db_version', '9.9.1' );
+
+        dokan()->upgrades->do_upgrade();
+        dokan()->upgrades->stop_after_failure(
+            $this->get_pending( Manager::UPDATE_HOOK )[0],
+            new Exception( "Store <img src=x onerror=alert(1)> failed\nStack trace: /var/www/site" )
+        );
+
+        $description = AdminNotice::show_notice( [] )[0]['description'];
+
+        $this->assertStringNotContainsString( '<', $description, 'The notice prints its description as HTML.' );
+        $this->assertStringContainsString( 'Dokan Lite 9.9.2 (Store failed)', $description );
+        $this->assertStringNotContainsString( 'Stack trace', $description );
+        $this->assertStringNotContainsString( 'waiting', $description );
+    }
+
+    public function test_the_tools_button_says_what_it_did() {
+        $tools = new ToolsActions();
+
+        $this->assertStringContainsString( 'started', $tools->run_db_updater()['message'] );
+        $this->assertCount( 1, $this->get_pending( Manager::UPDATE_HOOK ) );
+
+        $this->assertStringContainsString( 'already running', $tools->run_db_updater()['message'] );
+        $this->assertCount( 1, $this->get_pending( Manager::UPDATE_HOOK ) );
+
+        $this->run_job( $this->get_pending( Manager::UPDATE_HOOK )[0] );
+        $this->run_job( $this->get_pending( Manager::UPDATE_HOOK )[0] );
+        $this->run_job( $this->get_pending( Manager::FINISH_HOOK )[0] );
+
+        $this->assertStringContainsString( 'up to date', $tools->run_db_updater()['message'] );
     }
 }

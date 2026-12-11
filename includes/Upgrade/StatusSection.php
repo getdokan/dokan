@@ -5,8 +5,14 @@ namespace WeDevs\Dokan\Upgrade;
 use ActionScheduler;
 use ActionScheduler_Store;
 use Throwable;
+use UnexpectedValueException;
 use WeDevs\Dokan\Admin\Status\StatusSchema;
 
+/**
+ * The Data Updates section of the Dokan Status page: the data update jobs and their logs.
+ *
+ * @since DOKAN_SINCE
+ */
 class StatusSection {
 
     /**
@@ -51,7 +57,8 @@ class StatusSection {
                 'group'    => Manager::GROUP,
                 'per_page' => self::PER_PAGE,
                 'offset'   => ( $page - 1 ) * self::PER_PAGE,
-                'orderby'  => 'date',
+                // Newest first by id: a job and the next one it queues often share the same second.
+                'orderby'  => 'action_id',
                 'order'    => 'DESC',
             ],
             'ids'
@@ -141,11 +148,21 @@ class StatusSection {
      * @return string
      */
     public static function get_upgrader_label( $upgrader ) {
-        $namespace = explode( '\\', ltrim( $upgrader, '\\' ) );
-        $plugin    = in_array( 'DokanPro', $namespace, true ) ? 'Dokan Pro' : 'Dokan Lite';
-        $version   = str_replace( [ 'V_', '_' ], [ '', '.' ], end( $namespace ) );
+        $class     = ltrim( $upgrader, '\\' );
+        $namespace = explode( '\\', $class );
+        $plugins   = [
+            'Dokan'    => 'Dokan Lite',
+            'DokanPro' => 'Dokan Pro',
+        ];
 
-        return $plugin . ' ' . $version;
+        // An upgrader of another plugin is listed by its class name, so it is not taken for Dokan's own.
+        if ( 'WeDevs' !== $namespace[0] || ! isset( $namespace[1], $plugins[ $namespace[1] ] ) ) {
+            return $class;
+        }
+
+        $version = str_replace( [ 'V_', '_' ], [ '', '.' ], end( $namespace ) );
+
+        return $plugins[ $namespace[1] ] . ' ' . $version;
     }
 
     /**
@@ -161,6 +178,13 @@ class StatusSection {
         $store  = ActionScheduler::store();
         $action = $store->fetch_action( $action_id );
         $args   = $action->get_args();
+        $finish = Manager::FINISH_HOOK === $action->get_hook();
+
+        // get_rows() leaves out a job whose arguments are not an upgrader's.
+        if ( ! $finish && ! is_string( $args['upgrader'] ?? null ) ) {
+            throw new UnexpectedValueException( 'Not a data update job.' );
+        }
+
         $date   = $action->get_schedule()->get_date();
         $status = $store->get_status( $action_id );
         $labels = $store->get_status_labels();
@@ -182,7 +206,7 @@ class StatusSection {
         }
 
         return [
-            isset( $args['upgrader'] ) ? self::get_upgrader_label( $args['upgrader'] ) : __( 'Finish update', 'dokan-lite' ),
+            $finish ? __( 'Finish update', 'dokan-lite' ) : self::get_upgrader_label( $args['upgrader'] ),
             [
                 'badge' => $labels[ $status ] ?? $status,
                 'tone'  => $tones[ $status ] ?? '',

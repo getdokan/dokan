@@ -354,11 +354,11 @@ flowchart TD
     S2 -->|"No"| S3["do_action dokan_upgrade_is_not_required: bump dokan_theme_version to DOKAN_PLUGIN_VERSION"]
     S2 -->|"Yes"| S4["show 'Dokan Data Update Required' notice with nonce dokan_admin"]
     S4 --> A["AJAX wp_ajax_dokan_do_upgrade: AdminNotice::do_upgrade"]
-    A --> A1["check_ajax_referer dokan_admin, require update_plugins, no ongoing process, upgrade required"]
+    A --> A1["check_ajax_referer dokan_admin, require manage_woocommerce, no ongoing process, an update can start"]
     A1 --> M["Manager::do_upgrade()"]
     M --> M1["get_upgrades(): build via dokan_upgrade_upgrades filter, sort by version"]
-    M1 --> M2["queue one job per upgrader: run(required) then update_db_version()"]
-    M2 --> M3["queue a last job: Manager::finish_update()"]
+    M1 --> M2["save the job list, queue the first upgrader's job: run(required) then update_db_version(), then queue the next"]
+    M2 --> M3["the last upgrader queues the finish job: Manager::finish_update()"]
     M3 --> M4["do_action dokan_upgrade_finished: bump dokan_theme_version to DOKAN_PLUGIN_VERSION"]
 ```
 
@@ -366,7 +366,7 @@ Details:
 
 - `Upgrades::is_upgrade_required()` (`lite:includes/Upgrade/Upgrades.php::is_upgrade_required()`) compares the stored `dokan_theme_version` with the **last key of `Upgrades::$upgrades`** (currently `5.0.0`, `::$upgrades`), not with `DOKAN_PLUGIN_VERSION`. When no DB version is stored, it returns the incoming filter value.
 - `Upgrades::get_upgrades()` (`::get_upgrades()`) adds every registry entry whose version is greater than the stored DB version, as `$upgrades[ $version ][] = ClassName`. The filter also accepts an entry of the form `[ 'require' => <lite version>, 'upgrader' => Class ]`. `DokanUpgrader::run()` skips such an entry while the Lite DB version is below `require` (the `require` check in `lite:includes/Abstracts/DokanUpgrader.php::run()`). Dokan Pro uses this form.
-- `Manager::get_upgrades()` (`lite:includes/Upgrade/Manager.php::get_upgrades()`) builds the sorted pending list on every call; nothing is stored. `::do_upgrade()` queues one Action Scheduler job per upgrader in the group `dokan-db-updates`, and `::has_ongoing_process()` is true while that group has a pending or running job.
+- `Manager::get_upgrades()` (`lite:includes/Upgrade/Manager.php::get_upgrades()`) builds the sorted pending list on every call. `::do_upgrade()` saves the run's job list in `dokan_data_update_queue` and queues one Action Scheduler job at a time in the group `dokan-db-updates`: each upgrader's job queues the next. `::has_ongoing_process()` is true while that group has a pending or running job.
 - `DokanUpgrader::run()` statically calls every method returned by `get_class_methods( static::class )` except `run` and `update_db_version` (the method loop in `lite:includes/Abstracts/DokanUpgrader.php::run()`), so migration steps are written as public static methods. `::update_db_version()` derives the version from the class short name (`V_3_7_19` becomes `3.7.19`) and writes it to `static::get_db_version_key()`. The source docblock states that this method is meant to be overridden by Dokan Pro.
 - Long-running migrations dispatch `DokanBackgroundProcesses` subclasses in `lite:includes/Upgrade/Upgrades/BackgroundProcesses/` (`V_2_8_3_VendorBalance`, `V_2_9_4_OrderPostAuthor`, `V_2_9_16_StoreSettings`, `V_2_9_23_StoreName`, `V_3_0_10_ProductAttributesAuthorId`, `V_3_1_1_RefundTableUpdate`, `V_3_3_8_VendorStoreTimes`, `V_3_6_2_UpdateProductCategories`, `V_3_7_19_UpdateOrderMeta`).
 - `Upgrade\Hooks` (`lite:includes/Upgrade/Hooks.php::__construct()`) also calls `init_hooks()` on `Commission\Upugrader\Update_Product_Commission`, `Update_Vendor_Commission` and `Update_Category_Commission`. These consume the actions `process_product_batch_creator`, `process_product_batch`, `process_product_item`, `process_vendor_batch_creator`, `process_vendor_batch`, `process_vendor_item`, `process_category_batch_creator`, `process_category_batch` and `process_category_item`. The directory name `Upugrader` is spelled that way in the source.

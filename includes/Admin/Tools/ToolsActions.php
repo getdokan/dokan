@@ -170,7 +170,7 @@ class ToolsActions {
             ];
         }
 
-        if ( ! $upgrades->is_upgrade_required() ) {
+        if ( ! $upgrades->can_start_update() ) {
             return [
                 'message' => __( 'Dokan data is already up to date.', 'dokan-lite' ),
             ];

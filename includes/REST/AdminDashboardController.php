@@ -181,9 +181,19 @@ class AdminDashboardController extends DokanRESTAdminController {
         return rest_ensure_response( $feeds );
     }
 
+    /**
+     * Get the elements of the Dokan Status page
+     *
+     * @since DOKAN_SINCE The elements are a flat list from the status schema.
+     *
+     * @param \WP_REST_Request $request Request object.
+     *
+     * @return \WP_REST_Response
+     */
     public function get_status( $request ) {
         $args = [
-            'tables' => (array) $request->get_param( 'tables' ),
+            // Every provider gets page numbers, whatever the request sent.
+            'tables' => array_map( 'absint', (array) $request->get_param( 'tables' ) ),
         ];
 
         return rest_ensure_response( StatusSchema::get_schema( $args ) );

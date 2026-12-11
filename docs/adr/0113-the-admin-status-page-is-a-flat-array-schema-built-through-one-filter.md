@@ -18,10 +18,10 @@ Dokan → Status (`#/status` on the React admin dashboard) used to be an object 
 ## Consequences
 
 - One filter is the only extension point, as for the vendor settings schema. There are no per-node child filters and no `hook_key`.
-- The old classes, `StatusElementFactory` and the `dokan_status_after_describing_elements` action were removed without a bridge, because nothing in Lite or Pro used them. A callback still hooked to the action triggers a deprecated-hook notice. A class that extends `Abstracts\StatusElement` fatals.
+- The old classes, `StatusElementFactory` and the `dokan_status_after_describing_elements` action were removed without a bridge, because nothing outside Lite used them; Lite's one user, `VendorNavMenuChecker`, moved to the new filter. A callback still hooked to the action triggers a deprecated-hook notice. A class that extends `Abstracts\StatusElement` fatals.
 - `dokan_status_custom_element` (JS) receives the element and the flat list instead of an element with nested `children`.
 
 ## Risks
 
-- A provider that throws hides every other section, because a filter chain cannot keep the elements added before the failure; the page shows the error section and the error is in the WooCommerce `dokan` log. `Upgrade\StatusSection` skips a job that was deleted after it was listed or whose arguments it cannot read, so its own table does not take the page down.
+- A provider that throws hides every other section, because a filter chain cannot keep the elements added before the failure; the page shows the error section and the error is in the WooCommerce `dokan` log. `Upgrade\StatusSection` skips a job that was deleted after it was listed, and names a job by its hook, so its own table does not take the page down.
 - On a failed request the page keeps the elements it already shows; when it has none it says the status could not be loaded, not that Dokan is up to date. A table renders as many columns as its widest row, so a row shorter or longer than the headers, or a table without headers, still shows.

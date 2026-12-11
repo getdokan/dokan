@@ -13,6 +13,7 @@ class Manager {
     const GROUP         = 'dokan-db-updates';
     const DONE_OPTION   = 'dokan_data_update_completed';
     const FAILED_OPTION = 'dokan_data_update_failed';
+    const QUEUE_OPTION  = 'dokan_data_update_queue';
 
     /**
      * Checks if update is required or not
@@ -73,8 +74,9 @@ class Manager {
     /**
      * Schedule upgrades
      *
-     * Queues one background job per upgrader class and a last job that
-     * finishes the update, the way WooCommerce queues its database updates.
+     * Saves the upgraders to run and queues a background job for the first one.
+     * Each job queues the next one when it is done, and the last one queues
+     * the job that finishes the update.
      *
      * @since 3.0.0
      * @since DOKAN_SINCE Upgraders run as background jobs.
@@ -93,7 +95,27 @@ class Manager {
         // A crashed run of the one-request updater before DOKAN_SINCE left this flag behind.
         delete_option( 'dokan_is_upgrading_db' );
 
-        $scheduled_time = time();
+        // A run that stopped continues with the upgraders it has left, so none is skipped.
+        $jobs = $this->get_unfinished_jobs();
+
+        if ( ! $jobs ) {
+            $jobs = $this->get_pending_jobs();
+        }
+
+        update_option( self::QUEUE_OPTION, $jobs, false );
+
+        $this->queue_next_job( true );
+    }
+
+    /**
+     * Get a job for every pending upgrader, in the order they run
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return array
+     */
+    protected function get_pending_jobs() {
+        $jobs = [];
 
         foreach ( $this->get_upgrades() as $upgraders ) {
             foreach ( $upgraders as $upgrader ) {
@@ -104,18 +126,93 @@ class Manager {
                     $upgrader         = $upgrader['upgrader'];
                 }
 
-                $job_args = [
+                $jobs[] = [
                     'upgrader' => $upgrader,
                     'require'  => $required_version,
                 ];
-
-                // One second apart, so the jobs run in the order of their versions.
-                WC()->queue()->schedule_single( $scheduled_time, self::UPDATE_HOOK, $job_args, self::GROUP );
-                ++$scheduled_time;
             }
         }
 
-        WC()->queue()->schedule_single( $scheduled_time, self::FINISH_HOOK, [], self::GROUP );
+        return $jobs;
+    }
+
+    /**
+     * Get the jobs a stopped run has left, the one it stopped at first
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return array
+     */
+    protected function get_unfinished_jobs() {
+        $jobs = (array) get_option( self::QUEUE_OPTION, [] );
+
+        // An upgrader whose plugin was removed after the run stopped cannot run any more.
+        return array_values(
+            array_filter(
+                $jobs,
+                function ( $job ) {
+                    return $this->is_upgrader( $job['upgrader'] ?? null );
+                }
+            )
+        );
+    }
+
+    /**
+     * Check that a queued job names a Dokan upgrader class
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param mixed $upgrader Upgrader class name
+     *
+     * @return bool
+     */
+    protected function is_upgrader( $upgrader ) {
+        return is_string( $upgrader ) && is_subclass_of( $upgrader, DokanUpgrader::class );
+    }
+
+    /**
+     * Queue the job of the next upgrader, or the finish job after the last one
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param bool $is_first Whether this is the first job of the update
+     *
+     * @return void
+     */
+    protected function queue_next_job( $is_first = false ) {
+        $jobs = (array) get_option( self::QUEUE_OPTION, [] );
+        $hook = $jobs ? self::UPDATE_HOOK : self::FINISH_HOOK;
+        $args = $jobs ? reset( $jobs ) : [];
+
+        // One upgrader at a time, so none runs past a failed one. The first job is unique, so two requests starting the update queue it once.
+        as_schedule_single_action( time(), $hook, $args, self::GROUP, $is_first );
+    }
+
+    /**
+     * Take a finished upgrader off the saved list and queue the next job
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param string $upgrader Upgrader class name
+     *
+     * @return void
+     */
+    protected function queue_job_after( $upgrader ) {
+        $jobs = (array) get_option( self::QUEUE_OPTION, [] );
+        $next = reset( $jobs );
+
+        // A job run again by hand from Scheduled Actions is not the next on the list, so it queues nothing.
+        if ( ! $next || $upgrader !== $next['upgrader'] ) {
+            return;
+        }
+
+        array_shift( $jobs );
+        update_option( self::QUEUE_OPTION, $jobs, false );
+
+        // A job that outlived Action Scheduler's time limit was reported as failed, but it did finish.
+        delete_option( self::FAILED_OPTION );
+
+        $this->queue_next_job();
     }
 
     /**
@@ -136,7 +233,7 @@ class Manager {
      */
     public function run_update_callback( $upgrader, $required_version = null ) {
         // A queued job may only run a Dokan upgrader class; the exception marks the job failed with this message.
-        if ( ! is_string( $upgrader ) || ! is_subclass_of( $upgrader, DokanUpgrader::class ) ) {
+        if ( ! $this->is_upgrader( $upgrader ) ) {
             $name = is_string( $upgrader ) ? $upgrader : gettype( $upgrader );
             /* translators: %s: upgrader class name */
             throw new Exception( esc_html( sprintf( __( '%s is not a Dokan upgrader.', 'dokan-lite' ), $name ) ) );
@@ -144,6 +241,8 @@ class Manager {
 
         call_user_func( [ $upgrader, 'run' ], $required_version );
         call_user_func( [ $upgrader, 'update_db_version' ] );
+
+        $this->queue_job_after( $upgrader );
     }
 
     /**
@@ -154,12 +253,12 @@ class Manager {
      * @return void
      */
     public function finish_update() {
-        // A second queue runner can reach this job while a slow upgrader is still running.
+        // The last upgrader queues this job; run by hand while an upgrader still waits, it does nothing.
         if ( as_has_scheduled_action( self::UPDATE_HOOK, null, self::GROUP ) ) {
-            WC()->queue()->schedule_single( time() + MINUTE_IN_SECONDS, self::FINISH_HOOK, [], self::GROUP );
-
             return;
         }
+
+        delete_option( self::QUEUE_OPTION );
 
         // A plugin updated during the run can bring a new upgrader; the versions stay, so the notice asks to update again.
         if ( $this->get_upgrades() ) {
@@ -182,15 +281,15 @@ class Manager {
     }
 
     /**
-     * Stop the update when one of its upgrader jobs fails
+     * Stop the update when one of its upgrader jobs fails or is cancelled
      *
      * A later upgrader would raise the stored version past the failed one,
      * and the failed one would never run again.
      *
      * @since DOKAN_SINCE
      *
-     * @param int             $action_id Action Scheduler action ID
-     * @param Throwable|array $error     The exception, or the fatal error from error_get_last()
+     * @param int                      $action_id Action Scheduler action ID
+     * @param Throwable|array|int|null $error     The exception, the fatal error from error_get_last(), the seconds a stuck job was given, or nothing for a cancelled job
      *
      * @return void
      */
@@ -201,14 +300,48 @@ class Manager {
             return;
         }
 
+        // The first failure of a run is the one to show; cancelling the other jobs below can report again.
+        if ( get_option( self::FAILED_OPTION ) ) {
+            return;
+        }
+
+        $upgrader = $action->get_args()['upgrader'] ?? '';
+
         $failed = [
-            'upgrader' => $action->get_args()['upgrader'] ?? '',
-            'message'  => $error instanceof Throwable ? $error->getMessage() : ( $error['message'] ?? '' ),
+            'upgrader' => is_string( $upgrader ) ? $upgrader : '',
+            'message'  => $this->get_failure_message( $error ),
         ];
 
         update_option( self::FAILED_OPTION, $failed, false );
 
         as_unschedule_all_actions( '', [], self::GROUP );
+    }
+
+    /**
+     * Get one short line that says why an upgrader job failed
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param Throwable|array|int|null $error What Action Scheduler passed to the failure hook
+     *
+     * @return string
+     */
+    protected function get_failure_message( $error ) {
+        if ( $error instanceof Throwable ) {
+            $message = $error->getMessage();
+        } elseif ( is_array( $error ) ) {
+            $message = $error['message'] ?? '';
+        } elseif ( is_numeric( $error ) ) {
+            /* translators: %d: number of seconds */
+            $message = sprintf( __( 'The job did not finish within %d seconds.', 'dokan-lite' ), $error );
+        } else {
+            $message = __( 'The job was cancelled.', 'dokan-lite' );
+        }
+
+        // The notice shows one short line of plain text; the job's log keeps the whole error.
+        $first_line = (string) strtok( $message, "\r\n" );
+
+        return wp_html_excerpt( $first_line, 200, '...' );
     }
 
     /**
@@ -226,10 +359,20 @@ class Manager {
             return null;
         }
 
-        // The failed upgrader is still pending, so it is not counted as waiting.
-        $pending           = array_sum( array_map( 'count', $this->get_upgrades() ) );
-        $failed['waiting'] = max( 0, $pending - 1 );
+        // The failed upgrader is first on the list the run has left, so it is not counted as waiting.
+        $failed['waiting'] = max( 0, count( $this->get_unfinished_jobs() ) - 1 );
 
         return $failed;
+    }
+
+    /**
+     * Check whether an update can be started: an upgrader is pending, or a run stopped before its end
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return bool
+     */
+    public function can_start_update() {
+        return $this->is_upgrade_required() || null !== $this->get_failed_update();
     }
 }

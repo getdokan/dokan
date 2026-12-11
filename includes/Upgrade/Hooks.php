@@ -27,6 +27,8 @@ class Hooks {
         add_action( Manager::FINISH_HOOK, [ dokan()->upgrades, 'finish_update' ] );
         add_action( 'action_scheduler_failed_execution', [ dokan()->upgrades, 'stop_after_failure' ], 10, 2 );
         add_action( 'action_scheduler_unexpected_shutdown', [ dokan()->upgrades, 'stop_after_failure' ], 10, 2 );
+        add_action( 'action_scheduler_failed_action', [ dokan()->upgrades, 'stop_after_failure' ], 10, 2 );
+        add_action( 'action_scheduler_canceled_action', [ dokan()->upgrades, 'stop_after_failure' ] );
         add_filter( 'dokan_get_admin_status_schema', [ StatusSection::class, 'add_section' ], 10, 2 );
 
         $p_scheduler = new Update_Product_Commission();
