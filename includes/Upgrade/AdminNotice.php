@@ -64,26 +64,39 @@ class AdminNotice {
         $failed = dokan()->upgrades->get_failed_update();
 
         if ( $failed ) {
+            $upgrader = StatusSection::get_upgrader_label( $failed['upgrader'] );
+
+            // Calm and exact: what stopped, that nothing after it ran, and how to carry on.
             $description = sprintf(
                 /* translators: 1: update name, e.g. Dokan Lite 5.0.0, 2: error message */
-                __( 'The update stopped at %1$s (%2$s).', 'dokan-lite' ),
-                StatusSection::get_upgrader_label( $failed['upgrader'] ),
-                $failed['message']
+                __( 'The update stopped at %1$s with this error: %2$s.', 'dokan-lite' ),
+                $upgrader,
+                rtrim( $failed['message'], '.' )
             );
 
             if ( $failed['waiting'] ) {
                 $description .= ' ' . sprintf(
                     /* translators: %d: how many updates have not run yet */
-                    _n( '%d more update is waiting.', '%d more updates are waiting.', $failed['waiting'], 'dokan-lite' ),
+                    _n(
+                        'The %d update after it has not run yet, so it changed nothing.',
+                        'The %d updates after it have not run yet, so they changed nothing.',
+                        $failed['waiting'],
+                        'dokan-lite'
+                    ),
                     $failed['waiting']
                 );
             }
 
-            $description .= ' ' . __( 'Fix the cause, then run the update again.', 'dokan-lite' );
+            $description .= ' ' . sprintf(
+                /* translators: %s: update name, e.g. Dokan Lite 5.0.0 */
+                __( 'Fix the error, then click Run Again to continue from %s.', 'dokan-lite' ),
+                $upgrader
+            );
 
+            // A warning, not an alert: the store keeps working, and Run Again picks up from here.
             $notices[] = [
-                'type'        => 'alert',
-                'title'       => __( 'Dokan Data Update Failed', 'dokan-lite' ),
+                'type'        => 'warning',
+                'title'       => __( 'Dokan Data Update Needs Attention', 'dokan-lite' ),
                 // The notice description is printed as HTML, and an error message can hold any text.
                 'description' => esc_html( $description ),
                 'priority'    => 1,

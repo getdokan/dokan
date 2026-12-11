@@ -274,7 +274,7 @@ class ManagerTest extends DokanTestCase {
     public function test_a_failed_job_stops_the_update_and_keeps_its_error() {
         wp_set_current_user( $this->admin_id );
 
-        V_9_9_1::$error = 'Broken upgrader';
+        V_9_9_1::$error = 'Could not add the vendor_earning column to the dokan_vendor_balance table.';
 
         dokan()->upgrades->do_upgrade();
 
@@ -288,12 +288,12 @@ class ManagerTest extends DokanTestCase {
         $this->assertSame(
             [
                 'upgrader' => V_9_9_1::class,
-                'message'  => 'Broken upgrader',
+                'message'  => 'Could not add the vendor_earning column to the dokan_vendor_balance table.',
                 'waiting'  => 1,
             ],
             dokan()->upgrades->get_failed_update()
         );
-        $this->assertSame( [ 'Dokan Data Update Failed' ], $this->get_notice_titles() );
+        $this->assertSame( [ 'Dokan Data Update Needs Attention' ], $this->get_notice_titles() );
 
         dokan()->upgrades->do_upgrade();
         $this->assertFalse( get_option( Manager::FAILED_OPTION ), 'Running again clears the failure.' );
@@ -302,7 +302,7 @@ class ManagerTest extends DokanTestCase {
     public function test_running_again_continues_from_the_upgrader_the_update_stopped_at() {
         wp_set_current_user( $this->admin_id );
 
-        V_9_9_1::$error = 'Broken upgrader';
+        V_9_9_1::$error = 'Could not add the vendor_earning column to the dokan_vendor_balance table.';
 
         dokan()->upgrades->do_upgrade();
         $this->run_job( $this->get_pending( Manager::UPDATE_HOOK )[0] );
@@ -310,7 +310,7 @@ class ManagerTest extends DokanTestCase {
         // Another upgrader of the same plugin raised the stored version past the failed one.
         update_option( 'dokan_test_db_version', '9.9.2' );
 
-        $this->assertSame( [ 'Dokan Data Update Failed' ], $this->get_notice_titles(), 'The stopped run still shows.' );
+        $this->assertSame( [ 'Dokan Data Update Needs Attention' ], $this->get_notice_titles(), 'The stopped run still shows.' );
         $this->assertTrue( dokan()->upgrades->can_start_update() );
 
         V_9_9_1::$error = '';
@@ -337,7 +337,7 @@ class ManagerTest extends DokanTestCase {
         $this->assertFalse( dokan()->upgrades->has_ongoing_process() );
         $this->assertSame( '9.9.0', get_option( 'dokan_test_db_version' ) );
         $this->assertSame( V_9_9_1::class, dokan()->upgrades->get_failed_update()['upgrader'] );
-        $this->assertSame( [ 'Dokan Data Update Failed' ], $this->get_notice_titles() );
+        $this->assertSame( [ 'Dokan Data Update Needs Attention' ], $this->get_notice_titles() );
 
         // The job was only slow: its process finishes after Action Scheduler gave up on it.
         dokan()->upgrades->run_update_callback( V_9_9_1::class );
@@ -357,14 +357,14 @@ class ManagerTest extends DokanTestCase {
         $this->assertFalse( dokan()->upgrades->has_ongoing_process() );
         $this->assertSame( '9.9.0', get_option( 'dokan_test_db_version' ) );
         $this->assertSame( V_9_9_1::class, dokan()->upgrades->get_failed_update()['upgrader'] );
-        $this->assertSame( [ 'Dokan Data Update Failed' ], $this->get_notice_titles() );
+        $this->assertSame( [ 'Dokan Data Update Needs Attention' ], $this->get_notice_titles() );
     }
 
     public function test_a_failed_job_of_another_plugin_is_ignored() {
         dokan()->upgrades->do_upgrade();
         $other = as_schedule_single_action( time(), 'some_other_hook' );
 
-        dokan()->upgrades->stop_after_failure( $other, new Exception( 'Not ours' ) );
+        dokan()->upgrades->stop_after_failure( $other, new Exception( 'Could not send the scheduled report email.' ) );
 
         $this->assertCount( 1, $this->get_pending( Manager::UPDATE_HOOK ) );
         $this->assertFalse( get_option( Manager::FAILED_OPTION ) );
@@ -379,15 +379,17 @@ class ManagerTest extends DokanTestCase {
         dokan()->upgrades->do_upgrade();
         dokan()->upgrades->stop_after_failure(
             $this->get_pending( Manager::UPDATE_HOOK )[0],
-            new Exception( "Store <img src=x onerror=alert(1)> failed\nStack trace: /var/www/site" )
+            // A database error as WordPress prints it: markup, then the failed query on the next line.
+            new Exception( "<strong>WordPress database error:</strong> [Table wp_dokan_vendor_balance does not exist]\nALTER TABLE wp_dokan_vendor_balance ADD vendor_earning decimal(19,4)" )
         );
 
         $description = AdminNotice::show_notice( [] )[0]['description'];
 
         $this->assertStringNotContainsString( '<', $description, 'The notice prints its description as HTML.' );
-        $this->assertStringContainsString( 'Dokan Lite 9.9.2 (Store failed)', $description );
-        $this->assertStringNotContainsString( 'Stack trace', $description );
-        $this->assertStringNotContainsString( 'waiting', $description );
+        $this->assertStringContainsString( 'The update stopped at Dokan Lite 9.9.2 with this error: WordPress database error: [Table wp_dokan_vendor_balance does not exist].', $description );
+        $this->assertStringContainsString( 'click Run Again to continue from Dokan Lite 9.9.2.', $description );
+        $this->assertStringNotContainsString( 'ALTER TABLE', $description );
+        $this->assertStringNotContainsString( 'have not run yet', $description, 'Nothing waits after the last upgrader.' );
     }
 
     public function test_the_tools_button_says_what_it_did() {

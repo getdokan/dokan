@@ -225,7 +225,12 @@ const Table = ( { element }: { element: StatusElement } ) => {
                     page,
                     perPage,
                     fields: fields.map( ( field ) => field.id ),
-                    layout: { density: 'comfortable', styles },
+                    // The column order is fixed, so the header menu offers no Move left / Move right.
+                    layout: {
+                        density: 'comfortable',
+                        styles,
+                        enableMoving: false,
+                    },
                 } }
                 // Not responsive: its narrow-screen switch to the list layout would come back through onChangeView.
                 responsive={ false }
