@@ -64,41 +64,12 @@ class AdminNotice {
         $failed = dokan()->upgrades->get_failed_update();
 
         if ( $failed ) {
-            $upgrader = StatusSection::get_upgrader_label( $failed['upgrader'] );
-
-            // Calm and exact: what stopped, that nothing after it ran, and how to carry on.
-            $description = sprintf(
-                /* translators: 1: update name, e.g. Dokan Lite 5.0.0, 2: error message */
-                __( 'The update stopped at %1$s with this error: %2$s.', 'dokan-lite' ),
-                $upgrader,
-                rtrim( $failed['message'], '.' )
-            );
-
-            if ( $failed['waiting'] ) {
-                $description .= ' ' . sprintf(
-                    /* translators: %d: how many updates have not run yet */
-                    _n(
-                        'The %d update after it has not run yet, so it changed nothing.',
-                        'The %d updates after it have not run yet, so they changed nothing.',
-                        $failed['waiting'],
-                        'dokan-lite'
-                    ),
-                    $failed['waiting']
-                );
-            }
-
-            $description .= ' ' . sprintf(
-                /* translators: %s: update name, e.g. Dokan Lite 5.0.0 */
-                __( 'Fix the error, then click Run Again to continue from %s.', 'dokan-lite' ),
-                $upgrader
-            );
-
             // A warning, not an alert: the store keeps working, and Run Again picks up from here.
             $notices[] = [
                 'type'        => 'warning',
                 'title'       => __( 'Dokan Data Update Needs Attention', 'dokan-lite' ),
                 // The notice description is printed as HTML, and an error message can hold any text.
-                'description' => esc_html( $description ),
+                'description' => esc_html( self::get_stopped_description( $failed ) ),
                 'priority'    => 1,
                 'scope'       => 'global',
                 'actions'     => [
@@ -158,6 +129,88 @@ class AdminNotice {
         ];
 
         return $notices;
+    }
+
+    /**
+     * Say where a stopped update stopped, why, and how to carry on
+     *
+     * Calm and exact, so an administrator can act on it without fearing for the store.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param array $failed The stopped update, from Manager::get_failed_update()
+     *
+     * @return string
+     */
+    protected static function get_stopped_description( array $failed ) {
+        $message = rtrim( $failed['message'], '.' );
+
+        // The finish job names no upgrader: every update ran and only the last step is left.
+        if ( '' === $failed['upgrader'] ) {
+            return sprintf(
+                /* translators: %s: error message */
+                __( 'Every update ran, but the last step did not finish: %s. Click Run Again to finish the update.', 'dokan-lite' ),
+                $message
+            );
+        }
+
+        $upgrader = StatusSection::get_upgrader_label( $failed['upgrader'] );
+        $reason   = $failed['reason'] ?? 'error';
+
+        if ( 'timeout' === $reason ) {
+            // A job past Action Scheduler's time limit may still be running, and Run Again would run the same update twice.
+            $stopped = sprintf(
+                /* translators: %s: update name, e.g. Dokan Lite 5.0.0 */
+                __( 'The update at %s is taking longer than expected and may still be running.', 'dokan-lite' ),
+                $upgrader
+            );
+            $next = sprintf(
+                /* translators: %s: update name, e.g. Dokan Lite 5.0.0 */
+                __( 'If it finishes, the update carries on by itself. If this notice is still here after a few minutes, click Run Again to continue from %s.', 'dokan-lite' ),
+                $upgrader
+            );
+        } elseif ( 'cancelled' === $reason ) {
+            // A cancelled job has no error to fix.
+            $stopped = sprintf(
+                /* translators: %s: update name, e.g. Dokan Lite 5.0.0 */
+                __( 'The update stopped at %s because its job was cancelled.', 'dokan-lite' ),
+                $upgrader
+            );
+            $next = sprintf(
+                /* translators: %s: update name, e.g. Dokan Lite 5.0.0 */
+                __( 'Click Run Again to continue from %s.', 'dokan-lite' ),
+                $upgrader
+            );
+        } else {
+            $stopped = sprintf(
+                /* translators: 1: update name, e.g. Dokan Lite 5.0.0, 2: error message */
+                __( 'The update stopped at %1$s with this error: %2$s.', 'dokan-lite' ),
+                $upgrader,
+                $message
+            );
+            $next = sprintf(
+                /* translators: %s: update name, e.g. Dokan Lite 5.0.0 */
+                __( 'Fix the error, then click Run Again to continue from %s.', 'dokan-lite' ),
+                $upgrader
+            );
+        }
+
+        $waiting = '';
+
+        if ( $failed['waiting'] ) {
+            $waiting = ' ' . sprintf(
+                /* translators: %d: how many updates have not run yet */
+                _n(
+                    'The %d update after it has not run yet, so it changed nothing.',
+                    'The %d updates after it have not run yet, so they changed nothing.',
+                    $failed['waiting'],
+                    'dokan-lite'
+                ),
+                $failed['waiting']
+            );
+        }
+
+        return $stopped . $waiting . ' ' . $next;
     }
 
     /**

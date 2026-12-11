@@ -289,6 +289,7 @@ class ManagerTest extends DokanTestCase {
             [
                 'upgrader' => V_9_9_1::class,
                 'message'  => 'Could not add the vendor_earning column to the dokan_vendor_balance table.',
+                'reason'   => 'error',
                 'waiting'  => 1,
             ],
             dokan()->upgrades->get_failed_update()
@@ -339,6 +340,12 @@ class ManagerTest extends DokanTestCase {
         $this->assertSame( V_9_9_1::class, dokan()->upgrades->get_failed_update()['upgrader'] );
         $this->assertSame( [ 'Dokan Data Update Needs Attention' ], $this->get_notice_titles() );
 
+        $description = AdminNotice::show_notice( [] )[0]['description'];
+
+        $this->assertStringContainsString( 'The update at Dokan Lite 9.9.1 is taking longer than expected and may still be running.', $description );
+        $this->assertStringContainsString( 'If this notice is still here after a few minutes, click Run Again to continue from Dokan Lite 9.9.1.', $description );
+        $this->assertStringNotContainsString( 'Fix the error', $description, 'A second click while the job still runs would run the upgrader twice.' );
+
         // The job was only slow: its process finishes after Action Scheduler gave up on it.
         dokan()->upgrades->run_update_callback( V_9_9_1::class );
 
@@ -358,6 +365,44 @@ class ManagerTest extends DokanTestCase {
         $this->assertSame( '9.9.0', get_option( 'dokan_test_db_version' ) );
         $this->assertSame( V_9_9_1::class, dokan()->upgrades->get_failed_update()['upgrader'] );
         $this->assertSame( [ 'Dokan Data Update Needs Attention' ], $this->get_notice_titles() );
+
+        $description = AdminNotice::show_notice( [] )[0]['description'];
+
+        $this->assertStringContainsString( 'The update stopped at Dokan Lite 9.9.1 because its job was cancelled. The 1 update after it has not run yet, so it changed nothing. Click Run Again to continue from Dokan Lite 9.9.1.', $description );
+        $this->assertStringNotContainsString( 'Fix the error', $description, 'A cancelled job has no error to fix.' );
+    }
+
+    public function test_a_finish_job_that_fails_can_be_run_again() {
+        wp_set_current_user( $this->admin_id );
+
+        dokan()->upgrades->do_upgrade();
+        $this->run_job( $this->get_pending( Manager::UPDATE_HOOK )[0] );
+        $this->run_job( $this->get_pending( Manager::UPDATE_HOOK )[0] );
+
+        // Another plugin's callback throws on the finished hook, so the finish job fails after every upgrader ran.
+        $throw = function () {
+            throw new Exception( 'Could not refresh the vendor dashboard cache.' );
+        };
+
+        add_action( 'dokan_upgrade_finished', $throw );
+        $this->run_job( $this->get_pending( Manager::FINISH_HOOK )[0] );
+        remove_action( 'dokan_upgrade_finished', $throw );
+
+        $this->assertFalse( get_option( Manager::DONE_OPTION ) );
+        $this->assertSame( [ 'Dokan Data Update Needs Attention' ], $this->get_notice_titles(), 'The update does not end without a notice.' );
+        $this->assertStringContainsString(
+            'Every update ran, but the last step did not finish: Could not refresh the vendor dashboard cache. Click Run Again to finish the update.',
+            AdminNotice::show_notice( [] )[0]['description']
+        );
+        $this->assertTrue( dokan()->upgrades->can_start_update() );
+
+        dokan()->upgrades->do_upgrade();
+
+        $this->assertSame( [], $this->get_pending( Manager::UPDATE_HOOK ), 'No upgrader runs a second time.' );
+
+        $this->run_job( $this->get_pending( Manager::FINISH_HOOK )[0] );
+
+        $this->assertSame( [ 'Dokan Data Update Complete' ], $this->get_notice_titles() );
     }
 
     public function test_a_failed_job_of_another_plugin_is_ignored() {

@@ -281,10 +281,11 @@ class Manager {
     }
 
     /**
-     * Stop the update when one of its upgrader jobs fails or is cancelled
+     * Stop the update when one of its jobs fails or is cancelled
      *
      * A later upgrader would raise the stored version past the failed one,
-     * and the failed one would never run again.
+     * and the failed one would never run again. A finish job that fails
+     * would leave the update without its last step and without a notice.
      *
      * @since DOKAN_SINCE
      *
@@ -296,20 +297,31 @@ class Manager {
     public function stop_after_failure( $action_id, $error = null ) {
         $action = \ActionScheduler::store()->fetch_action( $action_id );
 
-        if ( self::UPDATE_HOOK !== $action->get_hook() ) {
+        if ( ! in_array( $action->get_hook(), [ self::UPDATE_HOOK, self::FINISH_HOOK ], true ) ) {
             return;
         }
 
-        // The first failure of a run is the one to show; cancelling the other jobs below can report again.
+        // The first failure of a run is the one to show; a job that outlived its time limit can fail again later.
         if ( get_option( self::FAILED_OPTION ) ) {
             return;
         }
 
+        // The finish job has no upgrader: every upgrader ran and only the last step is left.
         $upgrader = $action->get_args()['upgrader'] ?? '';
+
+        // The notice words a job that may still be running, or was cancelled, differently from an error.
+        $reason = 'error';
+
+        if ( is_numeric( $error ) ) {
+            $reason = 'timeout';
+        } elseif ( null === $error ) {
+            $reason = 'cancelled';
+        }
 
         $failed = [
             'upgrader' => is_string( $upgrader ) ? $upgrader : '',
             'message'  => $this->get_failure_message( $error ),
+            'reason'   => $reason,
         ];
 
         update_option( self::FAILED_OPTION, $failed, false );
@@ -345,7 +357,9 @@ class Manager {
     }
 
     /**
-     * Get the upgrader a failed update stopped at, its error and how many upgraders wait after it
+     * Get the upgrader a failed update stopped at, its error, why it stopped and how many upgraders wait after it
+     *
+     * The upgrader is empty when the finish job is the one that failed.
      *
      * @since DOKAN_SINCE
      *
