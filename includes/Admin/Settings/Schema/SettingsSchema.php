@@ -1544,6 +1544,53 @@ class SettingsSchema {
                     'field'  => 'dokan_any_category_selection',
                 ],
             ],
+            [
+                'id'          => 'product_status',
+                'type'        => 'field',
+                'variant'     => 'radio_capsule',
+                'section_id'  => 'vendor_capabilities',
+                'title'       => esc_html__( 'Product Status', 'dokan-lite' ),
+                'description' => esc_html__( 'The status of a product when a vendor creates or updates it.', 'dokan-lite' ),
+                'tooltip'     => esc_html__( 'The status of a product when a vendor creates or updates it.', 'dokan-lite' ),
+                'default'     => 'pending',
+                'options'     => [
+                    [
+                        'title' => esc_html__( 'Published', 'dokan-lite' ),
+                        'value' => 'publish',
+                    ],
+                    [
+                        'title' => esc_html__( 'Pending Review', 'dokan-lite' ),
+                        'value' => 'pending',
+                    ],
+                ],
+                'legacy_key'  => [
+                    'option' => 'dokan_selling',
+                    'field'  => 'product_status',
+                ],
+            ],
+            [
+                'id'          => 'vendor_product_category_selection_mode',
+                'type'        => 'field',
+                'variant'     => 'radio_capsule',
+                'section_id'  => 'vendor_capabilities',
+                'title'       => esc_html__( 'Category Selection', 'dokan-lite' ),
+                'description' => esc_html__( 'Control how vendors assign categories to their products.', 'dokan-lite' ),
+                'default'     => 'single',
+                'options'     => [
+                    [
+                        'title' => esc_html__( 'Single', 'dokan-lite' ),
+                        'value' => 'single',
+                    ],
+                    [
+                        'title' => esc_html__( 'Multiple', 'dokan-lite' ),
+                        'value' => 'multiple',
+                    ],
+                ],
+                'legacy_key'  => [
+                    'option' => 'dokan_selling',
+                    'field'  => 'product_category_style',
+                ],
+            ],
         ];
     }
 

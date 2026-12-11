@@ -9,6 +9,7 @@ use WeDevs\Dokan\Admin\Settings\Repository\LegacySettingsRepository;
 use WeDevs\Dokan\Admin\Settings\Repository\LegacySettingsRepositoryInterface;
 use WeDevs\Dokan\Admin\Settings\Repository\SettingsRepository;
 use WeDevs\Dokan\Admin\Settings\Repository\SettingsRepositoryInterface;
+use WeDevs\Dokan\Admin\Settings\Schema\DuplicateFieldRemover;
 use WeDevs\Dokan\Admin\Settings\Schema\SchemaValidator;
 use WeDevs\Dokan\Admin\Settings\Schema\SettingsRegistry;
 use WeDevs\Dokan\DependencyManagement\BaseServiceProvider;
@@ -30,6 +31,7 @@ class AdminSettingsServiceProvider extends BaseServiceProvider {
         LegacySettingsRepository::class,
         BridgeBootstrap::class,
         LegacyMirror::class,
+        DuplicateFieldRemover::class,
     ];
 
 	/**

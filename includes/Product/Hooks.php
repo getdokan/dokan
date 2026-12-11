@@ -32,6 +32,9 @@ class Hooks {
         add_action( 'woocommerce_new_product', [ $this, 'update_category_data_for_new_and_update_product' ], 10, 1 );
         add_action( 'woocommerce_update_product', [ $this, 'update_category_data_for_new_and_update_product' ], 10, 1 );
         add_filter( 'dokan_post_status', [ $this, 'set_product_status' ], 1, 2 );
+        // Keeps the priority it had in Dokan Pro, so it still has the last word over the callbacks at 1 and 2.
+        add_filter( 'dokan_post_status', [ $this, 'offer_publish_status' ], 3, 2 );
+        add_filter( 'dokan_get_default_product_status', [ $this, 'apply_product_status_setting' ], 10, 1 );
         add_action( 'dokan_new_product_added', [ $this, 'set_new_product_email_status' ], 1, 1 );
 
         // Add WooCommerce product brands support.
@@ -577,6 +580,57 @@ class Hooks {
         }
 
         return $all_statuses;
+    }
+
+    /**
+     * Offer "Published" to a vendor whose products go live without review.
+     *
+     * @since DOKAN_SINCE Moved from Dokan Pro.
+     *
+     * @param array $all_statuses Statuses the vendor can pick, as status => label.
+     * @param int   $product_id   Product ID.
+     *
+     * @return array
+     */
+    public function offer_publish_status( $all_statuses, $product_id ) {
+        $product = wc_get_product( $product_id );
+
+        if ( ! $product ) {
+            return $all_statuses;
+        }
+
+        $vendor_id = dokan_get_vendor_by_product( $product_id, true );
+
+        if ( 'publish' !== dokan_get_default_product_status( $vendor_id ) ) {
+            return $all_statuses;
+        }
+
+        $all_statuses['publish'] = dokan_get_post_status( 'publish' );
+
+        // A product that is waiting for review can stay there; any other one has no use for that status.
+        if ( 'pending' !== $product->get_status() ) {
+            unset( $all_statuses['pending'] );
+        }
+
+        return $all_statuses;
+    }
+
+    /**
+     * Apply the store-wide Product Status setting to the default status of a vendor's product.
+     *
+     * @since DOKAN_SINCE Moved from Dokan Pro.
+     *
+     * @param string $status Default product status so far.
+     *
+     * @return string
+     */
+    public function apply_product_status_setting( $status ) {
+        // Direct Publishing already publishes; every other vendor follows the store-wide setting.
+        if ( 'publish' === $status ) {
+            return $status;
+        }
+
+        return dokan_get_option( 'product_status', 'dokan_selling', 'pending' );
     }
 
     /**
