@@ -1,5 +1,5 @@
 import { StatusElement } from '../Status';
-import SettingsParser from '../SettingsParser';
+import Children from '../Children';
 
 const Section = ( { element }: { element: StatusElement } ) => {
     return (
@@ -15,16 +15,7 @@ const Section = ( { element }: { element: StatusElement } ) => {
                 ) }
             </div>
             <div className="bg-white py-5 px-5 flex flex-col gap-4 sm:p-6 ">
-                { ( element?.children || [] ).map( ( child ) => {
-                    return (
-                        <SettingsParser
-                            element={ child }
-                            key={
-                                element.hook_key + '-' + child.id + '-parser'
-                            }
-                        />
-                    );
-                } ) }
+                <Children parent={ element } />
             </div>
         </div>
     );

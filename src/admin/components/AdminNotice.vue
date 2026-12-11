@@ -71,12 +71,38 @@ export default {
             loading: false,
             button_text: '',
             current_notice: 1,
-            task_completed: false
+            task_completed: false,
+            refresh_timer: null
+        }
+    },
+
+    computed: {
+        // A notice can ask for the notices to be fetched again, e.g. while the data update runs.
+        refreshInterval() {
+            const notice = this.notices.find( ( item ) => item.refresh_interval );
+
+            return notice ? notice.refresh_interval : 0;
+        }
+    },
+
+    watch: {
+        refreshInterval( seconds ) {
+            clearInterval( this.refresh_timer );
+
+            if ( seconds ) {
+                // A hidden tab waits; it catches up at its next tick after it is shown again.
+                this.refresh_timer = setInterval( () => document.hidden || this.fetch(), seconds * 1000 );
+            }
         }
     },
 
     created() {
         this.fetch();
+    },
+
+    beforeDestroy() {
+        clearInterval( this.timer );
+        clearInterval( this.refresh_timer );
     },
 
     methods: {
@@ -90,7 +116,7 @@ export default {
                 },
             } ).done( response => {
                 // Add close action to notices with show_close_button
-                this.notices = response
+                const notices = response
                     .filter( notice => notice.description || notice.title )
                     .map( notice => {
                         if ( notice.show_close_button ) {
@@ -110,7 +136,16 @@ export default {
                         }
                         return notice;
                     } );
+
+                clearInterval( this.timer );
+                this.notices = notices;
+                this.current_notice = Math.min( this.current_notice, notices.length ) || 1;
                 this.startAutoSlide();
+            } ).fail( ( xhr ) => {
+                // The session or its nonce is gone, so every further request would fail the same way.
+                if ( [ 401, 403 ].includes( xhr.status ) ) {
+                    clearInterval( this.refresh_timer );
+                }
             } );
         },
 
@@ -190,6 +225,12 @@ export default {
                 .then(() => {
                     this.button_text = action.completed_text ? action.completed_text : action.text;
                     this.task_completed = true;
+
+                    // Fetch the notices again instead of reloading the page.
+                    if ( action.refresh ) {
+                        this.fetch();
+                        return;
+                    }
 
                     // Remove notice and slide to next
                     this.notices.splice(index, 1);
