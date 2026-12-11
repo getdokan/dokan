@@ -796,7 +796,7 @@ Edge cases:
 
 **Question:** When a vendor picks a sub-category for a product, which categories does the product actually end up in? Can a vendor pick more than one category?
 
-**Settings assumed:** `dokan_any_category_selection` = `off` (default) versus `on`; `product_category_style` = `single` (the default, and the only value on Lite alone) versus `multiple` (only when an add-on provides the setting).
+**Settings assumed:** `dokan_any_category_selection` = `off` (default) versus `on`; `product_category_style` = `single` (the default) versus `multiple` (Store Admin: Settings → Vendor → Vendor Capabilities → "Category Selection").
 
 **Expected answer:**
 
@@ -812,7 +812,7 @@ Worked example. The tree is Men (id 10) > Clothing (id 20) > T-Shirts (id 30). T
 - Setting `off`: `get_ancestors(30)` returns [20, 10], merged with [30], so the product gets 3 categories: {20, 10, 30}. `chosen_product_cat` = [30].
 - Setting `on`: the product gets 1 category: {30}. `chosen_product_cat` = [30].
 
-**B) `dokan_selling[product_category_style]`**, read by `Helper::product_category_selection_is_single()`. It defaults to `single`. Lite registers no admin field for it, so on Lite alone it is always `single`; an add-on can provide the Single/Multiple choice.
+**B) `dokan_selling[product_category_style]`**, read by `Helper::product_category_selection_is_single()`. It defaults to `single`. The Store Admin changes it with the "Category Selection" field under Settings → Vendor → Vendor Capabilities (`lite:includes/Admin/Settings/Schema/SettingsSchema.php::vendor_page()`, field `vendor_product_category_selection_mode`).
 
 - `single`: the classic edit form keeps only the first chosen category (`reset()`). REST product create rejects more than one category with error `dokan_product_category_no_more_one`. Every product must have a category; REST returns `dokan_product_category` when none is given.
 - `multiple`: all chosen categories are kept. Example with setting A `off`: the Vendor picks T-Shirts (30) and Shoes (40, child of Men 10). Merging [20, 10, 30] and [10, 40] gives 4 unique categories: {10, 20, 30, 40}. With setting A `on`, the product gets 2 categories: {30, 40}.

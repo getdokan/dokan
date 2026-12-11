@@ -32,8 +32,9 @@ class Hooks {
         add_action( 'woocommerce_new_product', [ $this, 'update_category_data_for_new_and_update_product' ], 10, 1 );
         add_action( 'woocommerce_update_product', [ $this, 'update_category_data_for_new_and_update_product' ], 10, 1 );
         add_filter( 'dokan_post_status', [ $this, 'set_product_status' ], 1, 2 );
-        // Runs after the status callbacks at priority 1 and 2, which narrow the list first.
+        // Keeps the priority it had in Dokan Pro, so it still has the last word over the callbacks at 1 and 2.
         add_filter( 'dokan_post_status', [ $this, 'offer_publish_status' ], 3, 2 );
+        add_filter( 'dokan_get_default_product_status', [ $this, 'apply_product_status_setting' ], 10, 1 );
         add_action( 'dokan_new_product_added', [ $this, 'set_new_product_email_status' ], 1, 1 );
 
         // Add WooCommerce product brands support.
@@ -612,6 +613,24 @@ class Hooks {
         }
 
         return $all_statuses;
+    }
+
+    /**
+     * Apply the store-wide Product Status setting to the default status of a vendor's product.
+     *
+     * @since DOKAN_SINCE Moved from Dokan Pro.
+     *
+     * @param string $status Default product status so far.
+     *
+     * @return string
+     */
+    public function apply_product_status_setting( $status ) {
+        // Direct Publishing already publishes; every other vendor follows the store-wide setting.
+        if ( 'publish' === $status ) {
+            return $status;
+        }
+
+        return dokan_get_option( 'product_status', 'dokan_selling', 'pending' );
     }
 
     /**

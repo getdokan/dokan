@@ -9,6 +9,7 @@ use WeDevs\Dokan\Contracts\Hookable;
  *
  * Dokan Lite registers Product Status and Category Selection. A Dokan Pro version
  * that registers them too would show each field twice on the settings screen.
+ * This class can be deleted once every supported Dokan Pro version leaves both fields to Dokan Lite.
  *
  * @since DOKAN_SINCE
  */
@@ -46,7 +47,8 @@ class DuplicateFieldRemover implements Hookable {
         foreach ( $elements as $index => $element ) {
             $id = $element['id'] ?? '';
 
-            if ( ! in_array( $id, self::FIELD_IDS, true ) ) {
+            // A page or section may share an id with a field, so only fields count as duplicates.
+            if ( 'field' !== ( $element['type'] ?? '' ) || ! in_array( $id, self::FIELD_IDS, true ) ) {
                 continue;
             }
 
