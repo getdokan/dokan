@@ -17,6 +17,13 @@ use WC_Product;
 class Hooks {
 
     /**
+     * Whether a background status revert is saving a product.
+     *
+     * @var bool
+     */
+    protected $reverting_status = false;
+
+    /**
      * Load autometically when class initiate
      *
      * @since 3.0.0
@@ -34,6 +41,8 @@ class Hooks {
         add_filter( 'dokan_post_status', [ $this, 'set_product_status' ], 1, 2 );
         add_action( 'dokan_new_product_added', [ $this, 'set_new_product_email_status' ], 1, 1 );
         add_action( 'pending_to_publish', [ $this, 'send_notification_on_product_publish' ] );
+        add_action( 'dokan_product_status_revert_before_save', [ $this, 'start_status_revert' ] );
+        add_action( 'dokan_product_status_revert_after_save', [ $this, 'end_status_revert' ] );
 
         // Add WooCommerce product brands support.
         add_action( 'dokan_new_product_added', [ $this, 'update_product_brands_by_id' ], 10, 2 );
@@ -611,14 +620,36 @@ class Hooks {
             return;
         }
 
-        // A vendor publishing their own product is not an approval.
-        if ( get_current_user_id() === (int) $post->post_author ) {
+        // A vendor (or their staff) publishing their own product, or a status revert, is not an approval.
+        if ( $this->reverting_status || dokan_get_current_user_id() === (int) $post->post_author ) {
             return;
         }
 
         $seller = get_user_by( 'id', $post->post_author );
 
         do_action( 'dokan_pending_product_published_notification', $post, $seller );
+    }
+
+    /**
+     * Mark that a background status revert is saving a product.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return void
+     */
+    public function start_status_revert() {
+        $this->reverting_status = true;
+    }
+
+    /**
+     * Clear the status revert mark.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return void
+     */
+    public function end_status_revert() {
+        $this->reverting_status = false;
     }
 
     /**
