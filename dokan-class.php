@@ -273,7 +273,10 @@ final class WeDevs_Dokan {
 
         add_action( 'widgets_init', [ $this, 'register_widgets' ] );
 
-        $hooks = $this->get_container()->get( Hookable::class );
+        // Keep the daily cron from failing when no add-on hooks into it.
+        add_action( 'dokan_daily_midnight_cron', '__return_null' );
+
+        $hooks =$this->get_container()->get( Hookable::class );
         foreach ( $hooks as $hook ) {
             $hook->register_hooks();
         }
