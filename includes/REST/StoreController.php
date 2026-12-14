@@ -54,133 +54,7 @@ class StoreController extends WP_REST_Controller {
                     'methods'             => WP_REST_Server::CREATABLE,
                     'callback'            => [ $this, 'create_store' ],
                     'permission_callback' => [ $this, 'permission_check_for_manageable_part' ],
-                    'args' => [
-                        'user_login' => [
-                            'required'    => false,
-                            'type'        => 'string',
-                            'description' => __( 'The username for the store owner. If not provided, it will be auto-generated.', 'dokan-lite' ),
-                        ],
-                        'email' => [
-                            'required'    => true,
-                            'type'        => 'string',
-                            'format'      => 'email',
-                            'description' => __( 'The email address for the store owner.', 'dokan-lite' ),
-                        ],
-                        'store_name' => [
-                            'required'    => true,
-                            'type'        => 'string',
-                            'description' => __( 'The name of the store.', 'dokan-lite' ),
-                        ],
-                        'social' => [
-                            'required'    => false,
-                            'type'        => 'array',
-                            'items'       => [
-                                'type' => 'string',
-                            ],
-                            'description' => __( 'An array of social media details for the store.', 'dokan-lite' ),
-                        ],
-                        'payment' => [
-                            'required'    => false,
-                            'type'        => 'object',
-                            'properties'  => array(
-                                'paypal' => array(
-                                    'type' => 'array',
-                                    'items' => array(
-                                        'type' => 'string',
-                                    )
-                                ),
-                                'bank' => array(
-                                    'type' => 'array',
-                                    'items' => array(
-                                        'type' => 'string',
-                                    )
-                                )
-                            ),
-                            'description' => __( 'Payment details for the store. E.g., PayPal or bank details.', 'dokan-lite' ),
-                        ],
-                        'phone' => [
-                            'required'    => false,
-                            'type'        => 'string',
-                            'description' => __( 'The contact phone number for the store.', 'dokan-lite' ),
-                        ],
-                        'show_email' => [
-                            'required'    => false,
-                            'type'        => 'string',
-                            'description' => __( 'Whether to show the store email publicly.', 'dokan-lite' ),
-                        ],
-                        'address' => [
-                            'required'    => false,
-                            'type'        => 'array',
-                            'items'       => [
-                                'type' => 'string'
-                            ],
-                            'description' => __( 'Address details of the store.', 'dokan-lite' ),
-                        ],
-                        'location' => [
-                            'required'    => false,
-                            'type'        => 'string',
-                            'description' => __( 'Geographical location of the store.', 'dokan-lite' ),
-                        ],
-                        'banner_id' => [
-                            'required'    => false,
-                            'type'        => 'integer',
-                            'description' => __( 'ID of the banner image for the store.', 'dokan-lite' ),
-                        ],
-                        'icon' => [
-                            'required'    => false,
-                            'type'        => 'string',
-                            'description' => __( 'URL of the icon image for the store.', 'dokan-lite' ),
-                        ],
-                        'gravatar_id' => [
-                            'required'    => false,
-                            'type'        => 'integer',
-                            'description' => __( 'ID of the gravatar image for the store.', 'dokan-lite' ),
-                        ],
-                        'enable_tnc' => [
-                            'required'    => false,
-                            'type'        => 'string',
-                            'description' => __( 'Enable Terms and Conditions for the store.', 'dokan-lite' ),
-                        ],
-                        'store_tnc' => [
-                            'required'    => false,
-                            'type'        => 'string',
-                            'description' => __( 'Terms and Conditions text for the store.', 'dokan-lite' ),
-                        ],
-                        'show_min_order_discount' => [
-                            'required'    => false,
-                            'type'        => 'string',
-                            'description' => __( 'Whether to show minimum order discount information.', 'dokan-lite' ),
-                        ],
-                        'store_seo' => [
-                            'required'    => false,
-                            'type'        => 'array',
-                            'items'       => [
-                                'type' => 'string'
-                            ],
-                            'description' => __( 'SEO metadata for the store.', 'dokan-lite' ),
-                        ],
-                        'store_open_close' => [
-                            'required'    => false,
-                            'type'        => 'array',
-                            'items'       => array(
-                                'type'  => 'object',
-                                'properties' => array(
-                                    'day' => array(
-                                        'type' => 'array',
-                                        'items' => array(
-                                            'type' => 'string',
-                                        )
-                                    )
-                                )
-                            ),
-                            'description' => __( 'Opening and closing times for the store.', 'dokan-lite' ),
-                        ],
-                        'notify_vendor' => [
-                            'required'    => false,
-                            'type'        => 'boolean',
-                            'description' => __( 'Whether to notify the vendor after creation.', 'dokan-lite' ),
-                        ],
-                    ],
+                    'args'                => $this->get_create_store_args(),
                 ],
             ]
         );
@@ -261,22 +135,19 @@ class StoreController extends WP_REST_Controller {
                     'methods'             => WP_REST_Server::READABLE,
                     'callback'            => [ $this, 'check_store_availability' ],
                     'permission_callback' => '__return_true',
-                    'args' => [
+                    'args'                => [
                         'store_slug' => [
-                            'required' => false,
-                            'type' => 'string',
-                            'description' => __( 'Slug of the store to check availability.', 'dokan-lite' ),
+                            'description' => __( 'Store URL slug to check availability for.', 'dokan-lite' ),
+                            'type'        => 'string',
                         ],
-                        'username' => [
-                            'required' => false,
-                            'type' => 'string',
-                            'description' => __( 'Username to check availability.', 'dokan-lite' ),
+                        'username'   => [
+                            'description' => __( 'Username to check availability for.', 'dokan-lite' ),
+                            'type'        => 'string',
                         ],
-                        'email' => [
-                            'required' => false,
-                            'type' => 'string',
-                            'description' => __( 'Email address to check availability.', 'dokan-lite' ),
-                            'format' => 'email',
+                        // No `format`: the form checks while the admin types, and the callback answers an invalid email itself.
+                        'email'      => [
+                            'description' => __( 'Email address to check availability for.', 'dokan-lite' ),
+                            'type'        => 'string',
                         ],
                     ],
                 ],
@@ -1345,6 +1216,163 @@ class StoreController extends WP_REST_Controller {
         }
 
         return rest_ensure_response( $category_data );
+    }
+
+    /**
+     * Arguments accepted when an admin creates a store.
+     *
+     * The types follow what the admin forms, the REST API tests and the store response send, so the schema documents
+     * the endpoint without rejecting a payload create_store() already accepts. Nothing is required here because
+     * create_store() never required these fields.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return array
+     */
+    protected function get_create_store_args(): array {
+        // Yes/no flags arrive as booleans from the admin forms and as 'yes'/'no' from other clients; string first keeps 'yes'/'no' as sent.
+        $flag = [ 'string', 'boolean' ];
+
+        // Attachment IDs arrive as an empty string until an image is picked.
+        $attachment_id = [ 'integer', 'string' ];
+
+        return [
+            'user_login'              => [
+                'description' => __( 'Username for the store owner.', 'dokan-lite' ),
+                'type'        => 'string',
+            ],
+            'email'                   => [
+                'description' => __( 'Email address for the store owner.', 'dokan-lite' ),
+                'type'        => 'string',
+            ],
+            'store_name'              => [
+                'description' => __( 'Name of the store.', 'dokan-lite' ),
+                'type'        => 'string',
+            ],
+            'social'                  => [
+                'description'          => __( 'Social profile URLs keyed by network, e.g. fb, twitter, instagram.', 'dokan-lite' ),
+                'type'                 => 'object',
+                'additionalProperties' => [
+                    'type' => 'string',
+                ],
+            ],
+            'payment'                 => [
+                'description' => __( 'Withdraw method details keyed by method, e.g. paypal, bank.', 'dokan-lite' ),
+                'type'        => 'object',
+                'properties'  => [
+                    'paypal' => [
+                        'description' => __( 'PayPal details.', 'dokan-lite' ),
+                        'type'        => 'object',
+                        'properties'  => [
+                            'email' => [
+                                'description' => __( 'PayPal email address.', 'dokan-lite' ),
+                                'type'        => 'string',
+                            ],
+                        ],
+                    ],
+                    'bank'   => [
+                        'description' => __( 'Bank account details, e.g. ac_name, ac_number, bank_name, routing_number, iban, swift.', 'dokan-lite' ),
+                        'type'        => 'object',
+                    ],
+                ],
+            ],
+            'phone'                   => [
+                'description' => __( 'Store phone number.', 'dokan-lite' ),
+                'type'        => 'string',
+            ],
+            'show_email'              => [
+                'description' => __( 'Whether to show the store email publicly.', 'dokan-lite' ),
+                'type'        => $flag,
+            ],
+            'address'                 => [
+                'description' => __( 'Store address.', 'dokan-lite' ),
+                'type'        => 'object',
+                'properties'  => [
+                    'street_1' => [
+                        'description' => __( 'Street address.', 'dokan-lite' ),
+                        'type'        => 'string',
+                    ],
+                    'street_2' => [
+                        'description' => __( 'Apartment, suite, etc.', 'dokan-lite' ),
+                        'type'        => 'string',
+                    ],
+                    'city'     => [
+                        'description' => __( 'City.', 'dokan-lite' ),
+                        'type'        => 'string',
+                    ],
+                    'zip'      => [
+                        'description' => __( 'Postcode.', 'dokan-lite' ),
+                        'type'        => [ 'string', 'integer' ],
+                    ],
+                    'state'    => [
+                        'description' => __( 'State code.', 'dokan-lite' ),
+                        'type'        => 'string',
+                    ],
+                    'country'  => [
+                        'description' => __( 'Country code.', 'dokan-lite' ),
+                        'type'        => 'string',
+                    ],
+                ],
+            ],
+            'location'                => [
+                'description' => __( 'Store map location as "latitude,longitude".', 'dokan-lite' ),
+                'type'        => 'string',
+            ],
+            'banner_id'               => [
+                'description' => __( 'Attachment ID of the store banner.', 'dokan-lite' ),
+                'type'        => $attachment_id,
+            ],
+            'icon'                    => [
+                'description' => __( 'Store icon URL.', 'dokan-lite' ),
+                'type'        => 'string',
+            ],
+            'gravatar_id'             => [
+                'description' => __( 'Attachment ID of the store profile picture.', 'dokan-lite' ),
+                'type'        => $attachment_id,
+            ],
+            'enable_tnc'              => [
+                'description' => __( 'Whether the store shows its terms and conditions.', 'dokan-lite' ),
+                'type'        => $flag,
+            ],
+            'store_tnc'               => [
+                'description' => __( 'Store terms and conditions text.', 'dokan-lite' ),
+                'type'        => 'string',
+            ],
+            'show_min_order_discount' => [
+                'description' => __( 'Whether to show the minimum order discount.', 'dokan-lite' ),
+                'type'        => $flag,
+            ],
+            'store_seo'               => [
+                'description' => __( 'Store SEO meta keyed by field.', 'dokan-lite' ),
+                'type'        => 'object',
+            ],
+            'store_open_close'        => [
+                'description' => __( 'Store opening hours.', 'dokan-lite' ),
+                'type'        => 'object',
+                'properties'  => [
+                    'enabled'      => [
+                        'description' => __( 'Whether opening hours are enabled.', 'dokan-lite' ),
+                        'type'        => $flag,
+                    ],
+                    'time'         => [
+                        'description' => __( 'Opening and closing times keyed by day, e.g. monday.', 'dokan-lite' ),
+                        'type'        => 'object',
+                    ],
+                    'open_notice'  => [
+                        'description' => __( 'Notice shown while the store is open.', 'dokan-lite' ),
+                        'type'        => 'string',
+                    ],
+                    'close_notice' => [
+                        'description' => __( 'Notice shown while the store is closed.', 'dokan-lite' ),
+                        'type'        => 'string',
+                    ],
+                ],
+            ],
+            'notify_vendor'           => [
+                'description' => __( 'Whether to email the new vendor about the account.', 'dokan-lite' ),
+                'type'        => $flag,
+            ],
+        ];
     }
 
     /**
