@@ -4,6 +4,76 @@
  */
 $changelog = [
     [
+        'version'  => 'Version 5.3.9',
+        'released' => '2026-12-09',
+        'changes'  => [
+            'Improvement' => [
+                [
+                    'title'       => 'The Switch to action on Dokan → Vendors now also shows when the User Switching plugin is missing, offers to install or activate it, and opens the vendor dashboard after switching.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Admins can now make the product description optional for vendors from Dokan Pro\'s Product Form Manager.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Sites that allow usage tracking now also share whether each Dokan admin page uses the old or the new screen.',
+                    'description' => '',
+                ],
+            ],
+            'Fix' => [
+                [
+                    'title'       => 'Prevented vendors from editing, adding or deleting variations on products they don\'t own.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Prevented vendors from changing or deleting terms outside product attributes, such as product categories, through the product attribute terms REST endpoint.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Prevented vendors from saving a negative regular or sale price on their products and variations.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Prevented order notes from running scripts on the order screens by keeping only basic formatting such as bold, italic and links.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Prevented customer notes from running scripts on the vendor order details page.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Prevented post and page content from configuring Dokan\'s date-range picker and tooltips, closing a cross-site scripting vulnerability.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Orders created through the WooCommerce REST API with products from several vendors now get one sub-order per vendor instead of duplicates.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'WooCommerce Analytics Gross Sales now includes multi-vendor orders, so it no longer comes out lower than Net Sales.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'The new vendor dashboard\'s top bar stays at the top of the screen again while scrolling, just below the WordPress admin bar.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'The Orders widget on the vendor dashboard home now sizes its chart to match the order list and moves the chart below the list on narrow screens.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'On phones, tapping a menu item that has a submenu, such as Settings, in the legacy vendor dashboard now opens the submenu instead of leaving the page.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'WooCommerce logs no longer fill up with "Attempted to determine the edit URL for order 0" entries when Dokan is active.',
+                    'description' => '',
+                ],
+            ],
+        ],
+    ],
+    [
         'version'  => 'Version 5.3.8',
         'released' => '2026-11-27',
         'changes'  => [

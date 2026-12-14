@@ -378,6 +378,13 @@ class Products {
                         update_post_meta( $product_id, '_product_image_gallery', implode( ',', $attachment_ids ) );
                     }
 
+                    // Clamp a negative price to empty so it is treated as no price.
+                    foreach ( [ '_regular_price', '_sale_price' ] as $price_key ) {
+                        if ( isset( $postdata[ $price_key ] ) && false !== strpos( (string) wc_format_decimal( $postdata[ $price_key ] ), '-' ) ) {
+                            $postdata[ $price_key ] = '';
+                        }
+                    }
+
                     if ( isset( $postdata['_regular_price'] ) ) {
                         update_post_meta( $product_id, '_regular_price', ( $postdata['_regular_price'] === '' ) ? '' : wc_format_decimal( $postdata['_regular_price'] ) );
                     }
