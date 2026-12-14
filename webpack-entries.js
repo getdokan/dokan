@@ -1,8 +1,11 @@
 const entryPoints = {
-    'dokan-tailwind': './src/tailwind.css',
+    // Single Tailwind CSS entry - all other modules use this shared bundle
+    'dokan-tailwind': './src/base-tailwind.css',
 
     frontend: './src/dashboard/index.tsx',
     'dokan-admin-dashboard': './src/admin/dashboard/index.tsx',
+    'dokan-admin-switching': './src/admin/panel-switcher/index.tsx',
+    'dokan-admin-panel-header': './src/admin/header/index.tsx',
     'setup-guide-banner': './src/admin/banner/SetupGuideBanner.tsx',
     'vue-frontend': './src/frontend/main.js',
     'vue-admin': './src/admin/main.js',
@@ -48,8 +51,6 @@ const entryPoints = {
     'page-views': './assets/src/js/page-views.js',
     'dokan-setup-wizard-commission':
         './assets/src/js/setup-wizard/commission/index.js',
-    // Category commission component styles.
-    'dokan-category-commission': '/src/admin/components/Commission/index.js',
     'core-store': {
         import: '/src/stores/core/store.ts',
         library: {
@@ -57,10 +58,21 @@ const entryPoints = {
             type: 'window',
         },
     },
+    'vendors-store': {
+        import: '/src/stores/vendors/store.ts',
+        library: {
+            name: [ 'dokan', 'vendorsStore' ],
+            type: 'window',
+        },
+    },
     'dokan-status': '/src/Status/index.tsx',
+    'dokan-pro-features': '/src/ProFeatures/index.tsx',
+    // TODO BFCM-2026-REMOVE: seasonal page, remove after the campaign.
+    'dokan-black-friday': '/src/BlackFriday/index.tsx',
     'vendor-dashboard/reports/index': './src/vendor-dashboard/reports/index.js',
     // intelligence
     'dokan-intelligence': './src/intelligence/index.tsx',
+    'vendor-dashboard/layout/index': './src/vendor-dashboard/layout/index.tsx',
     'products-store': {
         import: '/src/stores/products/store.ts',
         library: {
@@ -75,6 +87,26 @@ const entryPoints = {
             type: 'window',
         },
     },
+    'product-editor-store': {
+        import: '/src/stores/productEditor/store.ts',
+        library: {
+            name: [ 'dokan', 'productEditorStore' ],
+            type: 'window',
+        },
+    },
+    'product-editor-utils': {
+        import: './src/dashboard/product-editor/exports.ts',
+        library: {
+            name: [ 'dokan', 'productEditor' ],
+            type: 'window',
+        },
+    },
+    'vendor-onboarding': '/assets/src/less/vendor-onboarding.less',
+    'vendor-onboarding-js': './assets/src/js/vendor-onboarding.js',
+    'dokan-admin-commission-suborder-metabox':
+        './src/styles/dokan-admin-commission-suborder-metabox.css',
+
+    'dokan-vue-vendor': './src/styles/vue-vendor.css',
 };
 
 module.exports = entryPoints;

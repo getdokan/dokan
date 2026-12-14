@@ -24,6 +24,7 @@ class WithdrawControllerV2 extends WithdrawController {
      * @return void
      */
     public function register_routes() {
+        parent::register_routes();
         // Get withdraw settings for vendor.
         register_rest_route(
             $this->namespace, '/' . $this->rest_base . '/settings', [
@@ -99,6 +100,7 @@ class WithdrawControllerV2 extends WithdrawController {
         return rest_ensure_response(
             [
                 'withdraw_method' => $default_withdraw_method,
+                'is_manual_withdraw_enable' => ! empty( dokan_get_option( 'disbursement', 'dokan_withdraw' )['manual'] ?? false ),
                 'payment_methods' => array_values( $payment_methods ),
                 'active_methods'  => $active_methods,
                 'setup_url'       => $setup_url,
@@ -142,5 +144,21 @@ class WithdrawControllerV2 extends WithdrawController {
         update_user_meta( $user_id, 'dokan_withdraw_default_method', $method );
 
         return new WP_REST_Response( __( 'Default method update successful.', 'dokan-lite' ), 200 );
+    }
+
+    /**
+     * Get user data.
+     *
+     * @since 4.3.3
+     *
+     * @param int $user_id User ID.
+     *
+     * @return array
+     */
+    public function get_user_data( $user_id ) {
+        $vendor = parent::get_user_data( $user_id );
+        $vendor['balance'] = dokan_get_seller_balance( $user_id, false );
+
+        return $vendor;
     }
 }

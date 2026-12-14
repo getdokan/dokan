@@ -20,6 +20,7 @@ function dokan_product_seller_info( $item_data, $cart_item ) {
     $item_data[] = array(
         'name'  => __( 'Vendor', 'dokan-lite' ),
         'value' => $vendor->get_shop_name(),
+        'type' => 'vendor', // It is required to identify the vendor data type in REST API.
     );
 
     return $item_data;
@@ -227,7 +228,8 @@ function dokan_vendor_quick_edit_data( $column, $post_id ) {
 
         case 'admin_commission':
             $commission = dokan()->commission->get_earning_by_product( $post_id, 'admin' );
-            echo is_numeric( $commission ) ? wc_price( $commission ) : '';
+            $price = is_numeric( $commission ) ? wc_price( $commission ) : '';
+            echo apply_filters( 'dokan_admin_products_list_line_item_commission_view', $price, $commission, $post_id );
 
             break;
 

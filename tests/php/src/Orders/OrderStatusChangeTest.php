@@ -5,6 +5,7 @@ namespace WeDevs\Dokan\Test\Orders;
 use WeDevs\Dokan\Test\DokanTestCase;
 
 /**
+ * @group orders
  * @group order-status
  */
 class OrderStatusChangeTest extends DokanTestCase {
@@ -166,8 +167,12 @@ class OrderStatusChangeTest extends DokanTestCase {
             [ 'pending', 'on-hold' ],
             [ 'on-hold', 'processing' ],
             [ 'processing', 'completed' ],
-            [ 'processing', 'cancelled' ],
+            [ 'pending', 'cancelled' ],
             [ 'completed', 'refunded' ],
+            // The sub-order whitelist has allowed wc-processing => wc-cancelled since
+            // #2354. Cancelling the parent must cancel the vendor's sub-order, otherwise
+            // vendors keep fulfilling an order the customer already cancelled.
+            [ 'processing', 'cancelled' ],
         ];
     }
 

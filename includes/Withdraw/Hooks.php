@@ -2,8 +2,6 @@
 
 namespace WeDevs\Dokan\Withdraw;
 
-use Automattic\WooCommerce\Utilities\NumberUtil;
-
 class Hooks {
 
     /**
@@ -60,7 +58,13 @@ class Hooks {
      * @return array
      */
     public function localize_withdraw_scripts( $localized_args ) {
-        $localized_args['withdraw'] = [ 'paymentSettingUrl' => dokan_get_navigation_url( 'settings/payment' ) ];
+        $localized_args['withdraw'] = apply_filters(
+            'dokan_withdraw_frontend_scripts_localize_args',
+            [
+                'paymentSettingUrl'      => dokan_get_navigation_url( 'settings/payment' ),
+                'isManualWithdrawEnable' => dokan_withdraw_is_manual_request_enabled(),
+            ]
+        );
 
         return $localized_args;
     }
@@ -106,7 +110,11 @@ class Hooks {
     public function update_vendor_balance( $withdraw ) {
         global $wpdb;
 
-        if ( NumberUtil::round( dokan_get_seller_balance( $withdraw->get_user_id(), false ), 2 ) < NumberUtil::round( $withdraw->get_amount(), 2 ) ) {
+        // Compare in integer cents — over-rejecting on float drift would leave an approved withdraw with no offsetting credit row.
+        $balance_cents = (int) round( (float) dokan_get_seller_balance( $withdraw->get_user_id(), false ) * 100 );
+        $amount_cents  = (int) round( (float) $withdraw->get_amount() * 100 );
+
+        if ( $balance_cents < $amount_cents ) {
             return;
         }
 

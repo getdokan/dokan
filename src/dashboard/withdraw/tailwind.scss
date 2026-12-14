@@ -1,5 +1,4 @@
-@use '../../base-tailwind';
-@config './withdraw-tailwind.config.js';
+/* Module-specific styles - Tailwind loaded via dokan-tailwind bundle */
 
 @mixin windraw-reset {
     button:focus,
@@ -58,4 +57,8 @@
 
 .dokan-withdraw-style-reset {
     @include windraw-reset;
+}
+
+body:has(.dokan-withdraw-wrapper) .dokan-toaster {
+    z-index: 100001 !important;
 }

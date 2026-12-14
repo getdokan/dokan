@@ -3,6 +3,7 @@
         <div class="dokan-settings">
             <h1 style="margin-bottom: 15px;">{{ __( 'Settings', 'dokan-lite' ) }}</h1>
             <AdminNotice></AdminNotice>
+            <AdminNotice scope="legacy_settings"></AdminNotice>
 <!--            <UpgradeBanner v-if="! hasPro"></UpgradeBanner>-->
 
             <div id="setting-message_updated" class="settings-error notice is-dismissible" :class="{ 'updated' : isUpdated, 'error' : !isUpdated }" v-if="isSaved">
@@ -12,7 +13,7 @@
                 </button>
             </div>
 
-            <div class="dokan-settings-wrap " ref='settingsWrapper'>
+            <div class="dokan-layout dokan-settings-wrap " ref='settingsWrapper'>
                 <div class='flex d-xs:flex-col lg:flex-row w-full'>
                     <div class="nav-tab-wrapper d-xs:!pb-5 d-xs:!pt-5 px-4 py-2 z-[1] lg:overflow-hidden d-xs:w-full  w-[250px] flex-1 lg:w-[340px]">
                         <div class="nab-section block">
@@ -90,7 +91,7 @@
                                                                 </div>
                                                             </div>
                                                             <svg
-                                                                class="w-4 h-4 text-gray-400 flex-shrink-0"
+                                                                class="w-4 h-4 text-gray-400 shrink-0"
                                                                 fill="none"
                                                                 stroke="currentColor"
                                                                 viewBox="0 0 24 24"
@@ -163,6 +164,8 @@
                                             :field-value="settingValues[index]"
                                             :all-settings-values="settingValues"
                                             @openMedia="showMedia"
+                                            @addValidationError="addValidationError"
+                                            @removeValidationError="removeValidationError"
                                             :key="fieldId"
                                             :errors="errors"
                                             :validationErrors="validationErrors"
@@ -305,22 +308,17 @@
                 jQuery.post( dokan.ajaxurl, data, function(resp) {
                     if ( resp.success ) {
 
-                        Object.keys( self.settingFields ).forEach( function( section, index ) {
-                            Object.keys( self.settingFields[section] ).forEach( function( field, i ) {
+                        Object.keys( self.settingFields ).forEach( function( section ) {
+                            // Copy the saved section once up front — re-assigning it inside the loop wiped defaults already applied to earlier fields.
+                            self.settingValues[section] = jQuery.extend( {}, resp.data[section] );
 
-                                if (!self.settingValues[section]) {
-                                    self.settingValues[section] = {};
+                            Object.keys( self.settingFields[section] ).forEach( function( field ) {
+                                if ( typeof( self.settingValues[section][field] ) !== 'undefined' ) {
+                                    return;
                                 }
 
-                                if ( typeof( resp.data[section][field] ) === 'undefined' ) {
-                                    if ( typeof( self.settingFields[section][field].default ) === 'undefined' ) {
-                                        self.settingValues[section][field] = '';
-                                    } else {
-                                        self.settingValues[section][field] = self.settingFields[section][field].default;
-                                    }
-                                } else {
-                                    self.settingValues[section] = resp.data[section];
-                                }
+                                var fieldDefault = self.settingFields[section][field].default;
+                                self.settingValues[section][field] = typeof fieldDefault === 'undefined' ? '' : fieldDefault;
                             });
                         });
 
@@ -496,6 +494,11 @@
                     return false;
                 }
 
+                // Check for custom validation errors first
+                if ( this.validationErrors && this.validationErrors.length > 0 ) {
+                    return false;
+                }
+
                 allFields.forEach( ( fields, index ) => {
                     if ( section === fields ) {
                         let sectionFields = this.settingFields[fields];
@@ -565,7 +568,8 @@
                     } );
                 } );
 
-                if ( this.errors.length < 1 ) {
+                // Check both required field errors and validation errors
+                if ( this.errors.length < 1 && this.validationErrors.length < 1 ) {
                     return true;
                 }
 
@@ -576,6 +580,18 @@
                return array.filter( ( element ) => {
                    return element !== value;
                });
+            },
+
+            addValidationError( error ) {
+                // Remove any existing error for the same field first
+                this.validationErrors = this.validationErrors.filter( e => e.name !== error.name );
+                // Add the new validation error
+                this.validationErrors.push( error );
+            },
+
+            removeValidationError( fieldName ) {
+                // Remove validation error for the specified field
+                this.validationErrors = this.validationErrors.filter( e => e.name !== fieldName );
             },
 
             toggleLoadingState() {

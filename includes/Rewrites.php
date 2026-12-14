@@ -55,12 +55,13 @@ class Rewrites {
         $author      = get_query_var( $this->custom_store_url );
         $seller_info = get_user_by( 'slug', $author );
 
+        $crumbs[1] = [ ucwords( $this->custom_store_url ), get_permalink( dokan_get_option( 'store_listing', 'dokan_pages' ) ) ];
         if ( ! $seller_info ) {
-            return;
+            $crumbs[2] = [ __( 'Error 404', 'dokan-lite' ), '' ];
+            return $crumbs;
         }
 
-        $crumbs[1]   = [ ucwords( $this->custom_store_url ), get_permalink( dokan_get_option( 'store_listing', 'dokan_pages' ) ) ];
-        $crumbs[2]   = [ $author, dokan_get_store_url( $seller_info->data->ID ) ];
+        $crumbs[2] = [ $author, dokan_get_store_url( $seller_info->data->ID ) ];
 
         return $crumbs;
     }
@@ -192,29 +193,56 @@ class Rewrites {
         if ( ! empty( $store_name ) ) {
             $store_user = get_user_by( 'slug', $store_name );
 
-            if ( ! $store_user ) {
+            // 1. User must exist
+            // 2. Must not be a vendor staff (unless super admin)
+            // 3. Must be a valid Dokan seller
+            if (
+                ! $store_user
+                || ( ! is_super_admin( $store_user->ID ) && user_can( $store_user->ID, 'vendor_staff' ) )
+                || ! dokan_is_user_seller( $store_user->ID )
+            ) {
+                global $wp_query;
+                $wp_query->set_404();
+                status_header( 404 );
+
                 return get_404_template();
             }
 
-            // Bell out for Vendor Stuff extensions
-            if ( ! is_super_admin( $store_user->ID ) && user_can( $store_user->ID, 'vendor_staff' ) ) {
-                return get_404_template();
-            }
-
-            // no user found
-            if ( ! $store_user ) {
-                return get_404_template();
-            }
-
-            // check if the user is seller
-            if ( ! dokan_is_user_seller( $store_user->ID ) ) {
-                return get_404_template();
+            if ( $this->use_block_template( 'store.php' ) ) {
+                // Block themes render the registered `dokan//single-store` template through the template canvas.
+                return $template;
             }
 
             return dokan_locate_template( 'store.php' );
         }
 
         return $template;
+    }
+
+    /**
+     * Whether the single store page should render through the block template.
+     *
+     * @since 5.3.7
+     *
+     * @param string $classic_template Classic template the page would otherwise load.
+     *
+     * @return bool
+     */
+    protected function use_block_template( string $classic_template ): bool {
+        // A theme that overrides the classic template keeps it, as it did before block templates.
+        $theme_override = '' !== locate_template( trailingslashit( dokan()->template_path() ) . $classic_template );
+
+        /**
+         * Filters whether the single store page uses the registered block template.
+         *
+         * Page-builder integrations (e.g. the Elementor module) can return false
+         * to keep their own template takeover on block themes.
+         *
+         * @since 5.3.7
+         *
+         * @param bool $use_block_template Defaults to whether a single store block template is available.
+         */
+        return apply_filters( 'dokan_use_store_block_template', ! $theme_override && Blocks\Templates::is_available() );
     }
 
     /**
@@ -240,6 +268,11 @@ class Rewrites {
                 //redirect to 404 if no seller found
                 if ( ! $seller ) {
                     return get_404_template();
+                }
+
+                if ( $this->use_block_template( 'store-toc.php' ) ) {
+                    // The terms and conditions tab renders inside the single store block template.
+                    return $template;
                 }
 
                 return dokan_locate_template( 'store-toc.php' );

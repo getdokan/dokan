@@ -4,6 +4,12 @@
         padding: 0 !important;
         box-shadow: none;
         background: transparent;
+
+        &::before,
+        &::after {
+            content: none !important;
+            display: none !important;
+        }
     }
 
     .dokan-admin-notices {
@@ -89,7 +95,7 @@
         background: #fff;
         padding: 15px 20px;
         border-left-style: solid;
-        border-left-width: 5px;
+        border-left-width: 4px;
 
         &.dokan-success {
             border-left-color: #49B671;
@@ -330,6 +336,30 @@
         stroke-linejoin: round;
         vertical-align: text-bottom;
     }
+
+    .dokan-pro-features-menu-text {
+        color: #f18500;
+    }
+
+    // TODO BFCM-2026-REMOVE: seasonal "Black Friday" entry (label left, discount pill right); remove with the page.
+    .wp-submenu a:has(> .dokan-black-friday-menu-badge) {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+        white-space: nowrap;
+    }
+
+    .dokan-black-friday-menu-badge {
+        flex-shrink: 0;
+        padding: 2px 5px;
+        border-radius: 999px;
+        background: #d9431b;
+        color: #fff;
+        font-size: 9px;
+        font-weight: 800;
+        line-height: 1.2;
+    }
 }
 
 #adminmenu {
@@ -340,4 +370,78 @@
             }
         }
     }
+}
+
+#adminmenu {
+    #toplevel_page_dokan {
+        .wp-submenu {
+            a:empty {
+                display: none;
+            }
+        }
+    }
+}
+
+.toplevel_page_dokan #wpcontent,
+.dokan_page_dokan-dashboard #wpcontent {
+    padding: 0;
+    overflow-x: hidden !important;
+    min-height: calc(100vh - 32px);
+}
+
+.toplevel_page_dokan #wpcontent .dokan-admin-page-body,
+.dokan_page_dokan-dashboard #wpcontent .dokan-admin-page-body {
+    padding-left: 20px;
+    padding-bottom: 16px;
+}
+
+#dokan-admin-panel-header {
+    padding-bottom: 10px;
+}
+
+@media(max-width:783px) {
+    .toplevel_page_dokan #wpbody-content {
+        padding-left: 0
+    }
+    .toplevel_page_dokan #wpcontent .dokan-admin-page-body,
+    .dokan_page_dokan-dashboard #wpcontent .dokan-admin-page-body {
+        padding-left: 10px;
+    }
+}
+
+@media(max-width:782px) {
+    .toplevel_page_dokan #wpbody-content,
+    .toplevel_page_dokan #wpcontent,
+    .dokan_page_dokan-dashboard #wpcontent {
+        min-height: calc(100vh - 46px)
+    }
+    .toplevel_page_dokan #wpcontent .dokan-admin-page-body,
+    .dokan_page_dokan-dashboard #wpcontent .dokan-admin-page-body {
+        padding-left: 10px;
+    }
+}
+
+#dokan-admin-switching {
+    display: block;
+    padding-top: 0.5rem;
+    padding-bottom: 0.25rem;
+}
+
+#dokan-footer-thankyou {
+    display: block;
+    font-weight: bold;
+    font-style: normal;
+    padding-bottom: 0.5rem;
+    font-size: 13px;
+}
+
+/**
+ * Keep the Dokan admin menu pending-count badges readable in every state.
+ */
+#adminmenu #toplevel_page_dokan .wp-submenu .awaiting-mod,
+#adminmenu #toplevel_page_dokan .wp-submenu li a:hover .awaiting-mod,
+#adminmenu #toplevel_page_dokan .wp-submenu li a:focus .awaiting-mod,
+#adminmenu #toplevel_page_dokan .wp-submenu li.current a .awaiting-mod {
+    background-color: #3858e9;
+    color: #fff;
 }

@@ -4,6 +4,7 @@ namespace WeDevs\Dokan\Commission;
 
 use WC_Order;
 use WC_Order_Refund;
+use WeDevs\Dokan\Analytics\Reports\OrderType;
 use WeDevs\Dokan\Commission\Contracts\OrderCommissionInterface;
 use WeDevs\Dokan\Commission\Model\Commission;
 
@@ -19,7 +20,7 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
     private ?WC_Order $order;
 
     const SELLER = 'seller';
-    const ADMIN  = 'admin';
+    const ADMIN = 'admin';
 
     protected $is_calculated = false;
 
@@ -39,20 +40,20 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
         return $this->order;
     }
 
-	/**
-	 * Set order.
-	 *
-	 * @since 4.0.0
-	 *
-	 * @param \WC_Order $order
-	 *
-	 * @return void
-	 */
-	public function set_order( WC_Order $order ): self {
-		$this->order = $order;
+    /**
+     * Set order.
+     *
+     * @since 4.0.0
+     *
+     * @param  \WC_Order  $order
+     *
+     * @return void
+     */
+    public function set_order( WC_Order $order ): self {
+        $this->order = $order;
 
         return $this;
-	}
+    }
 
     /**
      * Calculate order commission.
@@ -69,10 +70,12 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
         $this->reset_order_commission_data();
 
         $admin_net_commission = 0;
-        $admin_discount = 0;
-        $vendor_net_earning = 0;
-        $vendor_discount = 0;
+        $admin_net_earning    = 0;
+        $admin_discount       = 0;
+        $vendor_net_earning   = 0;
+        $vendor_discount      = 0;
 
+        $is_admin_earning_order_type = ( new OrderType() )->is_admin_order_type( $this->order );
         foreach ( $this->order->get_items() as $item_id => $item ) {
             try {
                 $line_item_commission = dokan_get_container()->get( OrderLineItemCommission::class );
@@ -81,12 +84,15 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
                 $line_item_commission->set_item( $item );
 
                 $commission = $line_item_commission->calculate();
-
-                $admin_net_commission += $commission->get_admin_net_commission();
-                $admin_discount       += $commission->get_admin_discount();
-
-                $vendor_net_earning += $commission->get_vendor_net_earning();
-                $vendor_discount    += $commission->get_vendor_discount();
+                if ( $is_admin_earning_order_type ) {
+                    $admin_net_earning += $commission->get_admin_net_commission() + $commission->get_vendor_net_earning();
+                    $admin_discount    += $commission->get_admin_discount() + $commission->get_vendor_discount();
+                } else {
+                    $admin_net_commission += $commission->get_admin_net_commission();
+                    $admin_discount       += $commission->get_admin_discount();
+                    $vendor_net_earning   += $commission->get_vendor_net_earning();
+                    $vendor_discount      += $commission->get_vendor_discount();
+                }
 
                 $this->commission_by_line_item[ $item_id ] = $commission;
             } catch ( \Exception $exception ) {
@@ -101,7 +107,31 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
                 );
             }
         }
+
+        /**
+         * Filters the vendor's net earning on an order, once its line items are calculated.
+         *
+         * @since 5.3.1
+         *
+         * @param float           $vendor_net_earning The vendor's net earning on the order's line items.
+         * @param WC_Order        $order              The order.
+         * @param OrderCommission $order_commission   The calculation in progress.
+         */
+        $vendor_net_earning = apply_filters( 'dokan_order_vendor_net_earning', $vendor_net_earning, $this->order, $this );
+
+        /**
+         * Filters the admin's net commission on an order, once its line items are calculated.
+         *
+         * @since 5.3.1
+         *
+         * @param float           $admin_net_commission The admin's net commission on the order's line items.
+         * @param WC_Order        $order                The order.
+         * @param OrderCommission $order_commission     The calculation in progress.
+         */
+        $admin_net_commission = apply_filters( 'dokan_order_admin_net_commission', $admin_net_commission, $this->order, $this );
+
         $this->set_admin_net_commission( $admin_net_commission )
+            ->set_admin_net_earning( $admin_net_earning )
             ->set_admin_discount( $admin_discount )
             ->set_vendor_net_earning( $vendor_net_earning )
             ->set_vendor_discount( $vendor_discount );
@@ -116,44 +146,59 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
      *
      * @since 4.0.0
      *
-     * @param \WC_Order_Refund $refund
+     * @param  \WC_Order_Refund  $refund
      *
      * @return \WeDevs\Dokan\Commission\Model\Commission
      */
     public function calculate_for_refund( WC_Order_Refund $refund ): Commission {
         $should_reset_adjust_refund = false;
 
-		if ( $this->get_should_adjust_refund() ) {
-			$this->set_should_adjust_refund( false );
-			$this->calculate();
-			$should_reset_adjust_refund = true;
-		}
+        if ( $this->get_should_adjust_refund() ) {
+            $this->set_should_adjust_refund( false );
+            $this->calculate();
+            $should_reset_adjust_refund = true;
+        }
 
         $this->ensure_commissions_are_calculated();
 
-        $refund_commission = new Commission();
+        $refund_commission           = new Commission();
+        $is_admin_earning_order_type = ( new OrderType() )->is_admin_order_type( $this->order );
 
         foreach ( $refund->get_items() as $item_id => $refund_item ) {
             try {
-                $order_item_id = $refund_item->get_meta( '_refunded_item_id', true );
-                $order_item_commission = $this->get_commission_for_line_item( $order_item_id );
+                $order_item_id          = $refund_item->get_meta( '_refunded_item_id', true );
+                $order_item_commission  = $this->get_commission_for_line_item( $order_item_id );
                 $item_refund_commission = $order_item_commission->calculate_for_refund_item( $refund_item );
 
-                $refund_commission->set_admin_net_commission(
-                    $refund_commission->get_admin_net_commission() + $item_refund_commission->get_admin_net_commission()
-                );
-                $refund_commission->set_vendor_net_earning(
-                    $refund_commission->get_vendor_net_earning() + $item_refund_commission->get_vendor_net_earning()
-                );
+                if ( $is_admin_earning_order_type ) {
+                    $refund_commission->set_admin_net_earning(
+                        $refund_commission->get_admin_net_earning()
+                        + $item_refund_commission->get_admin_net_commission()
+                        + $item_refund_commission->get_vendor_net_earning()
+                    );
+                } else {
+                    $refund_commission->set_admin_net_commission(
+                        $refund_commission->get_admin_net_commission() + $item_refund_commission->get_admin_net_commission()
+                    );
+                    $refund_commission->set_vendor_net_earning(
+                        $refund_commission->get_vendor_net_earning() + $item_refund_commission->get_vendor_net_earning()
+                    );
+                }
             } catch ( \Exception $exception ) {
                 // translators: 1: Refund item ID, 2: Error message
-                dokan_log( sprintf( __( 'Refund item ID %1$s error: %2$s', 'dokan-lite' ), $order_item_id, $exception->getMessage() ), 'error' );
+                dokan_log(
+                    sprintf(
+                        // translators: 1: Refund item ID, 2: Error message
+                        __( 'Refund item ID %1$s error: %2$s', 'dokan-lite' ), $order_item_id,
+                        $exception->getMessage()
+                    ), 'error'
+                );
             }
         }
 
         if ( $should_reset_adjust_refund ) {
             $this->set_should_adjust_refund( true );
-			$this->calculate();
+            $this->calculate();
         }
 
         return $refund_commission;
@@ -163,9 +208,8 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
      * Retrieve order commission.
      *
      * @since 4.0.0
-     * @throws \Exception If the order is not set.
-     *
      * @return OrderCommission
+     * @throws \Exception If the order is not set.
      */
     public function get(): OrderCommission {
         $this->ensure_commissions_are_calculated();
@@ -232,6 +276,12 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
             return floatval( $gateway_fee['fee'] );
         }
 
+        // if order has admin gateway fee, return it
+        $admin_gateway_fee = $this->order->get_meta( 'dokan_admin_gateway_fee', true );
+        if ( ! empty( $admin_gateway_fee ) ) {
+            return floatval( $admin_gateway_fee );
+        }
+
         return 0;
     }
 
@@ -292,6 +342,32 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
     }
 
     /**
+     * Vendor payout subtotal based on customer's actual payment.
+     *
+     * Returns the vendor’s payable subtotal (excludes admin subsidy) and caps it
+     * to the amount actually paid by the customer (net of refunds) to avoid overpay during payment.
+     *
+     * Formula:
+     * - admin < 0 → vendor_adj = vendor - abs(admin)
+     * - admin ≥ 0 → vendor_adj = vendor
+     *
+     * @since 4.1.3
+     *
+     * @return float|int
+     */
+    public function get_vendor_earning_subtotal(): float {
+
+        $admin_commission = $this->get_admin_commission();
+
+        // If admin commission is negative, it means admin has subsidized the vendor.
+        if ( $admin_commission < 0 ) {
+            return $this->get_vendor_earning() - abs( $admin_commission );
+        }
+
+        return $this->get_vendor_earning();
+    }
+
+    /**
      * Get dokan gateway fee.
      *
      * @since 4.0.0
@@ -299,7 +375,7 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
      * @return float|int
      */
     public function get_total_admin_fees(): float {
-        return $this->get_admin_shipping_fee() + $this->get_admin_tax_fee() + $this->get_admin_shipping_tax_fee() - $this->get_admin_gateway_fee();
+        return $this->get_admin_shipping_fee() + $this->get_admin_tax_fee() + $this->get_admin_shipping_tax_fee() - $this->get_admin_gateway_fee() + $this->get_admin_order_fees();
     }
 
     /**
@@ -310,7 +386,7 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
      * @return float|int
      */
     public function get_total_vendor_fees(): float {
-        return $this->get_vendor_shipping_fee() + $this->get_vendor_tax_fee() + $this->get_vendor_shipping_tax_fee() - $this->get_vendor_gateway_fee();
+        return $this->get_vendor_shipping_fee() + $this->get_vendor_tax_fee() + $this->get_vendor_shipping_tax_fee() - $this->get_vendor_gateway_fee() + $this->get_vendor_order_fees();
     }
 
 
@@ -325,7 +401,7 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
         $gateway_fee         = $this->order->get_meta( 'dokan_gateway_fee', true );
         $gateway_fee_paid_by = $this->order->get_meta( 'dokan_gateway_fee_paid_by', true );
 
-        if ( ! empty( $processing_fee ) && empty( $gateway_fee_paid_by ) ) {
+        if ( ! empty( $gateway_fee ) && empty( $gateway_fee_paid_by ) ) {
             /**
              * @since 3.7.15 dokan_gateway_fee_paid_by meta key returns empty value if gateway fee is paid admin
              */
@@ -366,11 +442,15 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
         return [
             'admin_commission'     => $this->get_admin_commission(),
             'admin_net_commission' => $this->get_admin_net_commission(),
+            'admin_net_earning'    => $this->get_admin_net_earning(),
             'admin_discount'       => $this->get_admin_discount(),
             'admin_subsidy'        => $this->get_admin_subsidy(),
             'vendor_discount'      => $this->get_vendor_discount(),
             'vendor_earning'       => $this->get_vendor_earning(),
             'vendor_net_earning'   => $this->get_vendor_net_earning(),
+            'admin_order_fees'     => $this->get_admin_order_fees(),
+            'vendor_order_fees'    => $this->get_vendor_order_fees(),
+            'order_fees_recipient' => $this->get_order_fee_recipient(),
         ];
     }
 
@@ -379,7 +459,7 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
      *
      * @since 4.0.0
      *
-     * @param \WeDevs\Dokan\Commission\Model\Commission $commission_data
+     * @param  \WeDevs\Dokan\Commission\Model\Commission  $commission_data
      *
      * @return \WeDevs\Dokan\Commission\Model\Commission
      */
@@ -404,7 +484,8 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
     /**
      * Retrieve the commission object for a specific line item.
      *
-     * @param int $item_id Line item ID.
+     * @param  int  $item_id  Line item ID.
+     *
      * @return OrderLineItemCommission|null The commission object or null if not found.
      */
     public function get_commission_for_line_item( int $item_id ): ?OrderLineItemCommission {
@@ -437,42 +518,41 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
         }
     }
 
-	/**
+    /**
      * Get the total admin commission.
      *
      * This includes the net commission plus any additional admin fees.
      *
      * @since 4.0.0
+     * @deprecated 5.0.0 Use Commission's get_admin_net_earning() instead.
      *
      * @return float
      */
-	public function get_admin_commission(): float {
-		return $this->get_admin_net_commission() + $this->get_total_admin_fees();
-	}
+    public function get_admin_commission(): float {
+        return $this->get_admin_net_commission() + $this->get_total_admin_fees();
+    }
 
-	/**
-	 * Get the total earning for the admin.
-	 *
-	 * @since 4.0.0
-	 * @deprecated 4.0.0 Use get_admin_commission() instead.
-	 *
-	 * @return float
-	 */
-	public function get_admin_total_earning(): float {
-		return $this->get_admin_commission();
-	}
+    /**
+     * Get the total earning for the admin.
+     *
+     * @since 4.0.0
+     *
+     * @return float
+     */
+    public function get_admin_total_earning(): float {
+        return parent::get_admin_commission() + $this->get_total_admin_fees();
+    }
 
-	/**
-	 * Get the total earning for the vendor.
-	 *
-	 * @since 4.0.0
-	 * @deprecated 4.0.0 Use get_vendor_earning() instead.
-	 *
-	 * @return float
-	 */
-	public function get_vendor_total_earning(): float {
-		return $this->get_vendor_earning();
-	}
+    /**
+     * Get the total earning for the vendor.
+     *
+     * @since 4.0.0
+     * @return float
+     * @deprecated 4.0.0 Use get_vendor_earning() instead.
+     */
+    public function get_vendor_total_earning(): float {
+        return $this->get_vendor_earning();
+    }
 
     /**
      * Get the total shipping refunded.
@@ -504,5 +584,75 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
      */
     protected function get_total_shipping_tax_refunded(): float {
         return $this->get_should_adjust_refund() ? dokan()->fees->get_total_shipping_tax_refunded( $this->order ) : 0.0;
+    }
+
+    /**
+     * Get the order fee for admin.
+     *
+     * @since 4.1.0
+     *
+     * @return float
+     */
+    protected function get_admin_order_fees(): float {
+        if ( self::ADMIN === $this->get_order_fee_recipient() ) {
+            return $this->order->get_total_fees() - $this->get_order_fee_refunded();
+        }
+
+        return 0.0;
+    }
+
+    /**
+     * Get the order fee for vendor.
+     *
+     * @since 4.1.0
+     *
+     * @return float
+     */
+    protected function get_vendor_order_fees(): float {
+        if ( self::SELLER === $this->get_order_fee_recipient() ) {
+            return $this->order->get_total_fees() - $this->get_order_fee_refunded();
+        }
+
+        return 0.0;
+    }
+
+    /**
+     * Get order fee recipient.
+     *
+     * @since 4.1.0
+     *
+     * @return string
+     */
+    protected function get_order_fee_recipient(): string {
+        $recipient = self::ADMIN;
+        // check order is a manual order then fee recipient is seller.
+        if ( 'vendor' === $this->order->get_meta( '_wc_order_attribution_source_type', true ) ) {
+            $recipient = self::SELLER;
+        }
+
+        return apply_filters( 'dokan_order_commission_order_fee_recipient', $recipient, $this->order, $this );
+    }
+
+    /**
+     * Get the refunded order fee.
+     *
+     * @return float
+     */
+    protected function get_order_fee_refunded(): float {
+        $total_refunded_fees = 0.0;
+        if ( ! $this->get_should_adjust_refund() ) {
+            return $total_refunded_fees;
+        }
+
+        $fee_items = $this->order->get_items( 'fee' );
+
+        if ( ! empty( $fee_items ) ) {
+            foreach ( $fee_items as $item_id => $item ) {
+                $refunded_amount      = $this->order->get_total_refunded_for_item( $item_id, 'fee' );
+                $total_refunded_fees += (float) $refunded_amount;
+            }
+        }
+
+        return $total_refunded_fees;
     }
 }

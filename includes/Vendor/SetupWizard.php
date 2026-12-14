@@ -4,6 +4,7 @@ namespace WeDevs\Dokan\Vendor;
 
 use WC_Countries;
 use WeDevs\Dokan\Admin\SetupWizard as DokanSetupWizard;
+use WeDevs\Dokan\Assets;
 
 /**
  * Seller setup wizard class
@@ -100,11 +101,13 @@ class SetupWizard extends DokanSetupWizard {
      * @return void
      */
     public function frontend_enqueue_scripts() {
+        $jquery_blockui = Assets::get_wc_handler( 'jquery-blockui' );
+        $jquery_tiptip  = Assets::get_wc_handler( 'jquery-tiptip' );
         wp_enqueue_style( 'jquery-ui' );
         wp_enqueue_emoji_styles();
         wp_enqueue_script( 'jquery' );
-        wp_enqueue_script( 'jquery-tiptip' );
-        wp_enqueue_script( 'jquery-blockui' );
+        wp_enqueue_script( $jquery_tiptip );
+        wp_enqueue_script( $jquery_blockui );
         wp_enqueue_script( 'jquery-ui-autocomplete' );
         wp_enqueue_script( 'wc-enhanced-select' );
 
@@ -521,7 +524,7 @@ class SetupWizard extends DokanSetupWizard {
         $dokan_settings = dokan()->registration->check_and_set_address_profile_completion( $this->store_id, $dokan_settings, $profile_settings );
 
         update_user_meta( $this->store_id, 'dokan_profile_settings', $dokan_settings );
-        do_action( 'dokan_store_profile_saved', $this->store_id, $dokan_settings );
+        do_action( 'dokan_store_profile_saved', $this->store_id, $dokan_settings, $profile_settings );
         do_action( 'dokan_seller_wizard_store_field_save', $this );
 
         wp_safe_redirect( esc_url_raw( $this->get_next_step_link() ) );

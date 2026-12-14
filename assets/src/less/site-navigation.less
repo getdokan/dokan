@@ -303,6 +303,32 @@
       }
     }
   }
+
+  #dokan-dashboard-fullwidth-wrapper {
+    .dokan-dash-sidebar {
+      transition: width .2s ease;
+      width: var(--dokan-sidebar-width, 250px);
+      max-width: var(--dokan-sidebar-width, 250px);
+    }
+
+    .dokan-dashboard-wrap {
+      z-index: 1;
+      position: relative;
+
+      .dokan-dashboard-content {
+        position: relative;
+        padding: 48px;
+      }
+
+      .dokan-dash-sidebar {
+        visibility: hidden;
+      }
+
+      .dokan-dashboard-content {
+        display: none;
+      }
+    }
+  }
 }
 
 @keyframes showNav {
@@ -333,8 +359,71 @@
           display: none;
           height: auto !important;
           padding-top: 48px !important;
+
+          // The hover flyout opens off-screen on phones, so a tapped parent shows its submenu inline instead (see script.js).
+          // Hover styles are overridden too, so the submenu and its caret don't change under the pointer.
+          li.has-submenu:not(.active) {
+            &:after {
+              content: none;
+            }
+
+            > a i.menu-dropdown {
+              display: inline-block;
+            }
+
+            ul.navigation-submenu {
+              display: none;
+            }
+
+            &.submenu-open {
+              > a i.menu-dropdown:before {
+                content: "\f0d7";
+              }
+
+              ul.navigation-submenu {
+                display: block;
+                position: relative;
+                top: auto;
+                right: auto;
+                bottom: auto;
+                left: auto;
+                padding: 3px 0;
+                box-shadow: none;
+
+                li {
+                  padding-left: 1.3em;
+                }
+              }
+            }
+          }
         }
       }
+    }
+  }
+}
+
+@media screen and ( max-width: 768px ) {
+  .dokan-dashboard {
+    #dokan-dashboard-fullwidth-wrapper {
+      position: relative;
+
+      .dokan-dash-sidebar {
+        display: none;
+      }
+
+      .dokan-dashboard-wrap {
+        .dokan-dashboard-content {
+          padding: 24px;
+        }
+      }
+    }
+  }
+}
+
+@media screen and ( max-width: 600px ) {
+  #dokan-dashboard-fullwidth-wrapper {
+    #dokan-vendor-dashboard-layout-root {
+      z-index: 99999;
     }
   }
 }

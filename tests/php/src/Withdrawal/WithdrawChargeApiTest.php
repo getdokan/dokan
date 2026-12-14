@@ -4,6 +4,11 @@ namespace WeDevs\Dokan\Test\Withdrawal;
 
 use WeDevs\Dokan\Test\DokanTestCase;
 
+
+/**
+ * @group withdrawal
+ * @group withdraw-charge-api
+ */
 class WithdrawChargeApiTest extends DokanTestCase {
     /**
      * The namespace of the REST route.
@@ -112,6 +117,8 @@ class WithdrawChargeApiTest extends DokanTestCase {
             ]
         );
 
+        $user_obj = get_user_by( 'id', $user );
+        $user_obj->add_cap( 'dokan_manage_withdraw' );
         wp_set_current_user( $user );
 
         $response = $this->get_request( $this->rest_base . '/charges' );
@@ -155,7 +162,7 @@ class WithdrawChargeApiTest extends DokanTestCase {
                     'receivable'  => 190,
                     'charge_data' => [
 						'fixed' => 10,
-						'percentage' => 0,
+						'percentage' => '',
 					],
                 ],
             ],
@@ -178,6 +185,8 @@ class WithdrawChargeApiTest extends DokanTestCase {
             ]
         );
 
+        $user_obj = get_user_by( 'id', $user );
+        $user_obj->add_cap( 'dokan_manage_withdraw' );
         wp_set_current_user( $user );
 
         $response = $this->get_request(
@@ -188,7 +197,6 @@ class WithdrawChargeApiTest extends DokanTestCase {
         );
 
         $data = $response->get_data();
-
         $this->assertArrayNotHasKey( 'code', $data );
 
         $this->assertArrayHasKey( 'charge', $data );

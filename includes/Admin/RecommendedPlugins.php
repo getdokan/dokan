@@ -23,41 +23,77 @@ class RecommendedPlugins {
      */
     public function __construct() {
         $this->plugins = [
-            // [
-            //     'type'        => 'store_growth',
-            //     'title'       => __( 'StoreGrowth', 'dokan-lite' ),
-            //     'description' => __( 'Best WooCommerce Marketing Solution!', 'dokan-lite' ),
-            //     'img_url'     => DOKAN_PLUGIN_ASSEST . '/images/store-growth-logo.svg',
-            //     'img_alt'     => __( 'StoreGrowth logo', 'dokan-lite' ),
-            //     'slug'        => 'storegrowth-sales-booster',
-            //     'basename'    => 'storegrowth-sales-booster/storegrowth-sales-booster.php',
-            // ],
+            [
+                'type'        => 'flycrm',
+                'title'       => fn() => __( 'FlyCRM', 'dokan-lite' ),
+                'description' => fn() => __( 'Track leads, contacts and deals for your marketplace inside WordPress', 'dokan-lite' ),
+                'img_url'     => DOKAN_PLUGIN_ASSEST . '/images/extensions/addons/flycrm.svg',
+                'img_alt'     => fn() => __( 'FlyCRM logo', 'dokan-lite' ),
+                'slug'        => 'flycrm',
+                'basename'    => 'flycrm/flycrm.php',
+            ],
+            [
+                'type'        => 'flyaffiliate',
+                'title'       => fn() => __( 'FlyAffiliate', 'dokan-lite' ),
+                'description' => fn() => __( 'Let vendors run affiliate programs that bring in more sales', 'dokan-lite' ),
+                'img_url'     => DOKAN_PLUGIN_ASSEST . '/images/extensions/addons/flyaffiliate.svg',
+                'img_alt'     => fn() => __( 'FlyAffiliate logo', 'dokan-lite' ),
+                'slug'        => 'flyaffiliate',
+                'basename'    => 'flyaffiliate/flyaffiliate.php',
+            ],
+            [
+                'type'        => 'wepos',
+                'title'       => fn() => __( 'wePos', 'dokan-lite' ),
+                'description' => fn() => __( 'Run your counter and online store from one fast POS system', 'dokan-lite' ),
+                'img_url'     => DOKAN_PLUGIN_ASSEST . '/images/extensions/addons/wepos.svg',
+                'img_alt'     => fn() => __( 'wePos logo', 'dokan-lite' ),
+                'slug'        => 'wepos',
+                'basename'    => 'wepos/wepos.php',
+            ],
+            [
+                'type'        => 'cartpilot',
+                'title'       => fn() => __( 'CartPilot AI', 'dokan-lite' ),
+                'description' => fn() => __( 'Let shoppers speak or type to an AI sales agent that sells for all vendors', 'dokan-lite' ),
+                'img_url'     => DOKAN_PLUGIN_ASSEST . '/images/extensions/addons/cartpilot.svg',
+                'img_alt'     => fn() => __( 'CartPilot logo', 'dokan-lite' ),
+                'slug'        => 'cartpilot',
+                'basename'    => 'cartpilot/cartpilot.php',
+            ],
+            [
+                'type'        => 'store_growth',
+                'title'       => fn() => __( 'StoreGrowth', 'dokan-lite' ),
+                'description' => fn() => __( 'Boost sales with upsells, BOGO deals, FOMO popups and more', 'dokan-lite' ),
+                'img_url'     => DOKAN_PLUGIN_ASSEST . '/images/store-growth-logo.png',
+                'img_alt'     => fn() => __( 'StoreGrowth logo', 'dokan-lite' ),
+                'slug'        => 'storegrowth-sales-booster',
+                'basename'    => 'storegrowth-sales-booster/storegrowth-sales-booster.php',
+            ],
+            [
+                'type'        => 'wedocs',
+                'title'       => fn() => __( 'weDocs', 'dokan-lite' ),
+                'description' => fn() => __( 'Add a self-serve help center with AI-powered docs for vendors', 'dokan-lite' ),
+                'img_url'     => DOKAN_PLUGIN_ASSEST . '/images/extensions/addons/wedocs.svg',
+                'img_alt'     => fn() => __( 'weDocs logo', 'dokan-lite' ),
+                'slug'        => 'wedocs',
+                'basename'    => 'wedocs/wedocs.php',
+            ],
             [
                 'type'        => 'wemail',
-                'title'       => __( 'weMail', 'dokan-lite' ),
-                'description' => __( 'Simplified Email Marketing Solution for WordPress!', 'dokan-lite' ),
+                'title'       => fn() => __( 'weMail', 'dokan-lite' ),
+                'description' => fn() => __( 'Send campaigns and automate email marketing inside WordPress', 'dokan-lite' ),
                 'img_url'     => DOKAN_PLUGIN_ASSEST . '/images/wemail-logo.png',
-                'img_alt'     => __( 'weMail logo', 'dokan-lite' ),
+                'img_alt'     => fn() => __( 'weMail logo', 'dokan-lite' ),
                 'slug'        => 'wemail',
                 'basename'    => 'wemail/wemail.php',
             ],
             [
                 'type'        => 'wc_conversion_tracking',
-                'title'       => __( 'WooCommerce Conversion Tracking', 'dokan-lite' ),
-                'description' => __( 'Track conversions on your WooCommerce store like a pro!', 'dokan-lite' ),
+                'title'       => fn() => __( 'WooCommerce Conversion Tracking', 'dokan-lite' ),
+                'description' => fn() => __( 'Advanced WooCommerce conversion tracking for every ad platform', 'dokan-lite' ),
                 'img_url'     => DOKAN_PLUGIN_ASSEST . '/images/wc-conversion-tracking-logo.png',
-                'img_alt'     => __( 'WooCommerce Conversion Tracking logo', 'dokan-lite' ),
+                'img_alt'     => fn() => __( 'WooCommerce Conversion Tracking logo', 'dokan-lite' ),
                 'slug'        => 'woocommerce-conversion-tracking',
                 'basename'    => 'woocommerce-conversion-tracking/conversion-tracking.php',
-            ],
-            [
-                'type'        => 'texty',
-                'title'       => __( 'Texty', 'dokan-lite' ),
-                'description' => __( 'SMS Notification for WordPress, WooCommerce, Dokan and more!', 'dokan-lite' ),
-                'img_url'     => DOKAN_PLUGIN_ASSEST . '/images/texty-logo.png',
-                'img_alt'     => __( 'Texty logo', 'dokan-lite' ),
-                'slug'        => 'texty',
-                'basename'    => 'texty/texty.php',
             ],
         ];
     }
@@ -70,6 +106,16 @@ class RecommendedPlugins {
      * @return array
      */
     protected function get_enlisted_plugins(): array {
+        $plugins = array_map(
+            function ( $plugin ) {
+				return array_map(
+                    function ( $value ) {
+                        return is_callable( $value ) ? $value() : $value;
+                    }, $plugin
+				);
+			}, $this->plugins
+        );
+
         /**
          * Filter the list of recommended plugins.
          *
@@ -79,7 +125,7 @@ class RecommendedPlugins {
          *
          * @return array Filtered list of recommended plugins.
          */
-        return apply_filters( 'dokan_recommended_plugins_list', $this->plugins );
+        return apply_filters( 'dokan_recommended_plugins_list', $plugins );
     }
 
     /**

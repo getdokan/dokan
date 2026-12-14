@@ -1,3 +1,433 @@
+### v5.3.9 ( Dec 09, 2026 ) ###
+
+- **update:** The Switch to action on Dokan → Vendors now also shows when the User Switching plugin is missing, offers to install or activate it, and opens the vendor dashboard after switching.
+- **update:** Admins can now make the product description optional for vendors from Dokan Pro's Product Form Manager.
+- **update:** Sites that allow usage tracking now also share whether each Dokan admin page uses the old or the new screen.
+- **fix:** Prevented vendors from editing, adding or deleting variations on products they don't own.
+- **fix:** Prevented vendors from changing or deleting terms outside product attributes, such as product categories, through the product attribute terms REST endpoint.
+- **fix:** Prevented vendors from saving a negative regular or sale price on their products and variations.
+- **fix:** Prevented order notes from running scripts on the order screens by keeping only basic formatting such as bold, italic and links.
+- **fix:** Prevented customer notes from running scripts on the vendor order details page.
+- **fix:** Prevented post and page content from configuring Dokan's date-range picker and tooltips, closing a cross-site scripting vulnerability.
+- **fix:** Orders created through the WooCommerce REST API with products from several vendors now get one sub-order per vendor instead of duplicates.
+- **fix:** WooCommerce Analytics Gross Sales now includes multi-vendor orders, so it no longer comes out lower than Net Sales.
+- **fix:** The new vendor dashboard's top bar stays at the top of the screen again while scrolling, just below the WordPress admin bar.
+- **fix:** The Orders widget on the vendor dashboard home now sizes its chart to match the order list and moves the chart below the list on narrow screens.
+- **fix:** On phones, tapping a menu item that has a submenu, such as Settings, in the legacy vendor dashboard now opens the submenu instead of leaving the page.
+- **fix:** WooCommerce logs no longer fill up with "Attempted to determine the edit URL for order 0" entries when Dokan is active.
+
+### v5.3.8 ( Nov 27, 2026 ) ###
+
+- **fix:** Prevented crafted links to the vendor edit and reverse withdrawal store pages in the Dokan admin from sending requests on the admin's behalf.
+- **fix:** Prevented product REST responses from showing a vendor's store address to customers, guests and other vendors when the admin hides store addresses in the Vendor Info Visibility setting.
+
+### v5.3.7 ( Nov 26, 2026 ) ###
+
+- **new:** Added Gutenberg blocks and patterns for the store listing and single store pages, so block themes can lay them out in the Site Editor.
+- **update:** On block themes, the single store page now uses Dokan's new block template, unless the theme provides its own store page template.
+- **fix:** The per-product admin commission fields on the product edit screen now escape their stored values, closing a stored XSS vulnerability.
+- **fix:** Searching the admin settings now finds the option you search for, showing only the matching settings instead of every field on the page.
+- **fix:** Store listing cards and vendor avatars now keep their layout on themes that don't use border-box sizing, such as Astra.
+- **fix:** The store listing grid and list buttons now show the active view, and each listing on a page responds only to its own controls.
+
+### v5.3.6 ( Nov 23, 2026 ) ###
+
+- **update:** The Black Friday page in the Dokan admin now shows the current Black Friday deals, including the Enterprise Bundle, Black Friday prices for the Lifetime and Annual plans, and a live countdown.
+- **fix:** Vendor dashboard menu links that are set to open in a new tab, such as wePOS, now do so from the new dashboard sidebar, including its collapsed menu.
+- **fix:** The product variations pagination in the vendor product editor now shows the missing "of" between the page numbers.
+
+### v5.3.5 ( Nov 19, 2026 ) ###
+
+- **update:** Updating from a version older than 5.0.0 now adds the new order report columns in one step, so the update finishes faster on large stores and can no longer stop half-way.
+- **fix:** Vendors can no longer change the admin commission on their own products through the REST API, which could push their earnings above the order total.
+- **fix:** Vendors can no longer save unsafe or WooCommerce-reserved product data through the product REST API.
+- **fix:** WooCommerce Analytics no longer shows zero orders and revenue on stores that already had orders before Dokan was activated. Dokan now rebuilds the order data on its own and shows a notice while it runs.
+- **fix:** The admin vendor form no longer loses what was typed when switching tabs, and a failed save now opens the tab with the problem field and focuses it.
+
+### v5.3.4 ( Nov 05, 2026 ) ###
+
+- **new:** Added a Black Friday 2026 offers page to the Dokan admin.
+- **update:** Added CartPilot and FlyAffiliate to the setup wizard's recommended add-ons, with a Show More option for the extra add-ons.
+- **update:** Added CartPilot and FlyAffiliate to the admin Extensions page.
+- **fix:** Prevented unauthenticated visitors from reading private product data through a crafted request made to look like an MCP request.
+- **fix:** The vendor customer list now counts only the vendor's own customers, so its totals and pages match the list and searches no longer reveal other registered users.
+- **fix:** Customers who buy from several vendors no longer receive duplicate order emails when WooCommerce's deferred emails feature is turned on.
+- **fix:** Improved compatibility with WooCommerce 11.3 so the vendor analytics pages keep their layout and no longer log deprecation warnings.
+- **fix:** Vendor registration forms no longer accept a shop URL that already belongs to another vendor.
+- **fix:** The new vendor dashboard order list no longer shows order status actions when the admin has turned off order status changes for vendors.
+- **fix:** The Reverse Withdrawal Invoice email now works in the WooCommerce email preview and test email instead of showing an error.
+- **fix:** Vendor dashboard reports no longer show "Something went wrong" after an update because a browser or CDN served outdated files.
+- **fix:** The commission settings now name the empty field and explain that 0 is allowed when a commission amount is missing.
+
+### v5.3.3 ( Oct 30, 2026 ) ###
+
+- **fix:** Prevented guests from viewing multi-vendor parent orders, along with their notes and downloads, through the orders REST endpoint.
+- **fix:** Prevented public product REST endpoints from exposing vendor-only data such as download file links, vendor earnings, purchase notes, and private product details.
+- **fix:** The store contact form now sends email from the store's own address and uses the visitor's email only for replies, so it can no longer be used to spoof the sender or add extra recipients.
+- **fix:** Prevented subsite admins on a multisite network from changing the selling status of vendors who belong to other sites.
+- **fix:** Reverse withdrawal payments can no longer be discounted with coupons, and the vendor's balance is now credited only with the amount actually paid.
+- **fix:** Products created through the vendor products API now respect the vendor's selling status and are held for review when the vendor isn't allowed to publish directly.
+- **fix:** Vendor dashboard menus switched off by the admin now stay hidden in the collapsed sidebar and can no longer be opened from a direct link.
+- **fix:** A vendor's social profile links on the store page are now hidden when the Social Profile menu is switched off in the Dashboard Menu Manager.
+
+### v5.3.2 ( Oct 22, 2026 ) ###
+
+- **fix:** Prevented tampered product attribute data from being turned into PHP objects when a vendor saves or edits a product, closing a PHP object injection vulnerability.
+- **fix:** Saving a vendor from the WordPress Users screen no longer resets their custom commission to the global rate.
+
+### v5.3.1 ( Oct 15, 2026 ) ###
+
+- **new:** Add-ons can now adjust how an order's earnings are split between the vendor and the admin, so features like vendor-funded affiliate commissions show the correct amounts.
+- **fix:** Saving a downloadable product from the vendor dashboard no longer resets buyers' existing download limits, expiry dates, and download counts.
+- **fix:** Creating a vendor from the admin with selling enabled no longer loses the vendor's phone, address, payment details, and social links.
+- **fix:** Vendors can now see download permissions for variable products and variable subscriptions on an order.
+- **fix:** The admin dashboard now shows the actual error message when a section fails to load instead of a generic "An error occurred".
+- **fix:** REST API requests now return the real error message instead of failing with a server error when certain Dokan errors occur.
+
+### v5.3.0 ( Oct 08, 2026 ) ###
+
+- **new:** Introduced a redesigned vendor Store Settings page in the new vendor dashboard.
+- **new:** Add-ons and extensions can now show their own options on the new vendor Store Settings page.
+- **update:** Admins can switch vendors between the new and classic Store Settings page from the Appearance settings, and existing sites stay on the classic page by default.
+- **update:** Added a `dokan_product_editor_after_save` action so features can save their own data right after a product is saved in the new product editor.
+- **fix:** Prevented vendors from changing a customer's password or login email through the customers REST endpoint.
+- **fix:** Prevented vendors from storing serialized PHP objects in product meta through the products REST endpoint, closing a PHP object injection vulnerability.
+- **fix:** Vendor store maps now open on the default location set in the Geolocation settings, and saving store settings no longer removes a vendor from geolocation search results.
+- **fix:** The setup guide now shows an error with a retry option when a step fails to load or save instead of silently moving on, and stops you from continuing while the required admin commission is empty.
+
+### v5.2.1 ( Sep 30, 2026 ) ###
+
+- **fix:** Fixed the setup wizard failing to load due to an outdated UI package.
+
+### v5.2.0 ( Sep 30, 2026 ) ###
+
+- **new:** Revamped the Dokan admin Settings with a redesigned layout and reorganized menus for easier navigation.
+- **new:** The revamped settings screen is opt-in: your existing settings carry over and stay in sync, and you can switch back to the classic screen at any time.
+- **new:** Extensions can add their own settings to the new settings screen through the `dokan_get_admin_settings_schema` filter.
+- **fix:** Prevented vendors from using the commission calculator to read another vendor's commission or earnings, and limited it to accounts that can manage products.
+- **fix:** The v3 order downloads REST endpoint no longer throws a fatal error for orders that grant download access to existing products.
+
+### v5.1.3 ( Sep 24, 2026 ) ###
+
+- **fix:** The vendor dashboard navigation is no longer rebuilt on every request, so cron, Action Scheduler, and other background requests no longer do that work on each hit.
+- **fix:** The vendor product list now shows each product's real type instead of labeling unrecognized types as Simple.
+- **fix:** Prices on the vendor dashboard now follow the store's configured number of decimals, so a zero-decimal currency no longer shows trailing decimals.
+- **fix:** Vendors can now reorder product gallery images by dragging them in the new product editor.
+- **fix:** REST pagination links now point at the endpoint that actually served the request instead of the controller's shared base route.
+- **fix:** Stopped listening to a deprecated WooCommerce hook that flooded the debug log with notices on every vendor analytics page.
+- **fix:** The v2 and v3 orders REST endpoints no longer throw a fatal error when listing, viewing, or updating orders.
+
+### v5.1.2 ( Sep 17, 2026 ) ###
+
+- **update:** Added FlyCRM to the setup wizard's recommended add-ons and removed Texty from that step.
+- **update:** Added FlyCRM to the admin Extensions page as an installable add-on.
+- **fix:** Dokan now falls back to a current AI model when the saved one has been retired, so AI content generation no longer fails and the admin AI model dropdown no longer appears blank.
+- **fix:** The Single Product Multi Vendor search field now renders correctly in the new product editor instead of showing a plain text box and a debug notice.
+
+### v5.1.1 ( Sep 09, 2026 ) ###
+
+- **fix:** The Vendors screen's Pending tab now lists vendors whose selling status was never recorded, so the tab no longer shows a count with an empty list.
+- **fix:** The Pending vendors filter now runs as a single keyed subquery instead of stacked meta queries, so the Vendors screen stays fast on sites with many users.
+- **fix:** The new product editor now shows the category the vendor actually picked instead of its top-level parent.
+- **fix:** The store sidebar no longer collapses to a narrow column on the Storefront theme when the theme's store sidebar is enabled.
+- **fix:** The admin Status and Pro Features pages now load their translations instead of always showing English.
+- **fix:** The admin settings "Choose File" button and the vendor form's "Last Name" label are now translatable.
+
+### v5.1.0 ( Sep 07, 2026 ) ###
+
+- **fix:** The admin Add Vendor form now shows all its required fields again, including vendor picture, store URL, username, and password, so admins can create vendors from the Vendors screen.
+
+### v5.0.19 ( Sep 03, 2026 ) ###
+
+- **update:** Declared compatibility with WooCommerce 11.0.1 so the outdated compatibility notice no longer appears on the Plugins screen.
+- **fix:** In the new product editor, saving a product that has gallery images but no featured image no longer moves the first gallery image into the featured slot, so all gallery photos are kept.
+- **fix:** The vendor dashboard now shows an error message instead of loading forever when it can't load the current user.
+- **fix:** Turning off the "Register as a Vendor" option now blocks vendor sign-ups on the server, not just in the form, so a crafted request can no longer register a vendor while the option is disabled.
+
+### v5.0.18 ( Sep 01, 2026 ) ###
+
+- **new:** Dokan now owns the `wp dokan` WP-CLI namespace and exposes a `dokan_cli_commands` filter, so Dokan and its extensions can register CLI commands from a single place.
+
+### v5.0.17 ( Aug 25, 2026 ) ###
+
+- **fix:** Fixed a loading error that could break the vendor dashboard, product editor, or admin dashboard when a shared UI component was read before it finished loading.
+- **fix:** In the new product editor, searchable dropdowns such as Tags now load and search all options instead of being limited to the first 20.
+
+### v5.0.16 ( Aug 21, 2026 ) ###
+
+- **fix:** The vendor order CSV export now respects the Hide Customer Info setting, hiding the customer's name, phone, and billing and shipping address instead of only the email and IP address.
+- **fix:** Removed a redundant cache flush that could significantly slow checkout on stores using a persistent object cache such as Redis.
+- **fix:** The product editor now enforces the required Downloadable Files field, so a downloadable product can no longer be saved without an attached file when the field is marked required.
+- **fix:** Vendor dashboard list labels such as "No data found" are now translatable through Dokan's language files.
+
+### v5.0.15 ( Aug 19, 2026 ) ###
+
+- **new:** Added multivendor-aware support for the WooCommerce Abilities (MCP) API so AI assistants and connected tools only access a vendor's own products and orders, plus new Dokan-native abilities for marketplace-specific data WooCommerce doesn't provide on its own.
+- **fix:** The product editor's Attributes field now honors the placeholder text configured in the Product Form Manager.
+- **fix:** Vendor dashboard menu labels with special characters such as ampersands (&) now display correctly instead of showing raw HTML entities.
+
+### v5.0.14 ( Aug 17, 2026 ) ###
+
+- **fix:** Prevented unauthenticated visitors from reading a vendor's commission settings through the public store-categories endpoint.
+- **fix:** Prevented Shop Managers from installing or activating arbitrary plugins through Dokan's admin endpoints and setup wizard by requiring the proper plugin capabilities.
+- **fix:** Prevented vendors from clearing their reverse-withdrawal balance with an arbitrary payment amount by reconciling it against their actual outstanding debt.
+
+### v5.0.13 ( Aug 12, 2026 ) ###
+
+- **new:** The admin menu now shows pending-count badges on the Vendors and Withdraw items, so admins can see at a glance how many vendors and withdrawal requests need review.
+- **fix:** A store's public product listing now returns only that store's products instead of the entire catalogue.
+
+### v5.0.12 ( Aug 03, 2026 ) ###
+
+- **fix:** Stopped the vendor dashboard landing page from loading twice and removed duplicated shared UI libraries, so the dashboard loads faster.
+
+### v5.0.11 ( Jul 27, 2026 ) ###
+
+- **update:** Vendors can now search for products by SKU as well as by name.
+- **fix:** Store-page buttons now respect the Astra theme's global button styling.
+- **fix:** Downloadable files from the new product editor are now saved to WooCommerce's approved uploads directory.
+- **fix:** Prevented vendors from changing the status of another vendor's orders through dashboard bulk actions.
+- **fix:** Prevented vendors from granting download access to another vendor's files.
+- **fix:** Prevented vendors from revoking download permissions on another vendor's orders.
+- **fix:** Prevented vendors from toggling Catalog Mode on another vendor's products.
+
+### v5.0.10 ( Jul 21, 2026 ) ###
+
+- **update:** Auction and other add-on product types can now appear in the vendor product list and its status counts.
+- **update:** Refund earnings and commissions are now calculated through a single dedicated calculator, keeping the vendor and admin refund give-back consistent and easier to extend.
+- **fix:** The admin commission and the vendor earning now always add up to the exact order total, fixing a rounding gap that could drop a cent on some amounts.
+
+### v5.0.9 ( Jul 14, 2026 ) ###
+
+- **new:** Vendors can now add a product without leaving the product list — a quick-create window collects just the essentials (name, image, price, category, and short description) and saves it as a draft.
+- **new:** Added a Tools page to the admin dashboard where admins can clear Dokan's caches and restore any missing Dokan pages in one click.
+- **fix:** Product names and categories now display safely on the admin vendor details page, so a vendor can no longer run malicious code in the admin area through a crafted product title.
+- **fix:** Vendors can no longer give their customers download access to another vendor's downloadable files.
+- **fix:** Vendors can no longer change another vendor's product attributes.
+- **fix:** Vendors can no longer change the status of another vendor's orders through bulk actions.
+- **fix:** Dokan's cache markers now expire on their own, so they no longer pile up in the database and slow down stores that run without an object cache.
+
+### v5.0.8 ( Jul 06, 2026 ) ###
+
+- **fix:** Cleared the vendor dashboard sale price when the field is blanked so the product reverts to its regular price instead of saving a 0 price.
+
+### v5.0.7 ( Jun 29, 2026 ) ###
+
+- **fix:** Prevented a DOM-based XSS in the legacy Vue admin by validating the vendor details and reverse-withdrawal route parameters.
+- **fix:** Enforced per-product ownership on the v3 products batch endpoint so vendors can no longer update or delete other vendors' products.
+
+### v5.0.6 ( Jun 26, 2026 ) ###
+
+- **update:** Added wePos and weDocs to the setup wizard's recommended add-ons and refreshed the add-on descriptions.
+- **update:** Added weDocs to the admin Extensions page as an installable add-on.
+- **fix:** Added reCAPTCHA v3 support to the vendor registration forms to curb spam registrations.
+- **fix:** Loaded the admin dashboard on non-Latin locales (e.g. Persian) by matching the page slug instead of the translated menu title.
+- **fix:** Restored editing of downloadable file name and URL fields in the new product editor.
+- **fix:** Clarified the save error shown when a downloadable file falls outside WooCommerce's approved directories.
+- **fix:** Enabled the "View in site" button for all published products.
+- **fix:** The vendor earning preview in the new product editor no longer fails with a server error when the product has categories selected.
+
+### v5.0.5 ( Jun 19, 2026 ) ###
+
+- **update:** Migrated all admin dashboard tables to the unified Plugin UI DataViews component.
+- **update:** Updated price formatting in the product editor to use locale-specific display.
+- **fix:** Lazy-loaded product editor taxonomies (attributes, categories, and tags) to prevent memory exhaustion on large catalogues.
+- **fix:** Escaped vendor-controlled values in store product search results to prevent stored XSS via a product SKU.
+- **fix:** Restricted the Products REST endpoint so vendors can no longer access other vendors' products via the id parameter.
+- **fix:** Decoded HTML entities in product category labels for correct rendering.
+- **fix:** Corrected the product edit URL and improved dashboard navigation for the new product UI.
+
+### v5.0.4 ( Jun 08, 2026 ) ###
+
+- **update:** Improved RTL support for the switch button transition in the new vendor dashboard layout.
+- **update:** Made the vendor analytics panel compatible with the vendor-specific Coupons report.
+- **fix:** Allowed vendors to create new product tags inline from the new product editor.
+- **fix:** Resolved withdraw approval failing on an exact fractional balance.
+- **fix:** Added ownership checks to order AJAX handlers to prevent vendors from modifying orders they don't own.
+
+### v5.0.3 ( May 21, 2026 ) ###
+
+- **update:** Exposed manual withdrawal availability and withdraw-visibility flags in the vendor dashboard REST API.
+- **fix:** Restricted the Customers REST endpoint to self-service to prevent vendors from modifying other user accounts.
+- **fix:** Translated the "Actions" column header on vendor dashboard DataViews tables.
+
+### v5.0.2 ( May 18, 2026 ) ###
+
+- **new:** Added a date range filter on the vendor dashboard Withdraw Requests table to filter results by start and end dates.
+- **update:** Centralized vendor selling activation and deactivation and introduced a new filter to control vendor selling eligibility.
+- **update:** Added customization filters to control the visibility of customer billing and shipping details in vendor order emails and vendor order detail pages.
+- **update:** Added options to independently show or hide the login and registration sections of the vendor onboarding shortcode form, with adaptive layout.
+- **update:** Renamed the Quick View modal label from "Page View" to "Views" and added a Views column to the product list.
+- **fix:** Resolved product attribute data inconsistency between taxonomy-enabled and standard attributes on the new product UI.
+- **fix:** Auto-select the vendor's default payment method in the withdraw request modal.
+- **fix:** Corrected the "View Details" link in the What's New admin notice to route to the appropriate changelog page.
+- **fix:** Prevented a PHP deprecation notice caused by a menu position type-cast.
+- **fix:** Ensured jQuery blockUI loads on the seller setup wizard and other custom enqueue pages.
+
+### v5.0.1 ( May 05, 2026 ) ###
+
+- **update:** Added an admin-controllable vendor registration option on the My Account page.
+- **update:** Added RTL support for the new vendor dashboard UI.
+- **fix:** Properly decode HTML entities in admin settings labels.
+
+### v5.0.0 ( Apr 28, 2026 ) ###
+
+- **new:** Added a dedicated vendor onboarding page with a separate registration flow.
+- **new:** Introduced the new Product Form Manager for the vendor dashboard.
+- **new:** Added a "Get Support" button to the admin dashboard header.
+- **new:** Added a new Extensions page for Dokan in the admin panel.
+- **new:** Converted the admin Products list to React with Plugin UI.
+- **new:** Converted the vendor dashboard Orders list to React with Plugin UI.
+- **new:** Migrated the vendor dashboard Reverse Withdraw page to React with Plugin UI.
+- **new:** Migrated the admin Withdraw Requests page to Plugin UI with tabs.
+- **new:** Added `@wedevs/plugin-ui` dependency and integrate the DataViews component as the unified table system.
+- **update:** Migrated Dokan UI to Tailwind CSS v4 with a consolidated shared component bundle.
+- **update:** Rebuilt the admin Tools / Dummy Data section in React.
+- **update:** Added legacy compatibility support for the RFQ (Request for Quote) admin panel.
+- **update:** Updated the Vendor Announcement panel UX.
+- **update:** Added additional tax fields and new order types to the Dokan order stats table.
+- **update:** Added OpenAI model options to the latest ones for AI Assist settings.
+- **update:** Added a legacy switcher to the Product Form for backward compatibility.
+- **update:** Used ShortContent for product name display and widen the Products column.
+- **fix:** Resolved Product Form compatibility issues with WordPress v6.8.
+- **fix:** Resolved Plugin UI style conflicts between v10 and v14.
+- **fix:** Corrected filter border clipping and the WithdrawView layout type.
+- **fix:** Improved UI styles and navigation URL handling across new dashboard pages.
+- **fix:** Corrected the balance display on the Reverse Withdraw page.
+- **fix:** Corrected the back-link URL on the order details page.
+- **fix:** Fixed the active state of vendor sidebar submenu items.
+
+### v4.3.3 ( Mar 31, 2026 ) ###
+- **update:** Manage changelog notification dot visibility for Dokan Lite and Pro based on new version availability.
+- **update:** Add confirmation modal for order status change actions in the vendor dashboard order listing.
+- **update:** Update the Pro Features admin menu color to highlight it with the brand color.
+- **fix:** Add the missing alt attribute to the store header banner image on the store listing page.
+- **fix:** Display a warning message when admin tries to approve a vendor withdrawal request exceeding the available balance.
+
+### v4.3.2 ( Mar 13, 2026 ) ###
+- **fix:** Prevent unauthenticated access to customer information via the Store Reviews REST API endpoint.
+
+### v4.3.1 ( Mar 06, 2026 ) ###
+- **update:** Validate vendor Terms & Conditions settings to prevent saving unexpected or empty content.
+- **update:** Introduce a new filter to allow customization for handling store form validation errors.
+- **update:** Expose structured min and max price fields for variable products in the REST API response.
+- **update:** Add REST API support for managing downloadable product permissions.
+- **update:** Expose vendor earning field in the order REST API response to display earnings data.
+- **update:** Update the Dokan Admin status page with a modernized and dynamic UI layout.
+
+### v4.3.0 ( Feb 19, 2026 ) ###
+- **update:** Add Cloudflare Turnstile support to the Dokan Captcha system.
+- **fix:** Ensure jQuery BlockUI and TipTip script handlers load correctly.
+- **fix:** Resolve store dropdown selection visibility issue in admin Advertisement modal.
+
+### v4.2.10 ( Feb 10, 2026 ) ###
+- **update:** Refactor download permission handling to use Dokan’s standard template loader.
+- **fix:** Prevent misleading payment status messages in Admin Vendor Withdraw.
+- **fix:** Improve payment connection messages in Admin Vendor Withdraw.
+- **fix:** Ensure store opening hours save correctly with custom date and time formats.
+- **fix:** Ensure user subscription renewals work correctly when Dokan is enabled.
+- **fix:** Ensure “Actions” and “No results” in DataViews are properly translatable.
+
+### v4.2.9 ( Jan 27, 2026 ) ###
+- **update:** Replace DokanModal dependency from dokan-ui with WordPress Modal.
+- **update:** Add user feedback link across Dokan admin pages.
+- **update:** Introduce a customizable option to exclude vendor order balance.
+- **update:** Add AI text and image enhancer settings to vendor preferences.
+- **fix:** Improve default table interactions in Dokan admin.
+- **fix:** Handle vendor payment settings permission properly for Vendor staff.
+
+### v4.2.8 ( Jan 20, 2026 ) ###
+- **update:** Restore vendor revenue widget for vendor dashboard.
+- **update:** Improve query arguments on admin withdraw pages to support filtering options.
+- **fix:** Preserve order filters when paginating vendor dashboard orders.
+- **fix:** Prevent Dokan menu from appearing for users without permission.
+- **fix:** Resolve PHP deprecated warnings in the withdraw controller.
+
+### v4.2.7 ( Jan 14, 2026 ) ###
+- **fix:** Allow Dokan stock restoration on WC Block Checkout.
+
+### v4.2.6 ( Jan 13, 2026 ) ###
+- **update:** Add brand fields in Vendor Product Creation Popup.
+- **update:** Add address fields on customer account migration form.
+- **update:** Add product tags creation separator (,) for vendor dashboard.
+- **fix:** Vendor list page redirection after creating a new vendor.
+
+### v4.2.5 ( Jan 05, 2026 ) ###
+- **fix:** Add translation support to store performance report labels.
+- **fix:** Social profile URL's not accessible for staff users.
+- **fix:** Prevented unauthorized changes to administrator accounts.
+
+### v4.2.4 ( Dec 26, 2025 ) ###
+- **new:** Added a Pending Vendors tab on the WordPress admin Users screen to view vendors awaiting approval.
+- **new:** Added a bulk action on the WordPress admin Users screen to approve multiple pending vendors at once, including per-user validation and permission checks.
+- **new:** Added an admin notice view on the WordPress admin Users screen that summarizes how many vendors were approved after performing bulk actions.
+- **update:** Improved compatibility with recent WooCommerce changes to script handling, making setup wizard and frontend script loading more reliable.
+- **update:** Redesigned the Admin Panel "Changelog" page template for a better look and user experience.
+- **fix:** Improved shipping tax calculations so shipping taxes are computed more accurately per-order, taking vendor cart item tax classes into account for multi-vendor orders.
+
+### v4.2.3 ( Dec 22, 2025 ) ###
+- **fix:** Compatible vendor store banner image cropper with the latest version.
+
+### v4.2.2 ( Dec 22, 2025 ) ###
+- **fix:** Banner image cropping reflects an error on the vendor store settings.
+
+### v4.2.1 ( Dec 04, 2025 ) ###
+- **new:** Added a "Filter by Vendor Sub-orders" option to the WooCommerce Orders page to easily filter specific marketplace orders.
+- **update:** Redesigned the Admin Panel "Not Found" page template for a better look and user experience.
+- **update:** Ensured full compatibility for the legacy admin panel store support page.
+- **update:** Improved how tooltips appear and remain visible in both the Dokan vendor and admin panels.
+- **update:** Clicking the site title in the new vendor dashboard now redirects to the marketplace main site URL.
+- **update:** Added support for legacy URL settings to the "Visit Dashboard" button within the Admin Setup Wizard.
+- **fix:** Applied menu manager support to correctly control the vendor sidebar menus in the new dashboard layout.
+- **fix:** Added the ability to sort the vendor management table by registration date.
+- **fix:** Corrected the default toggle switch states when creating a new vendor to ensure they start in the intended position.
+- **fix:** Added checks to ensure users without a vendor account are redirected to a proper "404 Not Found" page instead of an error.
+- **fix:** Allowed vendors to correctly enter decimal amounts in the withdrawal request popup.
+- **fix:** Ensured that admin-configured banner dimensions are correctly displayed in the admin vendor settings.
+- **fix:** Fixed an issue where manual withdrawal requests now correctly reflect the settings configured by the admin.
+- **fix:** Updated the correct method for translating text (text domain handling) for recommended plugins.
+- **fix:** Prevented the "Complete Your Marketplace Setup" widget from showing up after the vendor has finished all the onboarding steps.
+- **fix:** Added support for including product variations in products rest api requests.
+- **fix:** Stopped unnecessary warnings and notices from appearing during the initial store setup process.
+- **fix:** Restored the side-by-side layout for the main Admin Dashboard panel.
+- **fix:** Prevent console warning from admin panel setup guide banner elements.
+- **fix:** Remove setup guide banner for admin setup guide pages.
+
+### v4.2.0 ( Nov 24, 2025 ) ###
+- **update:** Ensured full compatibility for the legacy admin panel across Subscriptions, Announcements, Wholesale, Product Ads, Abuse Reports, Seller Badge, and Refund pages.
+- **update:** The vendor dashboard now supports modern, full-width theme layouts, providing a more spacious user experience.
+- **update:** Redesigned the Admin's Reverse Withdrawal page with a modern, easier-to-use interface for faster payment management.
+- **fix:** Corrected a price formatting issue in both HTML and plain text email templates.
+- **fix:** Fixed a redirection issue on the legacy vendor shipping policy page to ensure it works correctly.
+
+### v4.1.5 ( Nov 11, 2025 ) ###
+- **update:** Added vendor verification legacy UI support for admin panel to ensure backward compatibility with older interface versions.
+- **update:** Updated all Twitter labels to X to reflect the latest brand changes.
+- **update:** Added custom store URL validation in admin settings to prevent conflicts with WordPress search functionality.
+- **update:** Fixed PHP warnings triggered when saving variable products by improving validation and data handling during product save operations.
+
+### v4.1.3 ( Oct 28, 2025 ) ###
+- **update:** Admin Dashboard withdraw list UI with Modern Design and Improved User Experience.
+- **update:** Admin Dashboard vendor list UI with Modern Design and Improved User Experience.
+
+### v4.1.2 ( Oct 16, 2025 ) ###
+- **enhance:** Updated the Admin Dashboard header UI for seamless visual representation with the new React-based frontend architecture.
+- **update:** Added support for retrieving all product types via the Products REST API, enabling more flexible product filtering.
+
+### v4.1.1 ( Oct 09, 2025 ) ###
+- **update:** Added method to retrieve vendor earnings excluding admin subsidy.
+- **update:** Admin gateway fee calculation now checks an order-level meta value before using the previous fallback logic.
+
+### v4.1.0 ( Sep 30, 2025 ) ###
+- **feat:** New React-based Admin Dashboard with enhanced metrics and rank boards.
+- **update:** Migrated Pro Features page from Vue to React with enhanced UI.
+
+### v4.0.9 ( Sep 25, 2025 ) ###
+- **update**: Dokan Plugin Top Bar & Notice Left Bar UI.
+- **update**: Order fee now distribute based on order creation if the order is manual order then the added fee of that order will go to seller otherwise it will go to admin. The fee tax will be distributed based on product tax receipt.
+- **fix:** Fix Dashboard and Report page header title and apply filters.
+- **fix:** Conflict with ACF plugin: prevented empty admin notices when Dokan is active.
+
 ### v4.0.8 ( Sep 12, 2025 ) ###
 - **new:** Added "Chat with us" admin submenu for providing direct access to support chat functionality.
 - **enhance:** Modernize vendor selection with searchable dropdown for better performance.

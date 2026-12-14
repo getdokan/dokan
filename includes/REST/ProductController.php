@@ -4,6 +4,7 @@ namespace WeDevs\Dokan\REST;
 
 use WC_Data;
 use WC_Product;
+use WC_Product_Variable;
 use WC_Product_Variation;
 use WP_Error;
 use WP_REST_Request;
@@ -16,6 +17,7 @@ use WC_Product_Download;
 use WeDevs\Dokan\ProductCategory\Categories;
 use WeDevs\Dokan\Abstracts\DokanRESTController;
 use WeDevs\Dokan\Product\ProductAttribute;
+use WeDevs\Dokan\Utilities\VendorUtil;
 
 /**
  * Store API Controller
@@ -52,7 +54,7 @@ class ProductController extends DokanRESTController {
     /**
      * Post status
      */
-    protected $post_status = [ 'publish', 'pending', 'draft' ];
+    protected $post_status = [ 'publish', 'pending', 'draft', 'future' ];
 
     /**
      * Class constructor.
@@ -61,6 +63,39 @@ class ProductController extends DokanRESTController {
      */
     public function __construct() {
         add_filter( "dokan_rest_{$this->post_type}_object_query", [ $this, 'add_only_downloadable_query' ], 10, 2 );
+
+        // Register the WC filter only once per request, even if this controller is instantiated multiple times.
+        static $wc_filter_registered = false;
+        if ( ! $wc_filter_registered ) {
+            add_filter( 'woocommerce_rest_prepare_product_object', [ $this, 'add_min_max_price_to_variable_product' ], 10, 2 );
+            $wc_filter_registered = true;
+        }
+
+        $this->post_status = dokan_get_post_status() ? array_keys( dokan_get_post_status() ) : $this->post_status;
+    }
+
+    /**
+     * Hooks into WooCommerce's woocommerce_rest_prepare_product_object filter intentionally
+     * so that min_price and max_price are available on both /wc/v3/products and Dokan endpoints.
+     *
+     * @since 4.3.1
+     *
+     * @param WP_REST_Response $response The response object.
+     * @param WC_Product       $product  The product object.
+     *
+     * @return WP_REST_Response
+     */
+    public function add_min_max_price_to_variable_product( WP_REST_Response $response, $product ): WP_REST_Response {
+        if ( ! $product instanceof WC_Product ) {
+            return $response;
+        }
+
+        $data              = $response->get_data();
+        $data['min_price'] = $product instanceof WC_Product_Variable ? $product->get_variation_price( 'min', true ) : null;
+        $data['max_price'] = $product instanceof WC_Product_Variable ? $product->get_variation_price( 'max', true ) : null;
+        $response->set_data( $data );
+
+        return $response;
     }
 
     /**
@@ -123,7 +158,7 @@ class ProductController extends DokanRESTController {
                 [
                     'methods'             => WP_REST_Server::READABLE,
                     'callback'            => [ $this, 'get_items' ],
-                    'args'                => $this->get_collection_params(),
+                    'args'                => array_merge( $this->get_collection_params(), $this->get_exclude_types_param() ),
                     'permission_callback' => [ $this, 'get_product_permissions_check' ],
                 ],
                 [
@@ -176,6 +211,7 @@ class ProductController extends DokanRESTController {
                 [
                     'methods'             => WP_REST_Server::READABLE,
                     'callback'            => [ $this, 'get_product_summary' ],
+                    'args'                => $this->get_exclude_types_param(),
                     'permission_callback' => [ $this, 'get_product_summary_permissions_check' ],
                 ],
             ]
@@ -455,11 +491,31 @@ class ProductController extends DokanRESTController {
      * Get_single_product_permissions_check
      *
      * @since 2.8.0
+     * @since 5.0.5 Added check for dokan_is_product_author()
      *
      * @return bool
      */
-    public function get_single_product_permissions_check() {
-        return current_user_can( 'dokandar' ) || current_user_can( 'manage_options' );
+    public function get_single_product_permissions_check( $request ) {
+        // Store admins may read any product.
+        if ( current_user_can( 'manage_options' ) ) {
+            return true;
+        }
+
+        if ( ! current_user_can( 'dokandar' ) ) {
+            return false;
+        }
+
+        // A vendor may only read their own product.
+        $request_id = (int) ( $request['id'] ?? 0 );
+        if ( ! dokan_is_product_author( $request_id ) ) {
+            return new WP_Error(
+                'dokan_rest_cannot_view',
+                __( 'Sorry, you are not allowed to view this product.', 'dokan-lite' ),
+                [ 'status' => rest_authorization_required_code() ]
+            );
+        }
+
+        return true;
     }
 
     /**
@@ -505,12 +561,107 @@ class ProductController extends DokanRESTController {
     public function get_product_summary( $request ) {
         $seller_id = dokan_get_current_user_id();
 
+        // Match the list's exclusion scope so tab counts can't drift from it.
+        $exclude_types = $this->get_exclude_types( $request );
+
         $data = [
-            'post_counts'  => dokan_count_posts( 'product', $seller_id ),
-            'products_url' => dokan_get_navigation_url( 'products' ),
+            'post_counts'      => dokan_count_posts( 'product', $seller_id, $exclude_types ),
+            'products_url'     => dokan_get_navigation_url( 'products' ),
+            'instock_count'    => dokan_count_stock_posts( 'product', $seller_id, 'instock', $exclude_types ),
+            'outofstock_count' => dokan_count_stock_posts( 'product', $seller_id, 'outofstock', $exclude_types ),
+            'months'           => $this->get_product_months_data( $seller_id ),
         ];
 
+        /**
+         * Allow Pro modules to append per-request data to the product listing summary.
+         * Called after every action (delete/publish) so values stay accurate.
+         *
+         * @since 5.0.0
+         *
+         * @param array $data      Summary data array.
+         * @param int   $seller_id Current vendor ID.
+         */
+        $data = (array) apply_filters( 'dokan_product_listing_summary_data', $data, $seller_id );
+
         return rest_ensure_response( $data );
+    }
+
+    /**
+     * Get the product types excluded from the vendor product listing.
+     *
+     * The vendor product list sends its own `exclude_types` set — omitting the
+     * types it wants shown (e.g. it drops `auction` to reveal auctions). Every
+     * other request (the manual order product picker, the legacy page) sends
+     * nothing and falls back to the default `[ 'auction', 'booking' ]`, so those
+     * keep excluding them.
+     *
+     * @since 5.0.10
+     *
+     * @param WP_REST_Request $request Request object.
+     *
+     * @return array
+     */
+    protected function get_exclude_types( $request ) {
+        $exclude_types = $request->get_param( 'exclude_types' );
+
+        // Null-check before casting: `(array) null` is `[]`, which would make
+        // `??` skip the default and drop the exclusion for requests that send
+        // nothing (e.g. the manual order picker).
+        return null !== $exclude_types
+            ? array_values( (array) $exclude_types )
+            : [ 'auction', 'booking' ];
+    }
+
+    /**
+     * Collection param schema for `exclude_types`.
+     *
+     * Product type slugs to hide from the vendor listing. Consumed by
+     * get_exclude_types(); the vendor product list sends it (omitting the types
+     * it wants shown, e.g. `auction`).
+     *
+     * @since 5.0.10
+     *
+     * @return array
+     */
+    protected function get_exclude_types_param() {
+        return [
+            'exclude_types' => [
+                'description'       => __( 'Product type slugs to exclude from the vendor listing (e.g. booking).', 'dokan-lite' ),
+                'type'              => 'array',
+                'items'             => [ 'type' => 'string' ],
+                'sanitize_callback' => 'wp_parse_slug_list',
+            ],
+        ];
+    }
+
+    /**
+     * Get month options for the current vendor.
+     *
+     * @since 5.0.0
+     *
+     * @param int $seller_id
+     *
+     * @return array
+     */
+    public function get_product_months_data( $seller_id ) {
+        global $wp_locale;
+
+        $months = dokan_get_products_listing_months_for_vendor( $seller_id );
+        $items  = [];
+
+        foreach ( $months as $row ) {
+            if ( 0 === (int) $row->year || 0 === (int) $row->month ) {
+                continue;
+            }
+
+            $month_padded = zeroise( (int) $row->month, 2 );
+            $items[]      = [
+                'value' => $row->year . $month_padded,
+                'label' => $wp_locale->get_month( (int) $row->month ) . ' ' . $row->year,
+            ];
+        }
+
+        return $items;
     }
 
     /**
@@ -780,6 +931,19 @@ class ProductController extends DokanRESTController {
             );
         }
 
+        // Filter by year/month (YYYYMM format, e.g. "202501").
+        if ( ! empty( $request['year_month'] ) ) {
+            $ym    = (string) $request['year_month'];
+            $year  = (int) substr( $ym, 0, 4 );
+            $month = (int) substr( $ym, 4, 2 );
+            if ( $year > 0 && $month > 0 ) {
+                $args['date_query'][] = [
+                    'year'  => $year,
+                    'month' => $month,
+                ];
+            }
+        }
+
         // Filter by on sale products.
         if ( rest_is_boolean( $request['on_sale'] ) ) {
             $on_sale_key = wc_string_to_bool( $request['on_sale'] ) ? 'post__in' : 'post__not_in';
@@ -791,14 +955,75 @@ class ProductController extends DokanRESTController {
             $args[ $on_sale_key ] = ! empty( $args[ $on_sale_key ] ) && is_array( $args[ $on_sale_key ] ) ? array_merge( $args[ $on_sale_key ], $on_sale_ids ) : $on_sale_ids;
         }
 
-        // Force the post_type argument, since it's not a user input variable.
-        if ( ! empty( $request['sku'] ) ) {
+        // Force the post_type argument, since it's not a user input variable. Downloadable files can live on variations, so the downloadable picker lists those too.
+        if ( ! empty( $request['sku'] ) || true === dokan_string_to_bool( $request->get_param( 'only_downloadable' ) ) ) {
             $args['post_type'] = [ 'product', 'product_variation' ];
         } else {
             $args['post_type'] = $this->post_type;
         }
 
-        return $args;
+        // Exclude product types that belong to separate dashboards
+        // (e.g. auction, booking, subscription — registered by their Pro modules).
+        $exclude_types = $this->get_exclude_types( $request );
+        if ( ! empty( $exclude_types ) ) {
+            $args['tax_query'][] = [ //phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
+                'taxonomy' => 'product_type',
+                'field'    => 'slug',
+                'terms'    => $exclude_types,
+                'operator' => 'NOT IN',
+            ];
+        }
+
+        // WP_Query's `s` can't match SKUs — reuse WP Admin's WooCommerce product search so SKU, numeric-ID and variation-SKU lookups behave identically here.
+        if ( isset( $request['search'] ) && '' !== $request['search'] && 'product' === $this->post_type ) {
+            $data_store = \WC_Data_Store::load( 'product' );
+
+            if ( $data_store->has_callable( 'search_products' ) ) {
+                /**
+                 * Filters the maximum number of products the product search may match.
+                 *
+                 * Null (default) keeps the match set unbounded so a vendor's own product is never
+                 * truncated away before the `author` constraint applies; large marketplaces can
+                 * bound the query at the cost of that guarantee.
+                 *
+                 * @since 5.0.11
+                 *
+                 * @param int|null $limit Maximum matches, or null for unlimited.
+                 */
+                $search_limit = apply_filters( 'dokan_rest_product_search_limit', null );
+
+                // All statuses searched — vendors must find their drafts; the query's `author` arg keeps results vendor-scoped.
+                $search_ids = array_filter( wp_parse_id_list( $data_store->search_products( wc_clean( $request['search'] ), '', true, true, $search_limit ) ) );
+
+                // Search runs last so any post__in set above (`include` param, on_sale) narrows the matches instead of being widened by them.
+                if ( ! empty( $args['post__in'] ) ) {
+                    $search_ids = array_intersect( $search_ids, wp_parse_id_list( $args['post__in'] ) );
+                }
+
+                // WP_Query ignores post__not_in once post__in is set, so honour `exclude` by hand.
+                if ( ! empty( $args['post__not_in'] ) ) {
+                    $search_ids = array_diff( $search_ids, wp_parse_id_list( $args['post__not_in'] ) );
+                }
+
+                // A zero-match search must return nothing — an empty post__in would drop the constraint and return the whole catalogue.
+                $args['post__in'] = ! empty( $search_ids ) ? $search_ids : [ 0 ];
+
+                unset( $args['s'] );
+            }
+        }
+
+        /**
+         * Filter the WP_Query args before executing the product listing query.
+         * Allows Pro modules (e.g. product-adv, brands, subscription) to extend
+         * filtering for both v1 and v2 REST endpoints. Note: `post__in` may already
+         * carry the search/on_sale constraints — callbacks should narrow it, never widen it.
+         *
+         * @since 5.0.0
+         *
+         * @param array           $args    WP_Query arguments.
+         * @param WP_REST_Request $request The current REST request.
+         */
+        return apply_filters( 'dokan_rest_pre_product_listing_args', $args, $request );
     }
 
     /**
@@ -811,10 +1036,19 @@ class ProductController extends DokanRESTController {
      * @return WP_REST_Response|array|WP_Error
      */
     protected function prepare_data_for_response( $product, $request ) {
+        // Public routes share this serializer, so vendor-only fields are blanked for other callers.
+        $can_view_private = $this->can_view_private_product_data( $product );
+
         $context   = ! empty( $request['context'] ) ? $request['context'] : 'view';
         $author_id = get_post_field( 'post_author', $product->get_id() );
         $store     = dokan()->vendor->get( $author_id );
-        $data      = [
+
+        $purchase_note = '';
+        if ( $can_view_private ) {
+            $purchase_note = 'view' === $context ? wpautop( do_shortcode( wp_kses_post( $product->get_purchase_note() ) ) ) : $product->get_purchase_note( $context );
+        }
+
+        $data = [
             'id'                    => $product->get_id(),
             'name'                  => $product->get_name( $context ),
             'slug'                  => $product->get_slug( $context ),
@@ -844,7 +1078,7 @@ class ProductController extends DokanRESTController {
             'total_sales'           => $product->get_total_sales( $context ),
             'virtual'               => $product->is_virtual(),
             'downloadable'          => $product->is_downloadable(),
-            'downloads'             => $this->get_downloads( $product ),
+            'downloads'             => $can_view_private ? $this->get_downloads( $product ) : [],
             'download_limit'        => $product->get_download_limit( $context ),
             'download_expiry'       => $product->get_download_expiry( $context ),
             'external_url'          => $product->is_type( 'external' ) ? $product->get_product_url( $context ) : '',
@@ -876,7 +1110,7 @@ class ProductController extends DokanRESTController {
             'upsell_ids'            => array_map( 'absint', $product->get_upsell_ids( $context ) ),
             'cross_sell_ids'        => array_map( 'absint', $product->get_cross_sell_ids( $context ) ),
             'parent_id'             => $product->get_parent_id( $context ),
-            'purchase_note'         => 'view' === $context ? wpautop( do_shortcode( wp_kses_post( $product->get_purchase_note() ) ) ) : $product->get_purchase_note( $context ),
+            'purchase_note'         => $purchase_note,
             'categories'            => $this->get_taxonomy_terms( $product ),
             'tags'                  => $this->get_taxonomy_terms( $product, 'tag' ),
             'images'                => $this->get_images( $product ),
@@ -885,21 +1119,80 @@ class ProductController extends DokanRESTController {
             'variations'            => $product->is_type( 'variable' ) ? $product->get_children() : [],
             'grouped_products'      => $product->is_type( 'grouped' ) ? $product->get_children() : [],
             'menu_order'            => $product->get_menu_order( $context ),
-            'meta_data'             => $product->get_meta_data(),
+            'meta_data'             => $can_view_private ? $product->get_meta_data() : $this->get_public_meta_data( $product ),
             'store'                 => [
                 'id'      => $store->get_id(),
                 'name'    => $store->get_shop_name(),
                 'url'     => $store->get_shop_url(),
                 'avatar'  => $store->get_avatar(),
-                'address' => $store->get_address(),
             ],
-            'row_actions'           => dokan_product_get_row_action( $product->get_id(), false ),
+            'row_actions'           => $can_view_private ? dokan_product_get_row_action( $product->get_id(), false ) : [],
         ];
+
+        if ( VendorUtil::current_user_can_view_store_address( (int) $store->get_id() ) ) {
+            $data['store']['address'] = $store->get_address();
+        }
+
+        $data['min_price'] = $product instanceof WC_Product_Variable ? $product->get_variation_price( 'min', true ) : null;
+        $data['max_price'] = $product instanceof WC_Product_Variable ? $product->get_variation_price( 'max', true ) : null;
+
+        $earning           = $can_view_private ? dokan()->commission->get_earning_by_product( $product ) : null;
+        $data['earning']   = is_numeric( $earning ) ? (float) $earning : null;
+        $data['page_view'] = (int) get_post_meta( $product->get_id(), 'pageview', true );
+        $data['edit_url']  = $can_view_private ? dokan_edit_product_url( $product->get_id() ) : '';
+
+        $data = apply_filters( 'dokan_rest_product_data_prepare', $data, $product->get_id() );
 
         $response = rest_ensure_response( $data );
         $response->add_links( $this->prepare_links( $product, $request ) );
 
         return apply_filters( "dokan_rest_prepare_{$this->post_type}_object", $response, $product, $request );
+    }
+
+    /**
+     * Whether the current user may see a product's vendor-only fields (download files, earning, purchase note, meta data).
+     *
+     * @since 5.3.3
+     *
+     * @param WC_Product $product Product instance.
+     *
+     * @return bool
+     */
+    protected function can_view_private_product_data( $product ): bool {
+        // Defence in depth: a product with post_author 0 would otherwise match an anonymous caller's user id 0.
+        if ( ! is_user_logged_in() ) {
+            return false;
+        }
+
+        return current_user_can( 'manage_woocommerce' )
+            || ( dokan_is_product_author( $product->get_id() ) && current_user_can( 'dokan_view_product_menu' ) );
+    }
+
+    /**
+     * Product meta entries that any caller may see, opted in through `dokan_rest_public_product_meta_keys`.
+     *
+     * @since 5.3.3
+     *
+     * @param WC_Product $product Product instance.
+     *
+     * @return array
+     */
+    protected function get_public_meta_data( $product ): array {
+        // Buyer-facing meta keys only; nothing is public unless a module opts its key in.
+        $public_keys = (array) apply_filters( 'dokan_rest_public_product_meta_keys', [], $product );
+
+        if ( empty( $public_keys ) ) {
+            return [];
+        }
+
+        return array_values(
+            array_filter(
+                $product->get_meta_data(),
+                function ( $meta ) use ( $public_keys ) {
+                    return in_array( $meta->key, $public_keys, true );
+                }
+            )
+        );
     }
 
     /**
@@ -1229,6 +1522,10 @@ class ProductController extends DokanRESTController {
         // Allow set meta_data.
         if ( is_array( $request['meta_data'] ) ) {
             foreach ( $request['meta_data'] as $meta ) {
+                // A serialized PHP object left in meta would be revived by a later maybe_unserialize() call; never store one.
+                if ( ProductAttribute::contains_php_object( $meta['value'] ) ) {
+                    continue;
+                }
                 $product->update_meta_data( $meta['key'], $meta['value'], isset( $meta['id'] ) ? $meta['id'] : '' );
             }
         }
@@ -2355,6 +2652,25 @@ class ProductController extends DokanRESTController {
                             ],
                         ],
                     ],
+                ],
+                'min_price'             => [
+                    'description' => __( 'Minimum price for variable product, null for other product types.', 'dokan-lite' ),
+                    'type'        => [ 'string', 'null' ],
+                    'context'     => [ 'view', 'edit' ],
+                    'readonly'    => true,
+                ],
+                'max_price'             => [
+                    'description' => __( 'Maximum price for variable product, null for other product types.', 'dokan-lite' ),
+                    'type'        => [ 'string', 'null' ],
+                    'context'     => [ 'view', 'edit' ],
+                    'readonly'    => true,
+                ],
+                'edit_url'             => [
+                    'description' => __( 'Product edit URL.', 'dokan-lite' ),
+                    'type'        => 'string',
+                    'format'      => 'uri',
+                    'context'     => [ 'view', 'edit' ],
+                    'readonly'    => true,
                 ],
             ],
         ];

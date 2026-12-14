@@ -3,6 +3,7 @@
 namespace WeDevs\Dokan\Dashboard\Templates;
 
 use WeDevs\Dokan\Utilities\VendorUtil;
+use WeDevs\Dokan\Utilities\RichTextSanitizerUtil;
 use WP_Error;
 
 /**
@@ -178,40 +179,31 @@ class Settings {
     }
 
     /**
-     * Load Payment Content
+     * Get sellers connected and not connected payment methods.
      *
-     * @since 2.4
+     * @param $seller_id
      *
-     * @param string $slug_suffix
+     * @param $active_payment_methods
      *
-     * @return void
+     * @return array
      */
-    public function load_payment_content( $slug_suffix ) {
-        $payment_methods = dokan_withdraw_get_active_methods();
+    public function get_seller_payment_methods( $seller_id = '', $active_payment_methods = [] ): array {
+        if ( empty( $active_payment_methods ) ) {
+            $active_payment_methods = dokan_withdraw_get_active_methods();
+        }
 
         // methods which are inactive in Dokan > Settings > Withdraw Options has a empty value so filter them out
-        $payment_methods = array_filter(
-            $payment_methods, function ( $value ) {
+        $active_payment_methods = array_filter(
+            $active_payment_methods, function ( $value ) {
 				return ! empty( $value );
 			}
         );
 
-        //no payment method is active, show informative message
-        if ( empty( $payment_methods ) ) {
-            dokan_get_template_part(
-                'global/dokan-error',
-                '',
-                [
-                    'deleted' => false,
-                    'message' => __( 'No withdraw method is available. Please contact site admin.', 'dokan-lite' ),
-                ]
-            );
+        $payment_method_ids = array_keys( $active_payment_methods );
 
-            return;
+        if ( empty( $seller_id ) ) {
+            $seller_id = dokan_get_current_user_id();
         }
-
-        $payment_method_ids = array_keys( $payment_methods );
-        $seller_id          = dokan_get_current_user_id();
 
         $seller_connected_payment_method_ids = array_filter(
             $payment_method_ids,
@@ -223,6 +215,75 @@ class Settings {
         $seller_disconnected_payment_method_ids = array_diff( $payment_method_ids, $seller_connected_payment_method_ids );
         $seller_disconnected_payment_methods    = $this->get_payment_methods( $seller_disconnected_payment_method_ids );
         $seller_connected_payment_methods       = $this->get_payment_methods( $seller_connected_payment_method_ids );
+
+        return [
+            'connected_methods'    => $seller_connected_payment_methods,
+            'disconnected_methods' => $seller_disconnected_payment_methods,
+            'active_methods'       => $active_payment_methods,
+        ];
+    }
+
+    /**
+     * Validate payment access and check active methods
+     *
+     * @since 4.2.9
+     *
+     * @param array $active_methods
+     *
+     * @return bool Returns true if validation passes, false otherwise
+     */
+    protected function validate_payment_access( $active_methods ) {
+        // Check staff permissions
+        if ( ! current_user_can( 'dokan_view_store_payment_menu' ) ) {
+            dokan_get_template_part(
+                'global/dokan-error',
+                '',
+                [
+                    'deleted' => false,
+                    'message' => esc_html__( 'You have no permission to view this page', 'dokan-lite' ),
+                ]
+            );
+
+            return false;
+        }
+
+        // Check if payment methods are available
+        if ( empty( $active_methods ) ) {
+            dokan_get_template_part(
+                'global/dokan-error',
+                '',
+                [
+                    'deleted' => false,
+                    'message' => esc_html__( 'No withdraw method is available. Please contact site admin.', 'dokan-lite' ),
+                ]
+            );
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Load Payment Content
+     *
+     * @since 2.4
+     *
+     * @param string $slug_suffix
+     *
+     * @return void
+     */
+    public function load_payment_content( $slug_suffix ) {
+        $seller_id            = dokan_get_current_user_id();
+        $data                 = $this->get_seller_payment_methods( $seller_id );
+        $connected_methods    = $data['connected_methods'];
+        $disconnected_methods = $data['disconnected_methods'];
+        $active_methods       = $data['active_methods'];
+
+        // Check permissions and validate payment methods
+        if ( ! $this->validate_payment_access( $active_methods ) ) {
+            return;
+        }
 
         /*
          * If we are requesting a single payment method page (to edit or for first time setup)
@@ -256,8 +317,8 @@ class Settings {
             $args = array_merge(
                 $args,
                 [
-                    'methods'        => $seller_connected_payment_methods,
-                    'unused_methods' => $seller_disconnected_payment_methods,
+                    'methods'        => $connected_methods,
+                    'unused_methods' => $disconnected_methods,
                 ]
             );
 
@@ -277,7 +338,7 @@ class Settings {
             ]
         );
 
-        if ( ! in_array( $method_key, $payment_method_ids, true ) || empty( $method ) || ! isset( $method['callback'] ) || ! is_callable( $method['callback'] ) ) {
+        if ( ! in_array( $method_key, array_keys( $active_methods ), true ) || empty( $method ) || ! isset( $method['callback'] ) || ! is_callable( $method['callback'] ) ) {
             dokan_get_template_part(
                 'global/dokan-error',
                 '',
@@ -342,7 +403,7 @@ class Settings {
                     wp_send_json_error( __( 'Are you cheating?', 'dokan-lite' ) );
                 }
 
-                $ajax_validate = $this->store_validate();
+                $ajax_validate = apply_filters( 'dokan_store_form_validation_error', $this->store_validate() );
                 break;
 
             case 'payment-form':
@@ -448,6 +509,21 @@ class Settings {
 
             if ( empty( $email ) ) {
                 $error->add( 'dokan_email', __( 'Invalid email', 'dokan-lite' ) );
+            }
+        }
+
+        $enable_tnc = isset( $_POST['dokan_store_tnc_enable'] ) && 'on' === sanitize_text_field( wp_unslash( $_POST['dokan_store_tnc_enable'] ) );
+
+        if ( $enable_tnc ) {
+            $store_tnc = isset( $_POST['dokan_store_tnc'] ) ? wp_kses_post( wp_unslash( $_POST['dokan_store_tnc'] ) ) : '';
+
+            $store_tnc_clean = RichTextSanitizerUtil::sanitize_richtext_content( $store_tnc );
+
+            if ( empty( $store_tnc_clean ) ) {
+                $error->add(
+                    'dokan_tnc_content',
+                    esc_html__( 'Please add Terms & Conditions content before saving the settings.', 'dokan-lite' )
+                );
             }
         }
 
@@ -561,8 +637,21 @@ class Settings {
             }
 
             $find_address     = ! empty( $_POST['find_address'] ) ? sanitize_text_field( wp_unslash( $_POST['find_address'] ) ) : $default_locations['address'];
-            $default_location = $default_locations['latitude'] . ',' . $default_locations['longitude'];
+            $default_location = '';
+
+            // Only build a coordinate pair when the admin default holds one, otherwise store nothing.
+            if ( ! empty( $default_locations['latitude'] ) && ! empty( $default_locations['longitude'] ) ) {
+                $default_location = $default_locations['latitude'] . ',' . $default_locations['longitude'];
+            }
+
             $location         = ! empty( $_POST['location'] ) ? sanitize_text_field( wp_unslash( $_POST['location'] ) ) : $default_location;
+
+            // Without a map API key the form has no map inputs, so a save must keep the vendor's own location, not reset it to the admin default.
+            if ( ! isset( $_POST['location'] ) && ! empty( $prev_dokan_settings['location'] ) ) {
+                $location     = $prev_dokan_settings['location'];
+                $find_address = $prev_dokan_settings['find_address'] ?? '';
+            }
+
             $dokan_days       = dokan_get_translated_days();
             $dokan_store_time = [];
 
@@ -590,11 +679,11 @@ class Settings {
 
                 // Check & make 12 hours format data for save.
                 $opening_timestamp = dokan_get_timestamp( $opening_time );
-                $opening_time      = dokan_convert_date_format( $opening_time, wc_time_format(), 'g:i a' );
+                $opening_time      = dokan_convert_date_format( $opening_time );
 
                 // Check & make 12 hours format data for save.
                 $closing_timestamp = dokan_get_timestamp( $closing_time );
-                $closing_time      = dokan_convert_date_format( $closing_time, wc_time_format(), 'g:i a' );
+                $closing_time      = dokan_convert_date_format( $closing_time );
 
                 // If our opening time is less than closing time.
                 if ( $opening_timestamp > $closing_timestamp ) {
@@ -611,6 +700,18 @@ class Settings {
                 ];
             }
 
+            $store_tnc_raw = isset( $_POST['dokan_store_tnc'] ) ? wp_kses_post( wp_unslash( $_POST['dokan_store_tnc'] ) ) : '';
+
+            $store_tnc_processed = '';
+
+            if ( ! empty( $store_tnc_raw ) ) {
+                $store_tnc_clean = RichTextSanitizerUtil::sanitize_richtext_content( $store_tnc_raw );
+
+                if ( ! empty( $store_tnc_clean ) ) {
+                    $store_tnc_processed = $store_tnc_raw;
+                }
+            }
+
             // Update store settings info.
             $dokan_settings = [
                 'store_name'               => isset( $_POST['dokan_store_name'] ) ? sanitize_text_field( wp_unslash( $_POST['dokan_store_name'] ) ) : '',
@@ -622,7 +723,7 @@ class Settings {
                 'show_email'               => isset( $_POST['setting_show_email'] ) ? sanitize_text_field( wp_unslash( $_POST['setting_show_email'] ) ) : 'no',
                 'gravatar'                 => isset( $_POST['dokan_gravatar'] ) ? absint( $_POST['dokan_gravatar'] ) : 0,
                 'enable_tnc'               => isset( $_POST['dokan_store_tnc_enable'] ) && 'on' === sanitize_text_field( wp_unslash( $_POST['dokan_store_tnc_enable'] ) ) ? 'on' : 'off',
-                'store_tnc'                => isset( $_POST['dokan_store_tnc'] ) ? wp_kses_post( wp_unslash( $_POST['dokan_store_tnc'] ) ) : '',
+                'store_tnc'                => $store_tnc_processed,
                 'dokan_store_time'         => apply_filters( 'dokan_store_time', $dokan_store_time ),
                 'dokan_store_time_enabled' => isset( $_POST['dokan_store_time_enabled'] ) && 'yes' === sanitize_text_field( wp_unslash( $_POST['dokan_store_time_enabled'] ) ) ? 'yes' : 'no',
                 'dokan_store_open_notice'  => isset( $_POST['dokan_store_open_notice'] ) ? sanitize_textarea_field( wp_unslash( $_POST['dokan_store_open_notice'] ) ) : '',
@@ -666,7 +767,7 @@ class Settings {
 
         update_user_meta( $store_id, 'dokan_profile_settings', $dokan_settings );
 
-        do_action( 'dokan_store_profile_saved', $store_id, $dokan_settings );
+        do_action( 'dokan_store_profile_saved', $store_id, $dokan_settings, $prev_dokan_settings );
 
         if ( ! defined( 'DOING_AJAX' ) ) {
             $_GET['message'] = 'profile_saved';
@@ -799,7 +900,8 @@ class Settings {
      * @return array
      */
     private function get_payment_methods( $method_keys ) {
-        $methods = [];
+        $methods  = [];
+        $gateways = WC()->payment_gateways->payment_gateways();
 
         foreach ( $method_keys as $method_key ) {
             $cur_method = dokan_withdraw_get_method( $method_key );
@@ -812,11 +914,20 @@ class Settings {
                     $cur_method['title'] = $method_title;
                 }
 
+                $cur_method['description'] = '';
+                if ( isset( $gateways[ $method_key ] ) ) {
+                    $cur_method['description'] = $gateways[ $method_key ]->get_description();
+                } elseif ( $method_key === 'bank' ) {
+                    $cur_method['description'] = $gateways['bacs']->get_description();
+                } elseif ( $method_key === 'paypal' ) {
+                    $cur_method['description'] = $gateways['bacs']->get_description();
+                }
+
                 $methods[ $method_key ] = $cur_method;
             }
         }
 
-        return $methods;
+        return apply_filters( 'dokan_vendor_payment_withdraw_methods', $methods, $gateways );
     }
 
     /**

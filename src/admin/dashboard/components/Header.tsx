@@ -1,5 +1,5 @@
 import { __, sprintf } from '@wordpress/i18n';
-import { useState } from '@wordpress/element';
+import { RawHTML, useState } from '@wordpress/element';
 import HelpIcon from '../icons/HelpIcon';
 import DokanIcon from '../icons/DokanIcon';
 import CrownIcon from '../icons/CrownIcon';
@@ -11,7 +11,10 @@ const Header = () => {
         dokanAdminDashboardSettings?.header_info;
 
     return (
-        <div data-test-id='dokan-dahboard-header' className="w-full bg-white shadow-sm border-b border-gray-200 px-6 py-4 flex justify-between items-center rounded-lg shadow my-6">
+        <div
+            data-test-id="dokan-dahboard-header"
+            className="w-full bg-white shadow-sm border-b border-gray-200 px-6 py-4 flex justify-between items-center rounded-lg shadow my-6"
+        >
             { /* Logo and version tags */ }
             <div className="flex flex-wrap items-center gap-4">
                 <DokanIcon />
@@ -46,7 +49,10 @@ const Header = () => {
             </div>
 
             { /* Help button */ }
-            <div data-test-id='dokan-dashboard-header-help-menu-container' className="relative pr-1.5">
+            <div
+                data-test-id="dokan-dashboard-header-help-menu-container"
+                className="relative pr-1.5"
+            >
                 <button
                     onPointerEnter={ () => setShowDropdown( true ) }
                     onPointerLeave={ () => setShowDropdown( false ) }
@@ -67,7 +73,7 @@ const Header = () => {
                         className="min-w-72 absolute top-full right-0 mt-5 z-50 bg-white rounded-md border border-gray-200 shadow-lg w-64 py-4 px-5 transition-opacity transition-transform duration-300 before:bottom-full before:left-0 before:content-[''] before:absolute before:w-full before:h-12"
                     >
                         { /* Arrow indicator */ }
-                        <div className="absolute -top-2 right-3 w-4 h-4 bg-white transform rotate-45 border-t border-l border-gray-200"></div>
+                        <div className="absolute -top-2 right-3 w-4 h-4 bg-white rotate-45 border-t border-l border-gray-200"></div>
 
                         <h3 className="text-lg font-bold mb-3">
                             { __( 'Get Help', 'dokan-lite' ) }
@@ -106,12 +112,13 @@ const Header = () => {
                                     </div>
                                     <span
                                         className={ `${
-                                            item?.active ? 'text-[#7047EB]' : ''
+                                            item?.active
+                                                ? 'text-[#7047EB]'
+                                                : ''
                                         }` }
-                                        dangerouslySetInnerHTML={ {
-                                            __html: item?.title,
-                                        } }
-                                    ></span>
+                                    >
+                                        <RawHTML>{ item?.title }</RawHTML>
+                                    </span>
                                     { item?.active && (
                                         <span className="w-1.5 h-1.5 rounded-full bg-[#7047EB]"></span>
                                     ) }

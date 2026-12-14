@@ -8,6 +8,7 @@ use WeDevs\Dokan\Test\Analytics\Reports\ReportTestCase;
 
 /**
  * Class OrderStatsTest
+ * @group analytics
  * @group analytics-order
  *
  * Unit tests for Order statistics in the Dokan plugin.
@@ -57,7 +58,7 @@ class OrderQueryFilterTest extends ReportTestCase {
 	public function test_filter_hooks_are_applied_for_orders_query() {
 		$order_id = $this->create_multi_vendor_order();
 
-		$this->run_all_pending();
+		$this->run_all_pending_queue();
 
         $mocking_methods = [
             'add_join_subquery',
@@ -90,27 +91,12 @@ class OrderQueryFilterTest extends ReportTestCase {
      *
      * @return void
      */
-    public function test_dokan_order_stats_fields_are_selected_for_seller( $expected_data ) {
-		$order_id = $this->create_multi_vendor_order();
+    public function test_dokan_order_stats_fields_are_selected_for_seller1( $expected_data ) {
+		$this->set_mock_commission( $expected_data['vendor_earning'], $expected_data['admin_commission'] );
 
-        $this->set_order_meta_for_dokan( $order_id, $expected_data );
-        $mock_commission = Mockery::mock( Commission::class );
+        $order_id = $this->create_multi_vendor_order();
 
-        dokan()->get_container()->extend( 'commission' )->setConcrete( $mock_commission );
-
-        $mock_commission->shouldReceive( 'get_earning_by_order' )->andReturnUsing(
-            function ( $order, $context = 'seller' ) use ( $expected_data ) {
-                if ( $order->get_meta( 'has_sub_order' ) ) {
-                    return 0;
-                }
-                if ( $context === 'admin' ) {
-                    return $expected_data['admin_commission'];
-                }
-                return $expected_data['vendor_earning'];
-			}
-        );
-
-		$this->run_all_pending();
+		$this->run_all_pending_queue();
 
         $mocking_methods = [
             'should_filter_by_vendor_id',
@@ -120,6 +106,7 @@ class OrderQueryFilterTest extends ReportTestCase {
 
 		dokan_get_container()->extend( QueryFilter::class )->setConcrete( $service );
         dokan_get_container()->get( QueryFilter::class )->register_hooks();
+
         remove_filter( 'woocommerce_analytics_clauses_where_orders_subquery', [ $this->sut, 'add_where_subquery' ], 30 );
 
         $service->shouldReceive( 'should_filter_by_vendor_id' )
@@ -162,17 +149,17 @@ class OrderQueryFilterTest extends ReportTestCase {
      * @return void
      */
     public function test_dokan_order_stats_fields_are_selected_for_admin( $expected_data ) {
-		$order_id = $this->create_multi_vendor_order();
+        $this->set_mock_commission( $expected_data['vendor_earning'], $expected_data['admin_commission'] );
 
-        $this->set_order_meta_for_dokan( $order_id, $expected_data );
+        $order_id = $this->create_multi_vendor_order();
 
-		$this->run_all_pending();
+		$this->run_all_pending_queue();
 
         remove_filter( 'woocommerce_analytics_clauses_where_orders_subquery', [ $this->sut, 'add_where_subquery' ], 30 );
 
 		$service = Mockery::mock( QueryFilter::class . '[should_filter_by_vendor_id]' );
 		dokan_get_container()->extend( QueryFilter::class )->setConcrete( $service );
-		dokan_get_container()->get( QueryFilter::class )->register_hooks( );
+		dokan_get_container()->get( QueryFilter::class )->register_hooks();
 
         $service->shouldReceive( 'should_filter_by_vendor_id' )
             ->andReturnUsing(
@@ -204,7 +191,7 @@ class OrderQueryFilterTest extends ReportTestCase {
 
         $refund = $this->create_refund( $sub_ids[0] );
 
-		$this->run_all_pending();
+		$this->run_all_pending_queue();
 
         remove_filter( 'woocommerce_analytics_clauses_where_orders_subquery', [ $this->sut, 'add_where_subquery' ], 30 );
 
@@ -235,7 +222,7 @@ class OrderQueryFilterTest extends ReportTestCase {
 
         $parent_refund = $this->create_refund( $sub_ids[0], true, true );
 
-		$this->run_all_pending();
+		$this->run_all_pending_queue();
 
         remove_filter( 'woocommerce_analytics_clauses_where_orders_subquery', [ $this->sut, 'add_where_subquery' ], 30 );
 
@@ -267,7 +254,7 @@ class OrderQueryFilterTest extends ReportTestCase {
 
         $refund = $this->create_refund( $order_id );
 
-		$this->run_all_pending();
+		$this->run_all_pending_queue();
 
         remove_filter( 'woocommerce_analytics_clauses_where_orders_subquery', [ $this->sut, 'add_where_subquery' ], 30 );
 
@@ -295,7 +282,7 @@ class OrderQueryFilterTest extends ReportTestCase {
         $order_id = $this->create_single_vendor_order( $this->seller_id1 );
         $order_id2 = $this->create_single_vendor_order( $this->seller_id2 );
 
-		$this->run_all_pending();
+		$this->run_all_pending_queue();
 
         $_GET['sellers'] = $this->seller_id1;
 
@@ -317,7 +304,7 @@ class OrderQueryFilterTest extends ReportTestCase {
         $order_id = $this->create_single_vendor_order( $this->seller_id1 );
         $order_id2 = $this->create_single_vendor_order( $this->seller_id2 );
 
-		$this->run_all_pending();
+		$this->run_all_pending_queue();
 
         // Ignore seller filter if a seller pass another seller ID as filter .
         $_GET['seller'] = $this->seller_id1;

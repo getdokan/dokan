@@ -168,11 +168,25 @@ class AdminOnboardingController extends DokanBaseAdminController {
         update_option( 'dokan_onboarding', $onboarding );
 
         if ( isset( $data['custom_store_url'] ) ) {
-            $general_options['custom_store_url'] = ! empty( $data['custom_store_url'] )
+            $custom_store_url = ! empty( $data['custom_store_url'] )
                 ? sanitize_text_field( wp_unslash( $data['custom_store_url'] ) )
                 : '';
 
-            update_option( 'dokan_general', $general_options );
+            $reserved_slugs = dokan_get_reserved_url_slugs();
+            if ( in_array( $custom_store_url, $reserved_slugs, true ) ) {
+                return new WP_Error(
+                    'dokan_reserved_slug_error',
+                    sprintf(
+                        /* translators: %s: the reserved slug */
+                        esc_html__( 'The store URL "%s" is reserved by WordPress and cannot be used. Please choose a different value like "store".', 'dokan-lite' ),
+                        $custom_store_url
+                    ),
+                    [ 'status' => 400 ]
+                );
+            }
+
+            $general_options['custom_store_url'] = $custom_store_url;
+            dokan_save_legacy_settings_section( 'dokan_general', $general_options );
         }
 
         $share_essentials = isset( $data['share_essentials'] ) ? (bool) $data['share_essentials'] : false;
@@ -336,6 +350,11 @@ class AdminOnboardingController extends DokanBaseAdminController {
      */
     protected function install_required_plugins( array $plugins ): void {
         $setup_wizard = new \WeDevs\Dokan\Admin\SetupWizard();
+
+        // install_plugin() enforces this too; bailing here also keeps the install hooks below from firing for a user who may not install.
+        if ( ! $setup_wizard->user_can_install_plugin() ) {
+            return;
+        }
 
         /**
          * Filter the plugins to install during onboarding.

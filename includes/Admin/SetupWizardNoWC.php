@@ -3,6 +3,7 @@
 namespace WeDevs\Dokan\Admin;
 
 use WeDevs\Dokan\Admin\SetupWizard as DokanSetupWizard;
+use WeDevs\Dokan\Assets;
 
 class SetupWizardNoWC extends DokanSetupWizard {
 
@@ -42,11 +43,12 @@ class SetupWizardNoWC extends DokanSetupWizard {
      * @return void
      */
     public function enqueue_scripts() {
-        wp_register_script( 'jquery-blockui', DOKAN_PLUGIN_ASSEST . '/vendors/jquery-blockui/jquery.blockUI.min.js', [ 'jquery' ], '2.70', true );
+        $jquery_blockui = Assets::get_wc_handler( 'jquery-blockui' );
+        wp_register_script( $jquery_blockui, DOKAN_PLUGIN_ASSEST . '/vendors/jquery-blockui/jquery.blockUI.min.js', [ 'jquery' ], '2.70', true );
 
         wp_enqueue_style( 'dokan-setup', DOKAN_PLUGIN_ASSEST . '/css/setup-no-wc-style.css', [ 'install' ], DOKAN_PLUGIN_VERSION );
 
-        wp_enqueue_script( 'wc-setup', DOKAN_PLUGIN_ASSEST . '/js/dokan-setup-no-wc.js', [ 'jquery', 'jquery-blockui' ], DOKAN_PLUGIN_VERSION, true );
+        wp_enqueue_script( 'wc-setup', DOKAN_PLUGIN_ASSEST . '/js/dokan-setup-no-wc.js', [ 'jquery', $jquery_blockui ], DOKAN_PLUGIN_VERSION, true );
         wp_localize_script(
             'wc-setup',
             'wc_setup_params',
@@ -118,6 +120,15 @@ class SetupWizardNoWC extends DokanSetupWizard {
      */
     public function install_woocommerce() {
         check_admin_referer( 'dokan-setup' );
+
+        // The wizard itself only requires `manage_woocommerce`, but installing and activating WooCommerce needs the plugin caps.
+        if ( ! $this->user_can_install_plugin() ) {
+            wp_die(
+                esc_html__( 'You do not have permission to install plugins.', 'dokan-lite' ),
+                esc_html__( 'Error installing WooCommerce plugin', 'dokan-lite' ),
+                [ 'response' => 403 ]
+            );
+        }
 
         require_once DOKAN_INC_DIR . '/functions.php';
 

@@ -46,7 +46,8 @@ div.media-sidebar a.edit-attachment{
             outline-color: var(--dokan-button-background-color, #7047EB);
         }
 
-        input[type=checkbox]:not(.dokan-layout input[type=checkbox]){
+        input[type=checkbox]:not(.dokan-layout input[type=checkbox]),
+        input[type=radio]:not(.dokan-layout input[type=radio]){
             -webkit-appearance: revert;
             -moz-appearance: revert;
             appearance: revert;
@@ -151,15 +152,27 @@ div.media-sidebar a.edit-attachment{
 
                 &.orders{
                     overflow:hidden;
+                    display: flex;
+                    flex-wrap: wrap;
+                    align-items: center;
 
-                    .content-half-part{
-                        width: 50%;
-                        padding: 0;
-                        float: left;
+                    .widget-title {
+                        flex: 0 0 100%;
                     }
 
-                    #order-stats {
-                        padding: 20px;
+                    // The chart sits beside the counts while both fit, and moves below them at full width on narrow widgets.
+                    .content-half-part{
+                        flex: 1 1 180px;
+                        min-width: 0;
+                        width: auto;
+                        padding: 0;
+                        float: none;
+
+                        // Same height as the count list, so the chart never grows past it.
+                        &:last-child {
+                            height: 180px;
+                            padding: 10px;
+                        }
                     }
                 }
 
@@ -181,6 +194,9 @@ div.media-sidebar a.edit-attachment{
                 }
 
                 .list-count {
+                    // Themes indent lists (e.g. Storefront's 3em), which pushes the counts out of line with the widget title.
+                    margin-left: 0;
+
                     a {
                         color: #6d6d6d;
                     }
@@ -533,6 +549,16 @@ div.media-sidebar a.edit-attachment{
         padding-right: 5px;
       }
     }
+
+    #dokan-dashboard-fullwidth-wrapper {
+        .dokan-dashboard-content {
+            width: calc(100% - var(--dokan-sidebar-width, 250px));
+        }
+    }
+
+    .select2-search__field {
+        min-width: 220px !important;
+    }
 }
 
 .dokan-column-name-with-avatar {
@@ -546,5 +572,43 @@ div.media-sidebar a.edit-attachment{
         border-radius: 50%;
         border: 1px solid #fff;
         box-shadow: 0 1px 0 0 #e0e0e0;
+    }
+}
+
+@media screen and ( max-width: 768px ) {
+    #dokan-dashboard-fullwidth-wrapper {
+        .dokan-dashboard-content {
+            width: 100%;
+        }
+
+        .dokan-frontend-layout {
+            header {
+                padding: 0 22px;
+                min-height: 60px;
+                height: 60px;
+            }
+
+            .visit-store,
+            .header-avatar {
+                padding: 0;
+            }
+
+            .header-avatar {
+                padding-left: 20px;
+            }
+
+            .visit-store {
+                font-size: 12px;
+                padding-right: 20px;
+            }
+        }
+    }
+}
+
+@media screen and ( max-width: 600px ) {
+    #dokan-dashboard-fullwidth-wrapper {
+        #dokan-vendor-dashboard-layout-root {
+            top: 0;
+        }
     }
 }

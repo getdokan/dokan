@@ -2,11 +2,6 @@
 
 namespace WeDevs\Dokan\Test\CustomAssertion;
 
-/**
- * Trait DBAssertionTrait
- *
- * Provides database assertion methods for unit testing.
- */
 trait DBAssertionTrait {
     /**
      * Get the count of rows in a given table matching the specified criteria.
@@ -71,8 +66,9 @@ trait DBAssertionTrait {
      */
     public function assertDatabaseCount( string $table, int $count, array $data = [] ): void {
         $rows_count = $this->getDatabaseCount( $table, $data );
+        $error_message = sprintf( _n( '%d row', '%d rows', $rows_count, 'dokan-lite' ), $rows_count ) . " found in `$table` for given data " . json_encode( $data );
 
-        $this->assertEquals( $count, $rows_count, "No rows found in `$table` for given data " . json_encode( $data ) );
+        $this->assertEquals( $count, $rows_count, $error_message );
     }
 
     /**

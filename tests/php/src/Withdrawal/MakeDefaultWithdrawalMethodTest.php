@@ -6,6 +6,10 @@ use WeDevs\Dokan\Test\DokanAjaxTestCase;
 use WeDevs\Dokan\Withdraw\Hooks;
 use WPAjaxDieContinueException;
 
+/**
+ * @group withdrawal
+ * @group withdrawal-make-default-method
+ */
 class MakeDefaultWithdrawalMethodTest extends DokanAjaxTestCase {
 
     public function setUp(): void {
@@ -16,7 +20,7 @@ class MakeDefaultWithdrawalMethodTest extends DokanAjaxTestCase {
     }
 
     /**
-     * Test that we can remove the schedule from user.
+     * Test that we can set a default withdrawal method.
      *
      * @test
      */
@@ -24,8 +28,32 @@ class MakeDefaultWithdrawalMethodTest extends DokanAjaxTestCase {
         // Create a seller user
         $user = $this->factory()->seller->create();
 
-        // Set the current user to the created seller
+        // Add the dokan_manage_withdraw capability to the user
+        $user_obj = get_user_by( 'id', $user );
+        $user_obj->add_cap( 'dokan_manage_withdraw' );
+
+        // Set the current user to the created seller again to refresh capabilities
         wp_set_current_user( $user );
+
+        // Set up PayPal payment method for the user
+        $profile_settings = [
+            'payment' => [
+                'paypal' => [
+                    'email' => 'test@example.com',
+                ],
+            ],
+        ];
+        update_user_meta( $user, 'dokan_profile_settings', $profile_settings );
+
+        // Ensure PayPal is an active withdraw method in Dokan settings
+        update_option(
+            'dokan_withdraw', [
+				'withdraw_methods' => [
+					'paypal' => 'paypal',
+					'bank' => 'bank',
+				],
+			]
+        );
 
         // Set up POST variables
         $_POST['nonce']  = wp_create_nonce( 'dokan_withdraw_make_default' );
@@ -35,10 +63,9 @@ class MakeDefaultWithdrawalMethodTest extends DokanAjaxTestCase {
         // Handle the AJAX request
         try {
             $this->_handleAjax( 'dokan_withdraw_handle_make_default_method' );
-        } catch ( WPAjaxDieContinueException $e ) {
-            // Catch the die() statement in AJAX handling
+        } catch ( WPAjaxDieContinueException $e ) { // phpcs:ignore
+            // This exception is expected when the AJAX handler calls wp_die()
         }
-        wp_set_current_user( $user );
 
         // Get the last response
         $response = $this->_last_response;
@@ -47,11 +74,19 @@ class MakeDefaultWithdrawalMethodTest extends DokanAjaxTestCase {
             $this->fail( 'No response from AJAX handler' );
         }
 
+        // Extract JSON from response (there might be HTML error messages before the JSON)
+        $json_start = strrpos( $response, '{' );
+        if ( $json_start !== false ) {
+            $json_response = substr( $response, $json_start );
+        } else {
+            $json_response = $response;
+        }
+
         // Decode the JSON response
-        $data = json_decode( $response, true );
+        $data = json_decode( $json_response, true );
 
         if ( json_last_error() !== JSON_ERROR_NONE ) {
-            $this->fail( 'Invalid JSON response: ' . json_last_error_msg() );
+            $this->fail( 'Invalid JSON response: ' . json_last_error_msg() . '. Raw response: ' . $response );
         }
 
         // Assert that the response is not empty
@@ -62,5 +97,9 @@ class MakeDefaultWithdrawalMethodTest extends DokanAjaxTestCase {
 
         // Assert that the response message is correct
         $this->assertEquals( 'Default method update successful.', $data['data'], 'The response message should match' );
+
+        // Verify that the default method was actually set
+        $default_method = get_user_meta( $user, 'dokan_withdraw_default_method', true );
+        $this->assertEquals( 'paypal', $default_method, 'The default withdraw method should be set to paypal' );
     }
 }

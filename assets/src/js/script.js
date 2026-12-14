@@ -1148,6 +1148,19 @@ jQuery(function($) {
         dokanNavigateSubmenu( e, true );
     } );
 
+    // Matches the hamburger menu breakpoint in site-navigation.less.
+    const isDokanMobileMenu = () => window.matchMedia( '(max-width: 450px)' ).matches;
+
+    // Phones have no hover, so tapping a parent opens its submenu inline instead of leaving the page.
+    $( '#dokan-navigation .dokan-dashboard-menu li.has-submenu:not(.active) > a' ).on( 'click', function ( e ) {
+        if ( ! isDokanMobileMenu() ) {
+            return;
+        }
+
+        e.preventDefault();
+        $( this ).parent().toggleClass( 'submenu-open' );
+    } );
+
     /**
      * Navigates submenu on hovering the parent menu.
      *
@@ -1157,6 +1170,10 @@ jQuery(function($) {
      * @return {void}
      */
     function dokanNavigateSubmenu( evt, hide ) {
+        if ( isDokanMobileMenu() ) {
+            return;
+        }
+
         const elem = $( evt.target ).closest( 'li.has-submenu' );
 
         elem.find( '.navigation-submenu' ).each( ( index, subElem ) => {
@@ -1245,6 +1262,23 @@ window.dokan_show_delete_prompt = async function ( event, messgae ) {
     return false;
   }
 }
+
+/**
+ * Show Confirmation Prompt
+ *
+ * @param {string} message
+ * @param {object} options
+ * 
+ * @return {boolean}
+ */
+window.dokan_confirm = async function ( message, options = {} ) {
+    const answer = await dokan_sweetalert( message, {
+        action: 'confirm',
+        icon: options.icon || 'warning',
+    } );
+
+    return answer.isConfirmed;
+};
 
 /**
  * Shows bulk action delete operation confirmation
