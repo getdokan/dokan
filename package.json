@@ -36,7 +36,7 @@
     "@tailwindcss/typography": "^0.5.15",
     "@wordpress/dependency-extraction-webpack-plugin": "^6.32.0",
     "@wordpress/env": "^10.26.0",
-    "@wordpress/scripts": "^30.25.0",
+    "@wordpress/scripts": "^37.3.0",
     "chartjs-adapter-moment": "^1.0.1",
     "debounce": "^1.2.1",
     "eslint-import-resolver-typescript": "^3.7.0",
