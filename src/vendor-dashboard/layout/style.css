@@ -1,6 +1,13 @@
 /* Module-specific styles - Tailwind loaded via dokan-tailwind bundle */
 /* @referance '../../base-tailwind.css'; */
 
+/* The root is .dokan-layout itself, so scoped Tailwind utilities miss it. */
+#dokan-vendor-dashboard-layout-root {
+    position: sticky;
+    top: var(--wp-admin--admin-bar--height, 0);
+    z-index: 10;
+}
+
 .dokan-frontend-layout {
     .dokan-frontend-sidebar {
         background-color: var(--dokan-sidebar-background-color, #322067);
