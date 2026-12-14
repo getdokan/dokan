@@ -213,17 +213,29 @@ class Installer {
      * @return void
      */
     public function ensure_cron_jobs() {
-        if ( get_transient( 'dokan_cron_jobs_checked' ) || ! function_exists( 'as_has_scheduled_action' ) ) {
+        if ( ! function_exists( 'as_has_scheduled_action' ) || as_has_scheduled_action( 'dokan_daily_midnight_cron' ) ) {
+            return;
+        }
+
+        $timestamp = dokan_current_datetime()->modify( 'midnight' )->getTimestamp();
+        as_schedule_cron_action( $timestamp, '0 0 * * *', 'dokan_daily_midnight_cron', [], 'dokan', true );
+    }
+
+    /**
+     * Run the daily cron check from wp-admin when Action Scheduler has no daily recurring hook.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return void
+     */
+    public function ensure_cron_jobs_from_admin() {
+        // Action Scheduler 3.9.3+ calls ensure_cron_jobs() daily itself.
+        if ( class_exists( 'ActionScheduler_RecurringActionScheduler' ) || get_transient( 'dokan_cron_jobs_checked' ) ) {
             return;
         }
 
         set_transient( 'dokan_cron_jobs_checked', 1, 12 * HOUR_IN_SECONDS );
-
-        if ( as_has_scheduled_action( 'dokan_daily_midnight_cron' ) ) {
-            return;
-        }
-
-        $this->schedule_cron_jobs();
+        $this->ensure_cron_jobs();
     }
 
     /**
