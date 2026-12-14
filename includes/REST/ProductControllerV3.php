@@ -481,7 +481,11 @@ class ProductControllerV3 extends WC_REST_Products_Controller {
             return null;
         }
 
-        if ( absint( $product->get_image_id() ) > 0 ) {
+        // Read the image this save sets: some product types, such as Simple Auctions, override get_image_id() to read the stored thumbnail.
+        $changes  = $product->get_changes();
+        $image_id = array_key_exists( 'image_id', $changes ) ? $changes['image_id'] : $product->get_image_id( 'edit' );
+
+        if ( absint( $image_id ) > 0 ) {
             return null;
         }
 

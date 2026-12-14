@@ -3,7 +3,9 @@
 namespace WeDevs\Dokan\Test\REST;
 
 use WeDevs\Dokan\REST\ProductControllerV3;
+use ReflectionMethod;
 use WeDevs\Dokan\Test\DokanTestCase;
+use WeDevs\Dokan\Test\REST\Fixtures\StoredThumbnailProduct;
 use WP_REST_Request;
 use WP_REST_Response;
 
@@ -224,6 +226,36 @@ class ProductControllerV3RequiredFeaturedImageTest extends DokanTestCase {
 
         $this->assertSame( 201, $response->get_status() );
         $this->assertSame( $image_id, (int) wc_get_product( $response->get_data()['id'] )->get_image_id() );
+    }
+
+    /**
+     * The image is read from the save, not from a getter that reads the stored thumbnail (Simple Auctions does this).
+     *
+     * @return void
+     */
+    public function test_image_is_read_from_the_save_not_the_getter(): void {
+        $this->override_image_field( [ 'required' => true ] );
+        $image_id = $this->create_image();
+        $validate = new ReflectionMethod( ProductControllerV3::class, 'validate_required_featured_image' );
+        $validate->setAccessible( true );
+        $request = new WP_REST_Request( 'POST', $this->get_route( '/products' ) );
+        $request->set_param( 'images', [] );
+
+        $new_product = new StoredThumbnailProduct();
+        $new_product->set_image_id( $image_id );
+
+        $this->assertNull( $validate->invoke( new ProductControllerV3(), $request, $new_product, true ), 'A new product with an image must pass although its getter reads no stored thumbnail yet.' );
+
+        // WooCommerce saves the thumbnail through the overridden getter, so store it directly.
+        $saved = new StoredThumbnailProduct();
+        $saved->set_name( 'Stored' );
+        $saved->save();
+        set_post_thumbnail( $saved->get_id(), $image_id );
+        $saved = new StoredThumbnailProduct( $saved->get_id() );
+        $saved->set_image_id( '' );
+
+        $this->assertSame( $image_id, (int) $saved->get_image_id(), 'The fixture getter must keep reading the stored thumbnail.' );
+        $this->assertWPError( $validate->invoke( new ProductControllerV3(), $request, $saved, false ), 'Clearing the image must be rejected although the getter still reads the stored thumbnail.' );
     }
 
     /**

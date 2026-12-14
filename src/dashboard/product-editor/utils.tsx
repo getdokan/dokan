@@ -118,7 +118,8 @@ function isEmptyDeep( val: any, seen?: WeakSet< object > ): boolean {
  * An extension whose blank value is meaningful should send a scalar — `{}` and `[ '' ]` read as empty.
  *
  * Backs both the `required` validation and the `empty`/`not_empty` dependency
- * comparisons, so the form only ever holds one definition of "no value".
+ * comparisons. The one exception is a required image field: isFieldValueEmpty()
+ * also reads an image with no attachment id as empty.
  *
  * @since 5.0.16
  *
