@@ -15,10 +15,7 @@ const updatedConfig = {
     cache: {
         type: 'filesystem',
         buildDependencies: {
-            config: [
-                __filename,
-                path.resolve( __dirname, './bin/plugin-ui-i18n-loader.js' ),
-            ],
+            config: [ __filename ],
         },
     },
     watchOptions: {
@@ -150,14 +147,6 @@ const updatedConfig = {
             {
                 test: /\.vue$/,
                 loader: 'vue-loader',
-            },
-            {
-                // Make plugin-ui's hardcoded strings translatable for Dokan without touching the shared toolkit.
-                test: /node_modules[\\/]@wedevs[\\/]plugin-ui[\\/]dist[\\/]index\.js$/,
-                loader: path.resolve(
-                    __dirname,
-                    './bin/plugin-ui-i18n-loader.js'
-                ),
             },
             {
                 test: /\.(less)$/i,
