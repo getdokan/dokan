@@ -17,11 +17,11 @@ use WC_Product;
 class Hooks {
 
     /**
-     * Whether a background status revert is saving a product.
+     * ID of the product a background status revert is saving.
      *
-     * @var bool
+     * @var int
      */
-    protected $reverting_status = false;
+    protected $reverting_product_id = 0;
 
     /**
      * Load autometically when class initiate
@@ -621,7 +621,7 @@ class Hooks {
         }
 
         // A vendor (or their staff) publishing their own product, or a status revert, is not an approval.
-        if ( $this->reverting_status || dokan_get_current_user_id() === (int) $post->post_author ) {
+        if ( (int) $post->ID === $this->reverting_product_id || dokan_get_current_user_id() === (int) $post->post_author ) {
             return;
         }
 
@@ -631,14 +631,16 @@ class Hooks {
     }
 
     /**
-     * Mark that a background status revert is saving a product.
+     * Mark the product a background status revert is saving.
      *
      * @since DOKAN_SINCE
      *
+     * @param WC_Product $product Product being reverted.
+     *
      * @return void
      */
-    public function start_status_revert() {
-        $this->reverting_status = true;
+    public function start_status_revert( $product ) {
+        $this->reverting_product_id = $product instanceof WC_Product ? $product->get_id() : 0;
     }
 
     /**
@@ -649,7 +651,7 @@ class Hooks {
      * @return void
      */
     public function end_status_revert() {
-        $this->reverting_status = false;
+        $this->reverting_product_id = 0;
     }
 
     /**
