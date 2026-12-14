@@ -206,6 +206,27 @@ class Installer {
     }
 
     /**
+     * Schedule the daily cron again when Action Scheduler has dropped it.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return void
+     */
+    public function ensure_cron_jobs() {
+        if ( get_transient( 'dokan_cron_jobs_checked' ) || ! function_exists( 'as_has_scheduled_action' ) ) {
+            return;
+        }
+
+        set_transient( 'dokan_cron_jobs_checked', 1, 12 * HOUR_IN_SECONDS );
+
+        if ( as_has_scheduled_action( 'dokan_daily_midnight_cron' ) ) {
+            return;
+        }
+
+        $this->schedule_cron_jobs();
+    }
+
+    /**
      * Schedule cron jobs
      *
      * @since 3.9.2
