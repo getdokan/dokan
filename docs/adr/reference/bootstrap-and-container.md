@@ -338,7 +338,8 @@ Notes, each taken from `Installer::do_install()` (`lite:includes/Install/Install
 
 - `::setup_pages()` returns early once `dokan_pages_created` is set. It saves the created page IDs through `dokan_save_legacy_settings_section( 'dokan_pages', … )`, which writes through the settings repository ([ADR-0002](../0002-flat-dokan-admin-settings-as-canonical-store.md)).
 - `::user_roles()` adds the `seller` role. `seller` is the legacy WordPress role name for a **Vendor** (see `CONTEXT.md`). The role gets WordPress post, product and term capabilities plus `dokandar`. `dokandar` is also added to `administrator` and `shop_manager`. Every capability returned by `dokan_get_all_caps()` is added to `seller`, `administrator` and `shop_manager`.
-- `::schedule_cron_jobs()` removes any existing `dokan_daily_midnight_cron` Action Scheduler action and reschedules it with `WC()->queue()->schedule_cron( midnight, '0 0 * * *', 'dokan_daily_midnight_cron', [], 'dokan' )`. Lite has no callback for this hook; it is consumed by Dokan Pro.
+- `::schedule_cron_jobs()` removes any existing `dokan_daily_midnight_cron` Action Scheduler action and reschedules it with `WC()->queue()->schedule_cron( midnight, '0 0 * * *', 'dokan_daily_midnight_cron', [], 'dokan' )`. Lite registers only a no-op callback (`__return_null`, in `WeDevs_Dokan::__construct()`) so the action completes instead of failing with "no callbacks are registered" when nothing else hooks it; the real work is done by Dokan Pro.
+- The schedule is also re-created after activation if it goes missing, for example after Action Scheduler stops a recurring action that kept failing. `Installer::ensure_cron_jobs()` (`lite:includes/Install/Installer.php::ensure_cron_jobs()`) runs on Action Scheduler's daily `action_scheduler_ensure_recurring_actions` hook and, when no `dokan_daily_midnight_cron` is pending, schedules it with `as_schedule_cron_action( midnight, '0 0 * * *', 'dokan_daily_midnight_cron', [], 'dokan', true )` (unique). With an Action Scheduler older than 3.9.3, which has no such hook, `Installer::ensure_cron_jobs_from_admin()` runs the same check on `admin_init`, at most every 12 hours (transient `dokan_cron_jobs_checked`).
 - `::maybe_backfill_order_stats()` runs only when WooCommerce Analytics is enabled and the filter `dokan_analytics_backfill_order_stats_on_activation` (default `true`) allows it. If WooCommerce has orders but `dokan_order_stats` is empty, it starts a full `ReportsSync::regenerate_report_data()` import. When WooCommerce refuses because another import is queued, it records the attempt count in `dokan_order_stats_backfill_pending` and retries through the `dokan_order_stats_backfill_retry` Action Scheduler action with doubling delays, giving up after 8 attempts.
 - On a fresh install, the `_dokan_setup_page_redirect` transient (30 seconds) makes `Core::redirect_after_activate` (`admin_init` priority 999) send the Site Admin to the setup wizard.
 
@@ -461,7 +462,7 @@ Templates, all on `template_include` priority 99:
 | `{identifier}_cron_interval` | filter | `DokanBackgroundProcesses::schedule_cron_healthcheck` | Only on WooCommerce versions below 3.5.0. |
 | `dokan_cache_transient_version_expiration` | filter | `TransientCache::get_transient_version` | `int $expiration, string $group`. |
 | `dokan_cli_commands` | filter | `CLI\Manager::register_commands` | `array [ 'dokan <cmd>' => Handler ]`. |
-| `dokan_daily_midnight_cron` | Action Scheduler hook | scheduled by `Installer::schedule_cron_jobs` | Daily at midnight, group `dokan`. |
+| `dokan_daily_midnight_cron` | Action Scheduler hook | scheduled by `Installer::schedule_cron_jobs`, re-created by `Installer::ensure_cron_jobs` | Daily at midnight, group `dokan`. Lite hooks a no-op; Dokan Pro does the work. |
 | `dokan_get_all_cap` | filter | `dokan_get_all_caps()` | Dokan capability catalogue. |
 | `dokan_get_template_part`, `dokan_set_template_path`, `dokan_locate_template` | filter | template helpers in `functions.php` | Template resolution. |
 | `dokan_before_template_part`, `dokan_after_template_part` | action | `dokan_get_template()` | Around template output. |
@@ -480,7 +481,9 @@ Templates, all on `template_include` priority 99:
 | `widgets_init` | WordPress | `register_widgets` |
 | `plugin_action_links_{basename}` | WordPress | `plugin_action_links` |
 | `in_plugin_update_message-dokan-lite/dokan.php` | WordPress | `Installer::in_plugin_update_message` |
-| `admin_init` | WordPress | `Core::block_admin_access`, `Core::redirect_after_activate` (priority 999) |
+| `admin_init` | WordPress | `Core::block_admin_access`, `Core::redirect_after_activate` (priority 999), `Installer::ensure_cron_jobs_from_admin` (only acts with Action Scheduler < 3.9.3) |
+| `action_scheduler_ensure_recurring_actions` | [WooCommerce: Action Scheduler] `ActionScheduler_RecurringActionScheduler::run_recurring_scheduler_hook()` (daily) | `Installer::ensure_cron_jobs` |
+| `dokan_daily_midnight_cron` | [Lite] Action Scheduler, daily | `__return_null` (registered in `WeDevs_Dokan::__construct()`); Dokan Pro adds the real callbacks |
 | `posts_where` | WordPress | `Core::hide_others_uploads` |
 | `body_class` (99), `wp_title` (20) | WordPress | `Core` |
 | `template_redirect` (11) | WordPress | `Core::redirect_if_not_logged_seller` |
@@ -584,7 +587,7 @@ REST routes are registered by the `api` service (`REST\Manager`) and are out of 
 - The product-edit rule reads WooCommerce's `woocommerce_permalinks['product_base']`.
 - `Rewrites::resolve_wc_query_conflict` removes WooCommerce's `orders` and `edit-account` My Account endpoints on the Vendor dashboard page.
 - The Store page alters the WooCommerce breadcrumb and respects `woocommerce_hide_out_of_stock_items` and `woocommerce_default_catalog_orderby`.
-- The Installer enables My Account registration (`woocommerce_enable_myaccount_registration = yes`) and schedules `dokan_daily_midnight_cron` through `WC()->queue()->schedule_cron()` (Action Scheduler).
+- The Installer enables My Account registration (`woocommerce_enable_myaccount_registration = yes`) and schedules `dokan_daily_midnight_cron` through `WC()->queue()->schedule_cron()` (Action Scheduler). `Installer::ensure_cron_jobs()` re-creates it through `as_schedule_cron_action()` when it is missing.
 - Background processes build on WooCommerce's bundled `WP_Background_Process` and `WC_Background_Process` libraries.
 - `Assets` uses `WC()->plugin_url()` for shared libraries such as `accounting.min.js`, and maps legacy WooCommerce script handles through `Assets::get_wc_handler()`.
 
@@ -642,10 +645,10 @@ REST routes are registered by the `api` service (`REST\Manager`) and are out of 
 - `BaseServiceProvider::provides()` keeps its interface index in a method-level `static` array. Since PHP 8.1, method statics are shared across inheriting classes, so which providers answer true for an interface id can depend on the PHP version and on resolution order. The practical effect on registration order was not traced.
 - The script and style handle inventory in `Assets::get_scripts()` and `get_styles()` (more than 1,000 lines) is not listed here. Only the registration and enqueue pipeline is documented.
 - The `dokan_get_class_container` filter has no consumer inside Lite. Which external callers still depend on the legacy lookup was not determined.
-- No Lite callback for `dokan_daily_midnight_cron` exists. The work it triggers is Pro-side and out of scope for this public document.
+- Lite's only callback for `dokan_daily_midnight_cron` is a no-op. The work it triggers is Pro-side and out of scope for this public document.
 - The internals of the Analytics, Intelligence, Captcha, Abilities, Admin Dashboard and Settings services that this container registers are deferred to their own documents.
 - The specific data changes made by each `V_x_y_z` upgrader and upgrade background process are not documented individually.
 - `Installer::create_page()` looks for an existing page with `get_page_by_path( $page['post_title'] )` (by title, not slug). How this behaves with localized titles was not verified.
 - The callbacks attached to the commission batch hooks (`process_product_batch` and the others) and the code that schedules them were not traced further.
 
-_Verified against Lite @fbae0ce7d / WooCommerce 11.2.1 — 2026-11-19._
+_Verified against Lite @fbae0ce7d / WooCommerce 11.2.1 — 2026-11-19. `dokan_daily_midnight_cron` no-op callback and schedule re-creation updated — 2026-12-15._
