@@ -75,6 +75,39 @@ class PendingProductPublishedNotificationTest extends DokanTestCase {
         do_action( 'dokan_product_status_revert_after_save', wc_get_product( $reverted ), 'publish' );
     }
 
+    public function test_vendor_reenable_job_restores_products_without_notifying(): void {
+        $product_id = self::factory()->post->create(
+            [
+                'post_type'   => 'product',
+                'post_status' => 'publish',
+                'post_author' => $this->seller_id1,
+            ]
+        );
+        $job        = dokan()->bg_process->change_vendor_product_status;
+
+        // Run the real disable and re-enable batches as the background queue would, with no user.
+        wp_set_current_user( 0 );
+        $job->process_background_task(
+            [
+                'products'  => [ $product_id ],
+                'task_type' => 'change_status',
+                'status'    => null,
+            ]
+        );
+        $this->assertSame( 'pending', get_post_status( $product_id ) );
+
+        $before = did_action( 'dokan_pending_product_published_notification' );
+        $job->process_background_task(
+            [
+                'products'  => [ $product_id ],
+                'task_type' => 'revert',
+            ]
+        );
+
+        $this->assertSame( 'publish', get_post_status( $product_id ) );
+        $this->assertSame( 0, did_action( 'dokan_pending_product_published_notification' ) - $before );
+    }
+
     public function test_revert_end_restores_the_notification(): void {
         $product_id = $this->create_pending_product();
         $product    = wc_get_product( $product_id );
