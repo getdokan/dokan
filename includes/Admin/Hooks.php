@@ -3,7 +3,6 @@
 namespace WeDevs\Dokan\Admin;
 
 use WeDevs\Dokan\Product\Hooks as ProductHooks;
-use WP_Post;
 
 // don't call the file directly
 if ( ! defined( 'ABSPATH' ) ) {
@@ -26,7 +25,6 @@ class Hooks {
      */
     public function __construct() {
         // Load all actions
-        add_action( 'pending_to_publish', [ $this, 'send_notification_on_product_publish' ] );
         add_action( 'add_meta_boxes', [ $this, 'add_seller_meta_box' ] );
         add_action( 'woocommerce_process_product_meta', [ $this, 'override_product_author_by_admin' ], 12, 2 );
 
@@ -39,23 +37,6 @@ class Hooks {
 
         add_action( 'woocommerce_product_bulk_edit_end', [ $this, 'add_product_commission_bulk_edit_field' ] );
         add_action( 'woocommerce_product_bulk_edit_save', [ $this, 'save_custom_bulk_edit_field' ], 10, 1 );
-    }
-
-    /**
-     * Send notification to the seller once a product is published from pending
-     *
-     * @param WP_Post $post
-     *
-     * @return void
-     */
-    public function send_notification_on_product_publish( $post ) {
-        if ( $post->post_type !== 'product' ) {
-            return;
-        }
-
-        $seller = get_user_by( 'id', $post->post_author );
-
-        do_action( 'dokan_pending_product_published_notification', $post, $seller );
     }
 
     /**

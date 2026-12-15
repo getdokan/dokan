@@ -825,6 +825,30 @@ Worked example. The tree is Men (id 10) > Clothing (id 20) > T-Shirts (id 30). T
 
 ---
 
+### 07-products-Q4
+
+**Question:** When I approve a vendor's pending product, does the vendor get an e-mail? Does it matter whether I publish it in WP Admin, the new admin dashboard or through the REST API, and what happens when I enable a disabled vendor again?
+
+**Settings assumed:** "Dokan Pending Product Published" e-mail enabled (default).
+
+**Expected answer:**
+
+Approval is WordPress publishing: moving the product from `pending` to `publish`. `Product\Hooks::send_notification_on_product_publish()` listens to WordPress's `pending_to_publish` transition and, for a `product`, fires `dokan_pending_product_published_notification( $post, $seller )` with the post author as the Vendor. The `ProductPublished` e-mail listens to that action and e-mails the Vendor.
+
+- **Where it is published does not matter.** `Product\Hooks` is a common service loaded on every request, so the Vendor gets one e-mail whether the Store Admin publishes in the WP Admin product editor or quick edit, the React admin dashboard, a REST call (for example `PUT wc/v3/products/{id}` with `status: publish`), WP-CLI or a cron job.
+- **No e-mail when the Vendor publishes their own product.** If `dokan_get_current_user_id()` (Vendor Staff resolve to their Vendor) equals the post author, the notification is skipped: a Vendor with Direct Publishing publishing their own pending product, or their Staff doing it, is not an approval.
+- **No e-mail when a disabled Vendor is enabled again.** Re-enabling restores the Vendor's products from `pending` to `publish` through the background status job (ADR-0070). Its `dokan_product_status_revert_before_save` / `_after_save` hooks mark the product being restored, and the notification is skipped for it, so the Vendor does not get one e-mail per product.
+- **No e-mail without the `pending_to_publish` transition**: a draft published directly, or a scheduled (`future`) product going live.
+- **Once per approval**, not once per product: a product that goes back to `pending` and is published again sends the Vendor another e-mail.
+
+**Code citations:** `lite:includes/Product/Hooks.php::__construct()` · `lite:includes/Product/Hooks.php::send_notification_on_product_publish()` · `lite:includes/Product/Hooks.php::start_status_revert()` · `lite:includes/Product/Hooks.php::end_status_revert()` · `lite:includes/Abstracts/ProductStatusChanger.php::revert()` · `lite:includes/Emails/ProductPublished.php::__construct()` · `lite:includes/functions.php::dokan_get_current_user_id()` · `lite:includes/DependencyManagement/Providers/CommonServiceProvider.php::$services`
+
+**Answering ADR:** [ADR-0078](../0078-a-pending-vendor-product-goes-live-only-when-a-store-admin-publishes-it-and-each-side-is-emailed-once.md), [ADR-0070](../0070-disabling-a-vendor-puts-their-published-products-into-pending-review-and-re-enabling-restores-only-those.md)
+
+**Last eval verdict:** pass (2026-12-15).
+
+---
+
 ## Coupons
 
 ### 08-coupons-Q1

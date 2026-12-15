@@ -17,6 +17,13 @@ use WC_Product;
 class Hooks {
 
     /**
+     * ID of the product a background status revert is saving.
+     *
+     * @var int
+     */
+    protected $reverting_product_id = 0;
+
+    /**
      * Load autometically when class initiate
      *
      * @since 3.0.0
@@ -33,6 +40,9 @@ class Hooks {
         add_action( 'woocommerce_update_product', [ $this, 'update_category_data_for_new_and_update_product' ], 10, 1 );
         add_filter( 'dokan_post_status', [ $this, 'set_product_status' ], 1, 2 );
         add_action( 'dokan_new_product_added', [ $this, 'set_new_product_email_status' ], 1, 1 );
+        add_action( 'pending_to_publish', [ $this, 'send_notification_on_product_publish' ] );
+        add_action( 'dokan_product_status_revert_before_save', [ $this, 'start_status_revert' ] );
+        add_action( 'dokan_product_status_revert_after_save', [ $this, 'end_status_revert' ] );
 
         // Add WooCommerce product brands support.
         add_action( 'dokan_new_product_added', [ $this, 'update_product_brands_by_id' ], 10, 2 );
@@ -594,6 +604,54 @@ class Hooks {
         } else {
             update_post_meta( $product_id, '_dokan_new_product_email_sent', 'no' );
         }
+    }
+
+    /**
+     * Notify the vendor when someone else publishes their pending product.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param \WP_Post $post Product post.
+     *
+     * @return void
+     */
+    public function send_notification_on_product_publish( $post ) {
+        if ( 'product' !== $post->post_type ) {
+            return;
+        }
+
+        // A vendor (or their staff) publishing their own product, or a status revert, is not an approval.
+        if ( (int) $post->ID === $this->reverting_product_id || dokan_get_current_user_id() === (int) $post->post_author ) {
+            return;
+        }
+
+        $seller = get_user_by( 'id', $post->post_author );
+
+        do_action( 'dokan_pending_product_published_notification', $post, $seller );
+    }
+
+    /**
+     * Mark the product a background status revert is saving.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param WC_Product $product Product being reverted.
+     *
+     * @return void
+     */
+    public function start_status_revert( $product ) {
+        $this->reverting_product_id = $product instanceof WC_Product ? $product->get_id() : 0;
+    }
+
+    /**
+     * Clear the status revert mark.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return void
+     */
+    public function end_status_revert() {
+        $this->reverting_product_id = 0;
     }
 
     /**

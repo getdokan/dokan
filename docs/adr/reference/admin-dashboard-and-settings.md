@@ -86,7 +86,7 @@ Procedural files: `includes/reports.php` is required only when the premium add-o
 | `Admin\Dashboard\LegacySwitcher` | `lite:includes/Admin/Dashboard/LegacySwitcher.php` | Chooses per page between the legacy Vue screen and the new React screen, filters the `dokan` submenu accordingly (`lite:includes/Admin/Dashboard/LegacySwitcher.php::handle_dokan_admin_submenu()`) and handles the `switch_admin_panel` redirect (`::handle_dashboard_redirect()`). Also decides vendor-side legacy preferences for the product editor and store settings (`::is_product_editor_legacy_preferred()`, `::is_store_settings_legacy_preferred()`). |
 | `Admin\Notices\Manager` | `lite:includes/Admin/Notices/Manager.php` | Instantiates `WhatsNew`, `PluginReview`, `LimitedTimePromotion`, `UpgradeToV4`, `NewSettingsNotice`; renders `#dokan-admin-notices`; adds permalink, logo-update, plugin-update and vendor-onboarding-page notices to `dokan_admin_notices`. |
 | `Admin\Notices\Helper` | `lite:includes/Admin/Notices/Helper.php` | `dokan_get_admin_notices()` (`lite:includes/Admin/Notices/Helper.php::dokan_get_admin_notices()`) applies `dokan_admin_notices` and sorts by priority; `dokan_get_promo_notices()` (`::dokan_get_promo_notices()`) applies `dokan_admin_promo_notices`. Feeds `AdminNoticeController`. |
-| `Admin\Hooks` | `lite:includes/Admin/Hooks.php` | Vendor meta box on the product edit screen, product-author override on save, vendor search AJAX for the author picker, per-product Commission bulk-edit field, the `dokan_pages` merge on save (`lite:includes/Admin/Hooks.php::update_pages()`: `array_replace_recursive` of the submitted row over the stored one; classic AJAX save only, see 3.4), and the pending-to-publish notification bridge. |
+| `Admin\Hooks` | `lite:includes/Admin/Hooks.php` | Vendor meta box on the product edit screen, product-author override on save, vendor search AJAX for the author picker, per-product Commission bulk-edit field, the `dokan_pages` merge on save (`lite:includes/Admin/Hooks.php::update_pages()`: `array_replace_recursive` of the submitted row over the stored one; classic AJAX save only, see 3.4). |
 | `Admin\UserProfile` | `lite:includes/Admin/UserProfile.php` | Renders and saves Dokan Store fields on the WordPress user profile for Store Admins. Since 5.3.4 it reports a taken store URL on `user_profile_update_errors` (`lite:includes/Admin/UserProfile.php::validate_store_url()`), and `::save_meta_fields()` renames `user_nicename` only when the URL is available. |
 | `Admin\UserList` | `lite:includes/Admin/UserList.php` | Adds a "pending vendors" view and an "Approve Vendors" bulk action (offered only on that view) to `users.php`. Approval skips users the current admin cannot manage (`lite:includes/Admin/UserList.php::handle_bulk_actions()` calls `lite:includes/Utilities/VendorUtil.php::current_user_can_manage_vendor()`: on multisite, a non-super-admin only approves members of the current site who are not super admins). |
 | `Admin\Status\Status` and `Admin\Status\*` | `lite:includes/Admin/Status/Status.php` | Composite element tree (Page, Tab, Section, Table, ...) describing the status report; extended through `dokan_status_after_describing_elements`. |
@@ -123,7 +123,7 @@ flowchart TD
 
 **Notices.** Notices are data, not HTML. Each notice class adds an array to `dokan_admin_notices`; the Vue app mounted in `#dokan-admin-notices` fetches them from `GET dokan/v1/admin/notices/admin` (and promotions from `.../notices/promo`). Dismiss/postpone actions are AJAX handlers that write options or transients (section 2.6).
 
-**Product publish notification.** `Admin\Hooks::send_notification_on_product_publish()` listens on `pending_to_publish` and fires `dokan_pending_product_published_notification` with the post and Vendor; the `ProductPublished` email (section 8) listens on that action.
+**Product publish notification.** Not part of `Admin\Hooks`: `Product\Hooks::send_notification_on_product_publish()` listens on `pending_to_publish` in every request type and fires `dokan_pending_product_published_notification` with the post and Vendor; the `ProductPublished` email (section 8) listens on that action. See the products reference (`products.md`, section 4.4).
 
 ### 2.5 Hooks
 
@@ -145,7 +145,7 @@ Hooks fired by [Lite]:
 | `dokan_admin_promo_notices` | filter | `Notices\Helper::dokan_get_promo_notices` | Collect promotional notices. |
 | `dokan_new_settings_notice_postponed_days` | filter | `NewSettingsNotice::postpone_notice` | Days to hide the "new settings" notice (default 20). |
 | `dokan_ask_for_review_admin_notice_initial_delay_days`, `dokan_ask_for_review_admin_notice_postponed_days` | filter | `PluginReview` | Review-notice timing. |
-| `dokan_pending_product_published_notification` | action | `Admin\Hooks::send_notification_on_product_publish` | Product moved from pending to publish. |
+| `dokan_pending_product_published_notification` | action | `Product\Hooks::send_notification_on_product_publish` | Product moved from pending to publish (not by its own Vendor/Staff or a status revert). |
 | `dokan_excluded_product_types_for_bulk_edit` | filter | `Admin\Hooks::save_custom_bulk_edit_field` | Product types skipped by the Commission bulk edit. |
 | `dokan_user_profile_after_phone_number`, `dokan_seller_meta_fields` | action | `UserProfile::add_meta_fields` | Extra profile fields. |
 | `dokan_process_seller_meta_fields` | action | `UserProfile::save_meta_fields` | After profile fields are saved. |
@@ -165,7 +165,6 @@ Hooks consumed by [Lite] (WordPress core unless noted):
 | `admin_enqueue_scripts` | `Dashboard::enqueue_scripts`, `Notices\Manager::load_dokan_admin_notices_styles`, `Pointers::setup_pointers_for_screen` (20), `UserProfile::enqueue_scripts` | |
 | `admin_notices` | `Dashboard::inject_before_notices` (-9999), `Dashboard::inject_after_notices` (`PHP_INT_MAX`), `Notices\Manager::render_missing_woocommerce_notice`, `render_global_admin_notices_html`, `LimitedTimePromotion::render_promo_notices_html`, `UserList::show_bulk_action_notices` | |
 | `admin_footer_text`, `update_footer` | `Dashboard::add_switching_container`, `Dashboard::add_update_footer` | |
-| `pending_to_publish` | `Admin\Hooks::send_notification_on_product_publish` | |
 | `add_meta_boxes` | `Admin\Hooks::add_seller_meta_box` | |
 | `woocommerce_process_product_meta` [WooCommerce] | `Admin\Hooks::override_product_author_by_admin` (12) | Fired as `woocommerce_process_{post_type}_meta` in `wc:includes/admin/class-wc-admin-meta-boxes.php::save_meta_boxes()`. |
 | `woocommerce_product_bulk_edit_end` [WooCommerce] | `Admin\Hooks::add_product_commission_bulk_edit_field` | Template `wc:includes/admin/views/html-bulk-edit-product.php` (end of the bulk-edit form). |
@@ -1194,4 +1193,4 @@ Permissions: inherited from callers. WooCommerce touchpoints: `WC_Data`, `SqlQue
 - The `AdminSetupGuideController` request/response shapes were not read in detail.
 - The legacy wizard redirect targets `index.php?page=dokan-setup` while the hidden page is registered with an empty parent slug; the resulting URL resolution is WordPress behaviour and was not traced further.
 
-_Verified against Lite @863e6f9c5 / WooCommerce 11.2.1 — 2026-11-19._
+_Verified against Lite @863e6f9c5 / WooCommerce 11.2.1 — 2026-11-19. Vendor pending-to-publish notification updated (listener in `Product\Hooks`) — 2026-12-15._
