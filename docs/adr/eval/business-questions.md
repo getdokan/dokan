@@ -825,6 +825,33 @@ Worked example. The tree is Men (id 10) > Clothing (id 20) > T-Shirts (id 30). T
 
 ---
 
+### 07-products-Q5
+
+**Question:** When a vendor adds a product in the new vendor dashboard's product editor, do I as admin get the "new product" e-mail? Does it matter whether the product is published or waiting for review, and do I get another e-mail every time they save it?
+
+**Settings assumed:** "Dokan New Product" and "Dokan New Pending Product" e-mails enabled (default); Vendor with or without Direct Publishing (`dokan_publishing`).
+
+**Expected answer:**
+
+Yes, once per product, on the first save that leaves it `pending` or `publish`.
+
+- The React editor creates the product as an `auto-draft` through `init/fields` and then saves it with `PUT`. That create never fires `dokan_new_product_added`, so `ProductControllerV3::init_form_fields()` sets `_dokan_new_product_email_sent = no` on the `auto-draft` itself.
+- Both admin e-mails listen to `dokan_product_updated` (priority 30). On the first save:
+  - product `publish` (Vendor with Direct Publishing): "Dokan New Product" is sent;
+  - product `pending` (Vendor without Direct Publishing): "Dokan New Pending Product" is sent.
+- Each sends only while the meta is `no`, then sets it to `yes`, so later saves, and the Store Admin publishing a pending product, send no further admin e-mail.
+- A first save as **draft** sends nothing and keeps the meta `no`; the e-mail goes out on the first later save that is `pending` or `publish`.
+- Disabling an e-mail still flips the meta to `yes`, so it is not sent later when re-enabled.
+- React-editor drafts created before `init/fields` set the meta have none and stay silent.
+
+**Code citations:** `lite:includes/REST/ProductControllerV3.php::init_form_fields()` · `lite:includes/REST/ProductControllerV3.php::update_item()` · `lite:includes/Emails/NewProduct.php::__construct()` · `lite:includes/Emails/NewProduct.php::trigger()` · `lite:includes/Emails/NewProductPending.php::trigger()` · `lite:includes/Product/Hooks.php::set_new_product_email_status()`
+
+**Answering ADR:** [ADR-0078](../0078-a-pending-vendor-product-goes-live-only-when-a-store-admin-publishes-it-and-each-side-is-emailed-once.md), [ADR-0077](../0077-a-new-vendor-product-is-published-immediately-only-when-the-vendor-has-direct-publishing-otherwise-it-waits-as-pending-review.md)
+
+**Last eval verdict:** pass (2026-12-15).
+
+---
+
 ## Coupons
 
 ### 08-coupons-Q1
