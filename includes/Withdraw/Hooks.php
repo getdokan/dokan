@@ -110,9 +110,10 @@ class Hooks {
     public function update_vendor_balance( $withdraw ) {
         global $wpdb;
 
-        // Compare in integer cents — over-rejecting on float drift would leave an approved withdraw with no offsetting credit row.
-        $balance_cents = (int) round( (float) dokan_get_seller_balance( $withdraw->get_user_id(), false ) * 100 );
-        $amount_cents  = (int) round( (float) $withdraw->get_amount() * 100 );
+        // Compare in whole cents — over-rejecting on float drift would leave an approved withdraw with no offsetting credit row.
+        // Keep cents as float: an (int) cast wraps past PHP_INT_MAX and lets huge amounts pass.
+        $balance_cents = round( (float) dokan_get_seller_balance( $withdraw->get_user_id(), false ) * 100 );
+        $amount_cents  = round( (float) $withdraw->get_amount() * 100 );
 
         if ( $balance_cents < $amount_cents ) {
             return;
