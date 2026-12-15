@@ -230,7 +230,7 @@ class Installer {
      */
     public function ensure_cron_jobs_from_admin() {
         // Action Scheduler 3.9.3+ calls ensure_cron_jobs() daily itself.
-        if ( class_exists( 'ActionScheduler_RecurringActionScheduler' ) || get_transient( 'dokan_cron_jobs_checked' ) ) {
+        if ( wp_doing_ajax() || ( function_exists( 'as_supports' ) && as_supports( 'ensure_recurring_actions_hook' ) ) || get_transient( 'dokan_cron_jobs_checked' ) ) {
             return;
         }
 
