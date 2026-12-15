@@ -8,7 +8,7 @@
 
 <?php if ( isset( $status_message ) && ! empty( $status_message ) ) : ?>
     <div class="dokan-alert <?php echo ( 'success' === $connect_status ) ? 'dokan-alert-success' : 'dokan-alert-danger'; ?>">
-        <?php echo wp_kses_post( $status_message ); ?>
+        <?php echo esc_html( $status_message ); ?>
     </div>
 <?php endif; ?>
 
