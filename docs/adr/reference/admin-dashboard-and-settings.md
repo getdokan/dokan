@@ -962,7 +962,7 @@ Registering an action in `woocommerce_email_actions` makes WooCommerce attach `s
 
 Notable trigger rules:
 
-- `NewProduct` sends only when the product is `publish` and its meta `_dokan_new_product_email_sent` is `no`. `Product\Hooks::set_new_product_email_status()` sets `no` on `dokan_new_product_added` priority 1; the email then sets it to `yes`. A missing meta is treated as "already sent" (products created before 3.8.2). `NewProductPending` sends only for `pending` products.
+- `NewProduct` sends only when the product is `publish` and its meta `_dokan_new_product_email_sent` is `no`. `Product\Hooks::set_new_product_email_status()` sets `no` on `dokan_new_product_added` priority 1, and `ProductControllerV3::init_form_fields()` sets it on the React editor's `auto-draft`; the email then sets it to `yes`. A missing meta is treated as "already sent" (products created before 3.8.2). `NewProductPending` sends only for `pending` products.
 - `VendorNewOrder` skips orders that have Suborders (`has_sub_order` meta); the hook fires again for each Suborder, which is a **Vendor order** ([ADR-0004](../0004-vendor-order-is-authoritative-parent-is-mirror.md)).
 - `Emails\Manager` also contains older direct-`wp_mail` helpers (`contact_seller`, `new_withdraw_request`, `withdraw_request_approve`, `new_seller_registered_mail`, `new_product_added`, `product_published`, refund mails) that fire `after_*` actions (for example `after_new_withdraw_request`, `after_withdraw_request_approve`).
 

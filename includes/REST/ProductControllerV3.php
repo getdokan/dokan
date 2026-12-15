@@ -640,6 +640,8 @@ class ProductControllerV3 extends WC_REST_Products_Controller {
             $product = new WC_Product_Simple();
             $product->set_status( 'auto-draft' );
             $product->set_name( '' );
+            // Let the New Product emails fire when this draft is first published or sent for review.
+            $product->update_meta_data( '_dokan_new_product_email_sent', 'no' );
             $product->save();
             $is_new_product = true;
 

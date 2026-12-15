@@ -505,7 +505,7 @@ Vendor ownership of a product is stored in the core `wp_posts.post_author` colum
 | Meta key | Object | Written by | Purpose |
 |---|---|---|---|
 | `_per_product_admin_commission`, `_per_product_admin_commission_type`, `_per_product_admin_additional_fee` | product | `Commission\Settings\Product::save` (`lite:includes/Commission/Settings/Product.php::save()`) | Product-level Commission formula. Only users with `manage_woocommerce` change it: on REST product saves, `Product\Hooks::protect_per_product_commission_meta()` (hooked to `woocommerce_rest_pre_insert_product_object` in `lite:includes/Product/Hooks.php::__construct()`; body in `::protect_per_product_commission_meta()`) restores the stored values for anyone else (ADR-0028) |
-| `_dokan_new_product_email_sent` | product | `Product\Hooks`, `Emails\NewProduct`, `Emails\NewProductPending` | `yes` / `no` guard against sending the new-product email twice |
+| `_dokan_new_product_email_sent` | product | `Product\Hooks`, `ProductControllerV3::init_form_fields` (React editor `auto-draft`), `Emails\NewProduct`, `Emails\NewProductPending` | `yes` / `no` guard against sending the new-product email twice |
 | `_dokan_previous_status` | product | `ProductStatusChanger` (`lite:includes/Abstracts/ProductStatusChanger.php::change_status()`), `ProductStatusRollback` | Status to restore after a bulk status change |
 | `_dokan_catalog_mode` | product | `CatalogMode\Dashboard\Products` (`lite:includes/CatalogMode/Dashboard/Products.php::save_catalog_mode_data()`), `ProductBulkEdit` | Per-product catalog mode settings |
 | `chosen_product_cat` | product | `ProductCategory\Helper` (`lite:includes/ProductCategory/Helper.php::set_object_terms_from_chosen_categories()`) | Categories selected in the Vendor dashboard |
