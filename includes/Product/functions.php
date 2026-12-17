@@ -38,10 +38,8 @@ function dokan_save_product( $args ) {
             if ( absint( $data['product_cat'] ) < 0 ) {
                 return new WP_Error( 'no-category', __( 'Please select a category', 'dokan-lite' ) );
             }
-        } else {
-            if ( ! isset( $data['product_cat'] ) && empty( $data['product_cat'] ) ) {
-                return new WP_Error( 'no-category', __( 'Please select at least one category', 'dokan-lite' ) );
-            }
+        } elseif ( ! isset( $data['product_cat'] ) && empty( $data['product_cat'] ) ) {
+            return new WP_Error( 'no-category', __( 'Please select at least one category', 'dokan-lite' ) );
         }
     } elseif ( empty( $data['chosen_product_cat'] ) ) {
         return new WP_Error( 'no-category', __( 'Please select a category', 'dokan-lite' ) );
@@ -89,10 +87,8 @@ function dokan_save_product( $args ) {
     if ( ! isset( $data['chosen_product_cat'] ) ) {
         if ( Helper::product_category_selection_is_single() ) {
             $cat_ids[] = $data['product_cat'];
-        } else {
-            if ( ! empty( $data['product_cat'] ) ) {
-                $cat_ids = array_map( 'absint', (array) $data['product_cat'] );
-            }
+        } elseif ( ! empty( $data['product_cat'] ) ) {
+            $cat_ids = array_map( 'absint', (array) $data['product_cat'] );
         }
         $post_data['categories'] = $cat_ids;
     }
@@ -324,7 +320,7 @@ function dokan_product_output_variations() {
             <div class="dokan-variations-container wc-metaboxes" data-attributes="
             <?php
                 // esc_attr does not double encode - htmlspecialchars does
-                echo esc_attr( htmlspecialchars( wp_json_encode( $attributes ) ) );
+                echo esc_attr( htmlspecialchars( wp_json_encode( $attributes ), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 ) );
             ?>
             " data-total="<?php echo esc_attr( $variations_count ); ?>" data-total_pages="<?php echo esc_attr( $variations_total_pages ); ?>" data-page="1" data-edited="false">
             </div>
