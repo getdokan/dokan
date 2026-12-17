@@ -27,7 +27,7 @@ class Hooks {
     /**
      * Hooks WooCommerce uses to update coupon usage counts.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      */
     private const COUPON_USAGE_HOOKS = [
         'woocommerce_order_status_pending',
@@ -616,7 +616,7 @@ class Hooks {
      * sub-orders. Restoring on the parent would return the stock a second time
      * when its cancelled sub-orders restore their own.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param bool     $can_restore Whether stock can be restored.
      * @param WC_Order $order       The order object.
@@ -634,7 +634,7 @@ class Hooks {
     /**
      * Update coupon usage counts, skipping sub-orders whose use the parent order counts.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param int $order_id Order ID.
      *

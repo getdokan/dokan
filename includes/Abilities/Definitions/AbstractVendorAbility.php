@@ -163,7 +163,7 @@ abstract class AbstractVendorAbility implements AbilityDefinition {
      * ({@see \WeDevs\Dokan\Abilities\Mcp\Server}), which names them itself.
      *
      * @since 5.0.15
-     * @since DOKAN_SINCE No longer public on the MCP Adapter's default server.
+     * @since 5.3.10 No longer public on the MCP Adapter's default server.
      *
      * @param bool $is_readonly Whether the ability only reads data.
      *

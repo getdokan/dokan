@@ -14,14 +14,14 @@ defined( 'ABSPATH' ) || exit;
  * server runs it: the WooCommerce product and order abilities are also served by the adapter's
  * default server and by third-party ones, where Dokan's door ({@see Transport}) does not stand.
  *
- * @since DOKAN_SINCE
+ * @since 5.3.10
  */
 class Gate implements Hookable {
 
     /**
      * Register hooks.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return void
      */
@@ -40,7 +40,7 @@ class Gate implements Hookable {
     /**
      * Wrap the permission callback of every governed ability with the policy.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param array  $args Ability registration arguments.
      * @param string $name Ability name.
@@ -68,7 +68,7 @@ class Gate implements Hookable {
      * Outside an MCP request the result passes through: the Abilities REST API and in-process
      * callers keep the abilities' own rules.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param bool|WP_Error $result       The permission decided so far.
      * @param string        $ability_name The ability being checked.
@@ -99,7 +99,7 @@ class Gate implements Hookable {
      * WordPress fires `wp_ability_invoked` from 7.1; older versions leave no trail. A WooCommerce
      * ability called through MCP is WooCommerce's to log.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param string $ability_name The ability invoked.
      * @param mixed  $input        Its input.
@@ -117,7 +117,7 @@ class Gate implements Hookable {
         /**
          * Fires when a Dokan tool is invoked through MCP.
          *
-         * @since DOKAN_SINCE
+         * @since 5.3.10
          *
          * @param string $name    The ability invoked.
          * @param mixed  $input   Its input.

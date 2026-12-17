@@ -4,6 +4,64 @@
  */
 $changelog = [
     [
+        'version'  => 'Version 5.3.10',
+        'released' => '2026-12-17',
+        'changes'  => [
+            'New' => [
+                [
+                    'title'       => 'Added a Dokan MCP server that, once the admin turns it on, lets admins, vendors and vendor staff connect an AI assistant such as Claude Code or Cursor to work with their store\'s products and orders.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Vendors can now create and revoke the application password for their AI assistant from a new AI Assistant tab in Store settings on the new vendor dashboard.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'The Product Status and Category Selection settings are now part of Dokan Lite, so the admin can choose whether new vendor products go live or wait for review, and whether vendors pick one category or several.',
+                    'description' => '',
+                ],
+            ],
+            'Fix' => [
+                [
+                    'title'       => 'A refund entered as an amount only, without amounts on the order items, now reduces the vendor\'s earning, withdrawable balance and reports.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'A coupon used on a multi-vendor order now counts as one use instead of one for the order and one for each vendor, so usage limits no longer run out early.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Cancelling an on-hold multi-vendor order now cancels its sub-orders too, and a cancelled multi-vendor order no longer returns its products\' stock twice.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Vendors can no longer save a product without a featured image in the new vendor dashboard when the Product Form Manager marks the featured image as required.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'The admin vendor profile now shows Stripe Connect as the payment method for vendors connected to it, instead of "No Payment Method Added".',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Vendor store pages now show the store name and the open tab, such as Terms and Conditions, in the browser tab title on Storefront and block themes, instead of only the site name.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'With WPML set to add the language as a URL parameter, vendor dashboard links no longer drop the language and switch back to the default one.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'The image upload buttons and the rich text editor toolbar on Dokan\'s settings screens can now be translated.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'The Stores REST API now lists the arguments it accepts for creating stores, checking a store URL, username or email, and batch updates.',
+                    'description' => '',
+                ],
+            ],
+        ],
+    ],
+    [
         'version'  => 'Version 5.3.9',
         'released' => '2026-12-09',
         'changes'  => [

@@ -13,14 +13,14 @@ defined( 'ABSPATH' ) || exit;
  * pulling a single customer row. Vendors and their staff get their own store; a Store Admin names
  * the store with `vendor_id`.
  *
- * @since DOKAN_SINCE
+ * @since 5.3.10
  */
 class OrdersSummaryGet extends AbstractVendorAbility {
 
     /**
      * Ability name.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return string
      */
@@ -31,7 +31,7 @@ class OrdersSummaryGet extends AbstractVendorAbility {
     /**
      * Ability registration arguments.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return array
      */
@@ -77,7 +77,7 @@ class OrdersSummaryGet extends AbstractVendorAbility {
     /**
      * Gated like the dashboard's order report.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return string
      */
@@ -88,7 +88,7 @@ class OrdersSummaryGet extends AbstractVendorAbility {
     /**
      * Execute the ability.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param array $input Ability input.
      *
@@ -119,7 +119,7 @@ class OrdersSummaryGet extends AbstractVendorAbility {
     /**
      * The store to count for: a vendor or staff member's own, or the one a Store Admin names.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param array $input Ability input.
      *
@@ -148,7 +148,7 @@ class OrdersSummaryGet extends AbstractVendorAbility {
     /**
      * Counts keyed by status slug, as agents and the REST API speak it.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param array $raw Output of `dokan()->order->count_orders()`: keyed `wc-<status>`, plus `total`.
      *

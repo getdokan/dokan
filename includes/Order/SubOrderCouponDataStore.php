@@ -13,14 +13,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Coupon data store that leaves usage counts unchanged while a coupon edit is copied to a sub-order.
  *
- * @since DOKAN_SINCE
+ * @since 5.3.10
  */
 class SubOrderCouponDataStore extends WC_Coupon_Data_Store_CPT {
 
     /**
      * Keep the usage count; the parent order already counted this use.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param WC_Coupon $coupon  Coupon object.
      * @param string    $used_by User ID or billing email.
@@ -35,7 +35,7 @@ class SubOrderCouponDataStore extends WC_Coupon_Data_Store_CPT {
     /**
      * Keep the usage count; the parent order already released this use.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param WC_Coupon $coupon  Coupon object.
      * @param string    $used_by User ID or billing email.

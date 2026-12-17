@@ -13,7 +13,7 @@ defined( 'ABSPATH' ) || exit;
  * it, and where an assistant connects. Both switches live in the `dokan_ai` settings section,
  * which the legacy and the new settings screens share (ADR-0114).
  *
- * @since DOKAN_SINCE
+ * @since 5.3.10
  */
 class Access {
 
@@ -50,7 +50,7 @@ class Access {
     /**
      * Whether Dokan's tools are exposed to AI assistants.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return bool
      */
@@ -60,7 +60,7 @@ class Access {
         /**
          * Filters whether Dokan's tools are exposed to AI assistants over MCP.
          *
-         * @since DOKAN_SINCE
+         * @since 5.3.10
          *
          * @param bool $enabled Whether the master switch is on.
          */
@@ -73,7 +73,7 @@ class Access {
      * Off by default: the first release targets the store owner, and a vendor connection is an
      * explicit opt-in by the marketplace.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return bool
      */
@@ -83,7 +83,7 @@ class Access {
         /**
          * Filters whether vendors may use Dokan's tools through an AI assistant.
          *
-         * @since DOKAN_SINCE
+         * @since 5.3.10
          *
          * @param bool $enabled Whether the vendor access switch is on.
          */
@@ -93,7 +93,7 @@ class Access {
     /**
      * The MCP endpoint an AI client connects to: Dokan's own server on the MCP Adapter.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return string
      */
@@ -101,7 +101,7 @@ class Access {
         /**
          * Filters the MCP endpoint the settings screens hand out.
          *
-         * @since DOKAN_SINCE
+         * @since 5.3.10
          *
          * @param string $endpoint The URL of Dokan's MCP server.
          */
@@ -114,7 +114,7 @@ class Access {
      * Decided on the REST route WordPress dispatches, never on the request URI, so a URL that
      * merely mentions the endpoint in its query string does not count.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return bool
      */
@@ -125,7 +125,7 @@ class Access {
     /**
      * Whether an ability is one of Dokan's own.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param string $ability_name Ability name.
      *
@@ -139,7 +139,7 @@ class Access {
      * Whether Dokan's access policy applies to an ability: its own, and the WooCommerce product
      * and order abilities it vendor-scopes.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param string $ability_name Ability name.
      *
@@ -153,7 +153,7 @@ class Access {
         /**
          * Filters whether Dokan's AI assistant access policy applies to an ability.
          *
-         * @since DOKAN_SINCE
+         * @since 5.3.10
          *
          * @param bool   $governs      Whether the policy applies.
          * @param string $ability_name Ability name.
@@ -167,7 +167,7 @@ class Access {
      * Store Admins always may. A Vendor or Vendor Staff only while both switches are on and the
      * store's selling is enabled, so a suspended vendor's assistant stops with the suspension.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param int $user_id User ID.
      *
@@ -191,7 +191,7 @@ class Access {
         /**
          * Filters whether a user may use the marketplace tools through an AI assistant.
          *
-         * @since DOKAN_SINCE
+         * @since 5.3.10
          *
          * @param bool $allowed Whether the user may connect.
          * @param int  $user_id User ID.
@@ -202,7 +202,7 @@ class Access {
     /**
      * What an assistant is told while the master switch is off.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return WP_Error
      */
@@ -213,7 +213,7 @@ class Access {
     /**
      * What an assistant is told when its account may not connect.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return WP_Error
      */

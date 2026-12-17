@@ -282,7 +282,7 @@ class OrderRefundCommission {
      * (0 unless the gateway supplies it via `dokan_refund_gateway_fee`).
      *
      * @since 5.0.10
-     * @since DOKAN_SINCE Counts refunds entered as an amount only.
+     * @since 5.3.10 Counts refunds entered as an amount only.
      *
      * @return float
      */
@@ -302,7 +302,7 @@ class OrderRefundCommission {
      *
      * When the order has such a refund, the share is what this refund takes off the vendor's earning on the order.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param float $itemised_share The vendor's share of this refund's lines.
      *

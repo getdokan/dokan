@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
  * then runs through the wrapper, on every WordPress with the Abilities API; the `wp_ability_*`
  * result filters of WordPress 7.1 are layered on top where they exist.
  *
- * @since DOKAN_SINCE
+ * @since 5.3.10
  */
 class AbilityArgs {
 
@@ -37,7 +37,7 @@ class AbilityArgs {
      * WooCommerce 11.3's product-create and product-update attach theirs after this filter has
      * run (`ActionableAbility::prepare_properties()`), so they cannot be wrapped here.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param array $args Ability registration arguments.
      *
@@ -50,7 +50,7 @@ class AbilityArgs {
     /**
      * Run `$around( $original, $input )` in place of the execute callback.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param array    $args   Ability registration arguments.
      * @param callable $around Receives the original callback and the input; returns the result.
@@ -74,7 +74,7 @@ class AbilityArgs {
     /**
      * Run `$decide( $result, $input )` on what the permission callback decided.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param array    $args   Ability registration arguments.
      * @param callable $decide Receives the callback's result and the input; returns the final one.

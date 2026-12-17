@@ -1,3 +1,18 @@
+### v5.3.10 ( Dec 17, 2026 ) ###
+
+- **new:** Added a Dokan MCP server that, once the admin turns it on, lets admins, vendors and vendor staff connect an AI assistant such as Claude Code or Cursor to work with their store's products and orders.
+- **new:** Vendors can now create and revoke the application password for their AI assistant from a new AI Assistant tab in Store settings on the new vendor dashboard.
+- **new:** The Product Status and Category Selection settings are now part of Dokan Lite, so the admin can choose whether new vendor products go live or wait for review, and whether vendors pick one category or several.
+- **fix:** A refund entered as an amount only, without amounts on the order items, now reduces the vendor's earning, withdrawable balance and reports.
+- **fix:** A coupon used on a multi-vendor order now counts as one use instead of one for the order and one for each vendor, so usage limits no longer run out early.
+- **fix:** Cancelling an on-hold multi-vendor order now cancels its sub-orders too, and a cancelled multi-vendor order no longer returns its products' stock twice.
+- **fix:** Vendors can no longer save a product without a featured image in the new vendor dashboard when the Product Form Manager marks the featured image as required.
+- **fix:** The admin vendor profile now shows Stripe Connect as the payment method for vendors connected to it, instead of "No Payment Method Added".
+- **fix:** Vendor store pages now show the store name and the open tab, such as Terms and Conditions, in the browser tab title on Storefront and block themes, instead of only the site name.
+- **fix:** With WPML set to add the language as a URL parameter, vendor dashboard links no longer drop the language and switch back to the default one.
+- **fix:** The image upload buttons and the rich text editor toolbar on Dokan's settings screens can now be translated.
+- **fix:** The Stores REST API now lists the arguments it accepts for creating stores, checking a store URL, username or email, and batch updates.
+
 ### v5.3.9 ( Dec 09, 2026 ) ###
 
 - **update:** The Switch to action on Dokan → Vendors now also shows when the User Switching plugin is missing, offers to install or activate it, and opens the vendor dashboard after switching.

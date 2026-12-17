@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit;
  * The new UI submits every field of a page and the legacy screen posts its whole section, so
  * the fields that only describe the connection are named here and dropped before the write.
  *
- * @since DOKAN_SINCE
+ * @since 5.3.10
  */
 class DisplayFields implements Hookable {
 
@@ -20,7 +20,7 @@ class DisplayFields implements Hookable {
      * Display-only field ids of the new settings UI, see
      * {@see \WeDevs\Dokan\Admin\Settings\Schema\SettingsSchema::mcp_connection_fields()}.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      */
     const DISPLAY_FIELDS = [
         'mcp_connector_url',
@@ -34,7 +34,7 @@ class DisplayFields implements Hookable {
      * Display-only field names of the legacy settings UI, the sub-section heading included, see
      * {@see \WeDevs\Dokan\Intelligence\Admin\Settings::mcp_connection_fields()}.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      */
     const LEGACY_DISPLAY_FIELDS = [
         'dokan_mcp',
@@ -45,7 +45,7 @@ class DisplayFields implements Hookable {
     /**
      * Register hooks.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return void
      */
@@ -57,7 +57,7 @@ class DisplayFields implements Hookable {
     /**
      * Keep the display-only fields of the new settings UI out of `dokan_admin_settings`.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param array $slice Values about to be stored.
      *
@@ -70,7 +70,7 @@ class DisplayFields implements Hookable {
     /**
      * Keep the display-only fields of the legacy settings UI out of the `dokan_ai` row.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param array  $values  Section values about to be stored.
      * @param string $section Section id.

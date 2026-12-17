@@ -15,14 +15,14 @@ defined( 'ABSPATH' ) || exit;
  * the reason, so an assistant that is turned away can tell the user why. Loaded only when the
  * adapter asks for it, so the parent class always exists.
  *
- * @since DOKAN_SINCE
+ * @since 5.3.10
  */
 class Transport extends HttpTransport {
 
     /**
      * Decide whether the request may use Dokan's MCP endpoint.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param WP_REST_Request $request The request.
      *

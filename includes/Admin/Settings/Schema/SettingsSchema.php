@@ -2362,7 +2362,7 @@ class SettingsSchema {
      * MCP Server subpage: the switches that run the Dokan MCP server, then the
      * connection described with ordinary display fields.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return array
      */
@@ -2456,7 +2456,7 @@ class SettingsSchema {
      * {@see \WeDevs\Dokan\Abilities\Mcp\DisplayFields::strip_display_values()}. There is nothing
      * to create or revoke from this screen: WordPress and WooCommerce own the credentials.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param array $when_enabled Dependencies that show an element only while MCP is on.
      *

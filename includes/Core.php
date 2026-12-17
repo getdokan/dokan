@@ -160,7 +160,7 @@ class Core {
      * Add the store name and the open store tab to the document title,
      * e.g. "Store name - Reviews - Site name".
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param array $parts Document title parts.
      *

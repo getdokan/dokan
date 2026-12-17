@@ -1225,7 +1225,7 @@ class StoreController extends WP_REST_Controller {
      * the endpoint without rejecting a payload create_store() already accepts. Nothing is required here because
      * create_store() never required these fields.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return array
      */

@@ -132,7 +132,7 @@ export function isEmpty( val: any ): boolean {
 /**
  * True if a field's value carries nothing, reading an image with no attachment id as empty.
  *
- * @since DOKAN_SINCE
+ * @since 5.3.10
  *
  * @param field Field definition.
  * @param val   Value to test.

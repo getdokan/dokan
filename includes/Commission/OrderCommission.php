@@ -547,7 +547,7 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
     /**
      * Lower a figure of the order by the refunds entered as an amount only.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param float $amount The figure before such refunds.
      *
@@ -569,7 +569,7 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
      *
      * Such a refund has no amount on its lines, so it is spread over what the itemised refunds left of the order.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param WC_Order_Refund|null $excluded_refund A refund to leave out, for the share before that refund.
      *
@@ -608,7 +608,7 @@ class OrderCommission extends AbstractCommissionCalculator implements OrderCommi
      *
      * WooCommerce adds no lines to such a refund, and a Dokan Pro refund request adds them at zero.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param WC_Order_Refund $refund The refund to check.
      *

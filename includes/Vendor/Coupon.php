@@ -276,7 +276,7 @@ class Coupon {
     /**
      * Run a coupon edit on a sub-order without changing usage counts the parent order owns.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param WC_Order $sub_order Sub-order.
      * @param callable $callback  Coupon edit.

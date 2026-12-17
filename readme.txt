@@ -7,7 +7,7 @@ Tested up to: 7.1
 WC requires at least: 8.5.0
 WC tested up to: 11.0.1
 Requires PHP: 7.4
-Stable tag: 5.3.9
+Stable tag: 5.3.10
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -379,6 +379,20 @@ A. Please report security bugs found in the source code of the plugin through th
 
 == Changelog ==
 
+= v5.3.10 ( Dec 17, 2026 ) =
+- **new:** Added a Dokan MCP server that, once the admin turns it on, lets admins, vendors and vendor staff connect an AI assistant such as Claude Code or Cursor to work with their store's products and orders.
+- **new:** Vendors can now create and revoke the application password for their AI assistant from a new AI Assistant tab in Store settings on the new vendor dashboard.
+- **new:** The Product Status and Category Selection settings are now part of Dokan Lite, so the admin can choose whether new vendor products go live or wait for review, and whether vendors pick one category or several.
+- **fix:** A refund entered as an amount only, without amounts on the order items, now reduces the vendor's earning, withdrawable balance and reports.
+- **fix:** A coupon used on a multi-vendor order now counts as one use instead of one for the order and one for each vendor, so usage limits no longer run out early.
+- **fix:** Cancelling an on-hold multi-vendor order now cancels its sub-orders too, and a cancelled multi-vendor order no longer returns its products' stock twice.
+- **fix:** Vendors can no longer save a product without a featured image in the new vendor dashboard when the Product Form Manager marks the featured image as required.
+- **fix:** The admin vendor profile now shows Stripe Connect as the payment method for vendors connected to it, instead of "No Payment Method Added".
+- **fix:** Vendor store pages now show the store name and the open tab, such as Terms and Conditions, in the browser tab title on Storefront and block themes, instead of only the site name.
+- **fix:** With WPML set to add the language as a URL parameter, vendor dashboard links no longer drop the language and switch back to the default one.
+- **fix:** The image upload buttons and the rich text editor toolbar on Dokan's settings screens can now be translated.
+- **fix:** The Stores REST API now lists the arguments it accepts for creating stores, checking a store URL, username or email, and batch updates.
+
 = v5.3.9 ( Dec 09, 2026 ) =
 - **update:** The Switch to action on Dokan → Vendors now also shows when the User Switching plugin is missing, offers to install or activate it, and opens the vendor dashboard after switching.
 - **update:** Admins can now make the product description optional for vendors from Dokan Pro's Product Form Manager.
@@ -412,12 +426,5 @@ A. Please report security bugs found in the source code of the plugin through th
 - **update:** The Black Friday page in the Dokan admin now shows the current Black Friday deals, including the Enterprise Bundle, Black Friday prices for the Lifetime and Annual plans, and a live countdown.
 - **fix:** Vendor dashboard menu links that are set to open in a new tab, such as wePOS, now do so from the new dashboard sidebar, including its collapsed menu.
 - **fix:** The product variations pagination in the vendor product editor now shows the missing "of" between the page numbers.
-
-= v5.3.5 ( Nov 19, 2026 ) =
-- **update:** Updating from a version older than 5.0.0 now adds the new order report columns in one step, so the update finishes faster on large stores and can no longer stop half-way.
-- **fix:** Vendors can no longer change the admin commission on their own products through the REST API, which could push their earnings above the order total.
-- **fix:** Vendors can no longer save unsafe or WooCommerce-reserved product data through the product REST API.
-- **fix:** WooCommerce Analytics no longer shows zero orders and revenue on stores that already had orders before Dokan was activated. Dokan now rebuilds the order data on its own and shows a notice while it runs.
-- **fix:** The admin vendor form no longer loses what was typed when switching tabs, and a failed save now opens the tab with the problem field and focuses it.
 
 [See changelog for all versions](https://github.com/getdokan/dokan/blob/develop/CHANGELOG.md).

@@ -23,7 +23,7 @@ class Manager {
     /**
      * Sub-order meta: its coupon use is counted on the parent order only.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      */
     public const COUPON_USAGE_ON_PARENT_META = '_dokan_coupon_usage_on_parent';
 

@@ -467,7 +467,7 @@ class ProductControllerV3 extends WC_REST_Products_Controller {
     /**
      * Reject a product saved without a featured image while the form marks "Feature Image" as required.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param WP_REST_Request $request  Full details about the request.
      * @param WC_Data         $product  Product assembled from the request, not yet saved.

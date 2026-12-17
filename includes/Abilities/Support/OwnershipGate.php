@@ -219,7 +219,7 @@ class OwnershipGate {
      * Whether a refusal still needs explaining: a bare `false` on one of the named abilities,
      * given to a Vendor or Vendor Staff in an Ability Context.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param mixed  $result         The permission decided so far.
      * @param string $ability_name   The ability being checked.

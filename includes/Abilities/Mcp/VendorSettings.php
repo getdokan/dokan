@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
  * tab's field talks to WordPress's own application-password REST route, so WordPress decides
  * who may create, list and revoke one; Dokan stores nothing and never sees a password.
  *
- * @since DOKAN_SINCE
+ * @since 5.3.10
  */
 class VendorSettings implements Hookable {
 
@@ -46,7 +46,7 @@ class VendorSettings implements Hookable {
     /**
      * Register hooks.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return void
      */
@@ -57,7 +57,7 @@ class VendorSettings implements Hookable {
     /**
      * Add the tab for an account that may connect an assistant.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param array $elements Flat schema elements.
      *
@@ -131,7 +131,7 @@ class VendorSettings implements Hookable {
      * and this account may connect. The tab follows "Allow vendors to connect" for whoever opens
      * the dashboard; a Store Admin creates their own application password on their profile.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param int $user_id User ID.
      *
@@ -149,7 +149,7 @@ class VendorSettings implements Hookable {
      *
      * Dokan only reports the decision: it is WordPress's, or a security plugin's, to make.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return string
      */

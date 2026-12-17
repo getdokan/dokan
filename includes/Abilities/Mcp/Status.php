@@ -10,14 +10,14 @@ defined( 'ABSPATH' ) || exit;
  * Both settings UIs (the plugin-ui schema and the legacy fields) read this one snapshot and the
  * same copy, so the two screens never disagree.
  *
- * @since DOKAN_SINCE
+ * @since 5.3.10
  */
 class Status {
 
     /**
      * The connection as the settings screens see it.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return array
      */
@@ -39,7 +39,7 @@ class Status {
      * Whether something on this site runs the MCP Adapter, so Dokan's server can be registered
      * on it. Says nothing about the switches.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return bool
      */
@@ -50,7 +50,7 @@ class Status {
          * For a site that boots the adapter in a way Dokan cannot see, such as its own bootstrap
          * of the copy WooCommerce bundles.
          *
-         * @since DOKAN_SINCE
+         * @since 5.3.10
          *
          * @param bool $can_run Whether the adapter is loaded and something runs it.
          */
@@ -60,7 +60,7 @@ class Status {
     /**
      * Whether the MCP Adapter and the Abilities API are both loaded.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return bool
      */
@@ -72,7 +72,7 @@ class Status {
      * Whether this WooCommerce bundles the MCP Adapter: 10.9 to 11.2 do, behind their
      * "MCP Integration" feature; 11.3 dropped it in favour of the standalone plugin.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return bool
      */
@@ -84,7 +84,7 @@ class Status {
      * Whether the standalone MCP Adapter plugin is active. It boots the adapter by itself,
      * whatever WooCommerce's feature flag says.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return bool
      */
@@ -97,7 +97,7 @@ class Status {
      * Whether WooCommerce lets its bundled adapter run. Always true from 11.3, and with the
      * standalone plugin active, since the plugin boots the adapter itself.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return bool
      */
@@ -113,7 +113,7 @@ class Status {
     /**
      * The copy both settings screens share for the switches, unescaped.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return array{intro:string,enabled:string,vendor_access:string}
      */
@@ -128,7 +128,7 @@ class Status {
     /**
      * Why assistants cannot connect yet, if anything: a title and a sentence per problem, unescaped.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param array $summary The snapshot from {@see summary()}.
      *
@@ -164,7 +164,7 @@ class Status {
     /**
      * What to do with the connector URL, unescaped: how to use it, who may, then the state in brackets.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param array $summary The snapshot from {@see summary()}.
      *
@@ -184,7 +184,7 @@ class Status {
     /**
      * How an assistant signs in, unescaped: one sentence for both settings screens.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param array $summary The snapshot from {@see summary()}.
      *
@@ -207,7 +207,7 @@ class Status {
      * Where a Store Admin creates an application password for themselves. Vendors have no access
      * to wp-admin and create theirs in the Vendor Dashboard ({@see VendorSettings}).
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return string
      */

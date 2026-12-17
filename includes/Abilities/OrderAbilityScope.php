@@ -127,7 +127,7 @@ class OrderAbilityScope implements Hookable {
      * Applied inside the wrapped permission callback and again on `wp_ability_permission_result`;
      * an explained refusal passes through the second time.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param bool|\WP_Error $result       The permission decided so far.
      * @param string         $ability_name The ability being checked.
@@ -150,7 +150,7 @@ class OrderAbilityScope implements Hookable {
      * caller outside an Ability Context, keeps WooCommerce's answer. The option is read the way
      * `REST\OrderController` reads it.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param bool|\WP_Error $result       The permission decided so far.
      * @param string         $ability_name The ability being checked.
@@ -329,7 +329,7 @@ class OrderAbilityScope implements Hookable {
      * Annotate the result of an order ability that could not be wrapped. Hooked to
      * `wp_ability_execute_result` (WordPress 7.1).
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param mixed  $result       Ability result.
      * @param string $ability_name Ability name.
@@ -437,7 +437,7 @@ class OrderAbilityScope implements Hookable {
      * A list is `orders` on the Layer 2 abilities and `data` on the Layer 1 REST proxy; a single
      * order is wrapped in `order` on Layer 2 and is the result itself on Layer 1.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param array    $result Ability result.
      * @param callable $shape  Receives one order payload and returns it.
@@ -517,7 +517,7 @@ class OrderAbilityScope implements Hookable {
     /**
      * Whether the caller may see an order's earning split.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param int $vendor_id The owning vendor.
      *
@@ -534,7 +534,7 @@ class OrderAbilityScope implements Hookable {
     /**
      * The earning split of a single-vendor order or Suborder.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param \WC_Order $order The order.
      *

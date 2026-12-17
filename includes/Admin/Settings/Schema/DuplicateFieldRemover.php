@@ -11,7 +11,7 @@ use WeDevs\Dokan\Contracts\Hookable;
  * that registers them too would show each field twice on the settings screen.
  * This class can be deleted once every supported Dokan Pro version leaves both fields to Dokan Lite.
  *
- * @since DOKAN_SINCE
+ * @since 5.3.10
  */
 class DuplicateFieldRemover implements Hookable {
 
@@ -23,7 +23,7 @@ class DuplicateFieldRemover implements Hookable {
     /**
      * Register hooks.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return void
      */
@@ -35,7 +35,7 @@ class DuplicateFieldRemover implements Hookable {
     /**
      * Keep the first definition of each field and remove any duplicate.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param array $elements Flat array of settings elements.
      *

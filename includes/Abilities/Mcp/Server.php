@@ -15,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
  * rules live in the Abilities layer and follow the abilities to whichever server runs them
  * (ADR-0114).
  *
- * @since DOKAN_SINCE
+ * @since 5.3.10
  */
 class Server implements Hookable {
 
@@ -24,7 +24,7 @@ class Server implements Hookable {
      * WooCommerce product and order abilities the vendor rules cover. Whatever else the default
      * server offers is added at run time ({@see default_server_abilities()}).
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      */
     const ABILITIES = [
         'dokan/current-vendor',
@@ -45,7 +45,7 @@ class Server implements Hookable {
     /**
      * Register hooks.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return void
      */
@@ -59,7 +59,7 @@ class Server implements Hookable {
      * Registered whatever the master switch says, so a switched-off marketplace answers with the
      * reason ({@see authorize()}) rather than a bare 404.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param object $adapter The MCP Adapter instance.
      *
@@ -102,7 +102,7 @@ class Server implements Hookable {
         /**
          * Fires once Dokan's MCP server is registered on the adapter for this request.
          *
-         * @since DOKAN_SINCE
+         * @since 5.3.10
          *
          * @param string[] $tools   Ability names offered as tools.
          * @param object   $adapter The MCP Adapter instance.
@@ -117,7 +117,7 @@ class Server implements Hookable {
      * Building a tool per ability on every other request would tax the whole site for an endpoint
      * only an assistant calls.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return bool
      */
@@ -137,7 +137,7 @@ class Server implements Hookable {
     /**
      * The ability names the server offers, as configured.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return string[]
      */
@@ -148,7 +148,7 @@ class Server implements Hookable {
          * Each ability keeps its own permission callback, and the server adds no vendor scoping
          * of its own: only add abilities that scope themselves.
          *
-         * @since DOKAN_SINCE
+         * @since 5.3.10
          *
          * @param string[] $abilities Ability names: Dokan's, then the default server's.
          */
@@ -162,7 +162,7 @@ class Server implements Hookable {
      * owner marked public for MCP. Dokan's server follows that list, so WordPress's and
      * WooCommerce's abilities arrive here as they are added, without being named in Dokan.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return string[]
      */
@@ -188,7 +188,7 @@ class Server implements Hookable {
      * Asks the adapter itself where it can; the adapter WooCommerce bundles up to 11.2 has no
      * such helper and reads `meta.mcp.public` alone.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param array $meta Ability meta.
      *
@@ -212,7 +212,7 @@ class Server implements Hookable {
      * The configured abilities that are registered on this site: WooCommerce versions differ in
      * the abilities they ship.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return string[]
      */
@@ -230,7 +230,7 @@ class Server implements Hookable {
      * WordPress has already checked the credentials; this is the marketplace's own rule on top,
      * asked on every request so a switch flipped by the Store Admin closes an open session.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return true|WP_Error
      */
@@ -256,7 +256,7 @@ class Server implements Hookable {
      * One paragraph for the model's context: the adapter hands the server's description to the
      * client as its `instructions`, and clients put that straight into the model's context.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return string
      */
@@ -266,7 +266,7 @@ class Server implements Hookable {
         /**
          * Filters the instructions Dokan's MCP server gives a connecting assistant.
          *
-         * @since DOKAN_SINCE
+         * @since 5.3.10
          *
          * @param string $instructions One paragraph; clients put it straight into the model's context.
          */

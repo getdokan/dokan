@@ -585,7 +585,7 @@ class Hooks {
     /**
      * Offer "Published" to a vendor whose products go live without review.
      *
-     * @since DOKAN_SINCE Moved from Dokan Pro.
+     * @since 5.3.10 Moved from Dokan Pro.
      *
      * @param array $all_statuses Statuses the vendor can pick, as status => label.
      * @param int   $product_id   Product ID.
@@ -618,7 +618,7 @@ class Hooks {
     /**
      * Apply the store-wide Product Status setting to the default status of a vendor's product.
      *
-     * @since DOKAN_SINCE Moved from Dokan Pro.
+     * @since 5.3.10 Moved from Dokan Pro.
      *
      * @param string $status Default product status so far.
      *

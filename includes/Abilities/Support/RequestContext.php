@@ -29,7 +29,7 @@ class RequestContext {
      * transport's permission check, then the default server's discover, get-info and execute
      * meta-tools. Any of them firing means an MCP client is on the line.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      */
     const ADAPTER_CAPABILITY_FILTERS = [
         'mcp_adapter_default_transport_permission_user_capability',
@@ -42,7 +42,7 @@ class RequestContext {
      * REST routes that serve MCP: the servers of the WordPress MCP Adapter (`/mcp/<server>`),
      * Dokan's own server, and WooCommerce's endpoint of 11.2 and earlier.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      */
     const MCP_ROUTES = [ '/mcp', '/dokan/mcp', '/woocommerce/mcp' ];
 
@@ -140,7 +140,7 @@ class RequestContext {
      * are an Ability Context but not an MCP request, and only MCP carries the marketplace's
      * assistant-access policy.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return bool
      */
@@ -250,7 +250,7 @@ class RequestContext {
      *
      * @since 5.0.15
      * @since 5.3.4 Reads the dispatched REST route instead of the request URI.
-     * @since DOKAN_SINCE Also matches the servers of the WordPress MCP Adapter.
+     * @since 5.3.10 Also matches the servers of the WordPress MCP Adapter.
      *
      * @return bool
      */
@@ -270,7 +270,7 @@ class RequestContext {
      * Compared case-insensitively, as WordPress matches routes: `/dokan/mcp` covers `/Dokan/MCP/`
      * but not `/dokan/mcpx`.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param string $route A REST route with its leading slash, e.g. `/dokan/mcp`.
      *
@@ -289,7 +289,7 @@ class RequestContext {
      * Read from the parsed query (`rest_route`), which a query string cannot fake the way it can
      * fake a match on the request URI.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return string
      */

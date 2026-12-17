@@ -28,7 +28,7 @@ class Settings implements Hookable {
      * loads; their values are dropped on save by
      * {@see \WeDevs\Dokan\Abilities\Mcp\DisplayFields::strip_legacy_display_values()}.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param array $settings_fields Settings fields keyed by section.
      *
@@ -86,7 +86,7 @@ class Settings implements Hookable {
     /**
      * The connection as legacy `html` fields: the connector URL, carrying the server status, and a link to create an application password.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return array<string, array{label:string, desc:string}>
      */

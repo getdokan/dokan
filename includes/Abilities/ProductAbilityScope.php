@@ -198,7 +198,7 @@ class ProductAbilityScope implements Hookable {
      *
      * @since 5.0.15
      * @since 5.3.4 An anonymous caller keeps WooCommerce's own answer.
-     * @since DOKAN_SINCE A Vendor or Vendor Staff may list products with the dashboard's product-list capability.
+     * @since 5.3.10 A Vendor or Vendor Staff may list products with the dashboard's product-list capability.
      *
      * @param bool   $permission Incoming permission.
      * @param string $context    Request context.
@@ -332,7 +332,7 @@ class ProductAbilityScope implements Hookable {
      * A product that is already live stays live when it is edited, as on a REST edit that names
      * no status. A Store Admin is left alone.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param \WC_Data $product Product about to be saved.
      *
@@ -376,7 +376,7 @@ class ProductAbilityScope implements Hookable {
      * The dashboard and the REST API announce it through `dokan_new_product_added`, which carries
      * their form data; an ability has none, so the email is triggered by itself.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param \WC_Data $product Product that was just saved.
      *
@@ -466,7 +466,7 @@ class ProductAbilityScope implements Hookable {
      * Hooked to `wp_ability_normalize_input` (WordPress 7.1), which runs before validation and
      * the permission check; a `WP_Error` returned here halts the ability.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param mixed  $input        Ability input.
      * @param string $ability_name Ability name.
@@ -502,7 +502,7 @@ class ProductAbilityScope implements Hookable {
      * Hooked to `wp_ability_execute_result` (WordPress 7.1), which fires for an error result too,
      * so the forced author is released either way.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param mixed  $result       Ability result.
      * @param string $ability_name Ability name.
@@ -524,7 +524,7 @@ class ProductAbilityScope implements Hookable {
     /**
      * Release the forced author once an ability has run. Hooked to `wp_after_execute_ability`.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return void
      */
@@ -538,7 +538,7 @@ class ProductAbilityScope implements Hookable {
      * Applied inside the wrapped permission callback and again on `wp_ability_permission_result`;
      * an explained refusal passes through the second time.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param bool|\WP_Error $result       The permission decided so far.
      * @param string         $ability_name The ability being checked.
@@ -560,7 +560,7 @@ class ProductAbilityScope implements Hookable {
      * a vendor do that with a click they can see; an assistant acting on a sentence should not, so
      * the MCP exposure review asked for trash only. Store admins keep `force`.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param array $args Ability registration arguments.
      *
