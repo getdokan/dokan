@@ -168,7 +168,7 @@ class ProductAbilityScope implements Hookable {
      *
      * Governs `wc_rest_check_post_permissions()` for products. Published products are public (any
      * caller may read one by ID); unpublished products are readable only by their owner or a store
-     * admin.
+     * admin. A Vendor or Vendor Staff may list products with the dashboard's product-list capability.
      *
      * Writes go through {@see OwnershipGate}. Native capabilities happen to deny cross-vendor
      * product writes today, but the equivalent order check does not — so ownership is asserted
@@ -193,11 +193,12 @@ class ProductAbilityScope implements Hookable {
     }
 
     /**
-     * Permission for a single product: published is readable by any signed-in caller; otherwise
-     * owner or admin only.
+     * Permission for one product or the product list: a published product is readable by any
+     * signed-in caller; otherwise owner or admin only.
      *
      * @since 5.0.15
      * @since 5.3.4 An anonymous caller keeps WooCommerce's own answer.
+     * @since DOKAN_SINCE A Vendor or Vendor Staff may list products with the dashboard's product-list capability.
      *
      * @param bool   $permission Incoming permission.
      * @param string $context    Request context.
@@ -210,9 +211,13 @@ class ProductAbilityScope implements Hookable {
             return OwnershipGate::can_write( 'product', $context, $object_id, $permission );
         }
 
-        // Collection reads are governed by the query scoping.
-        if ( 'read' !== $context || $object_id <= 0 ) {
+        if ( 'read' !== $context ) {
             return $permission;
+        }
+
+        // Staff lack WooCommerce's read_private_products, so the dashboard's product-list capability opens the list; the query scope limits its rows (ADR-0007).
+        if ( $object_id <= 0 ) {
+            return $permission || ( dokan_is_user_seller( dokan_get_current_user_id() ) && OwnershipGate::has_read_capability( 'product', 'list' ) );
         }
 
         // Every MCP transport authenticates before a tool runs, so an anonymous caller is never granted here.

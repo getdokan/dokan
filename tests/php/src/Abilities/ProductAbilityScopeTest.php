@@ -782,6 +782,71 @@ class ProductAbilityScopeTest extends DokanTestCase {
     }
 
     /**
+     * Staff hold the dashboard's product-list capability but not WooCommerce's
+     * `read_private_products`, so the list is opened by the former, as the order list is (ADR-0007).
+     */
+    public function test_staff_product_list_reads_require_the_dashboard_view_capability() {
+        $staff_id = $this->create_vendor_staff( $this->seller_id1 );
+        wp_set_current_user( $staff_id );
+        $this->force_ability_context();
+
+        $this->assertFalse( $this->sut->scope_product_permissions( false, 'read', 0, 'product' ) );
+
+        wp_get_current_user()->add_cap( 'dokan_view_product_menu' );
+        $this->assertTrue( $this->sut->scope_product_permissions( false, 'read', 0, 'product' ) );
+
+        // The capability alone does not open the list to an account outside a store.
+        wp_set_current_user( $this->customer_id );
+        wp_get_current_user()->add_cap( 'dokan_view_product_menu' );
+        $this->assertFalse( $this->sut->scope_product_permissions( false, 'read', 0, 'product' ) );
+    }
+
+    public function test_staff_list_their_vendors_products_through_the_real_ability() {
+        if ( ! function_exists( 'wp_get_ability' ) || ! wp_get_ability( 'woocommerce/products-query' ) ) {
+            $this->markTestSkipped( 'WooCommerce has no products-query ability here.' );
+        }
+
+        $published   = $this->factory()->product->set_seller_id( $this->seller_id1 )->create();
+        $draft       = $this->factory()->product->set_seller_id( $this->seller_id1 )->create();
+        $other_draft = $this->factory()->product->set_seller_id( $this->seller_id2 )->create();
+        foreach ( [ $draft, $other_draft ] as $product_id ) {
+            wp_update_post(
+                [
+                    'ID'          => $product_id,
+                    'post_status' => 'draft',
+                ]
+            );
+        }
+
+        $staff_id = $this->create_vendor_staff( $this->seller_id1 );
+        ( new \WP_User( $staff_id ) )->add_cap( 'dokan_view_product_menu' );
+        wp_set_current_user( $staff_id );
+        $this->force_ability_context();
+
+        $ability = wp_get_ability( 'woocommerce/products-query' );
+        $own     = $ability->execute(
+            [
+                'vendor_id' => $this->seller_id1,
+                'per_page'  => 100,
+            ]
+        );
+        $listed  = $ability->execute( [ 'per_page' => 100 ] );
+
+        $this->assertIsArray( $own );
+        $this->assertIsArray( $listed );
+
+        $own_ids    = wp_list_pluck( $own['products'], 'id' );
+        $listed_ids = wp_list_pluck( $listed['products'], 'id' );
+
+        // Their own store with its drafts; everyone else's products only once published.
+        $this->assertContains( $published, $own_ids );
+        $this->assertContains( $draft, $own_ids );
+        $this->assertContains( $published, $listed_ids );
+        $this->assertNotContains( $draft, $listed_ids );
+        $this->assertNotContains( $other_draft, $listed_ids );
+    }
+
+    /**
      * A create names no record, so the gate decides it on the Dokan capability alone. Left to
      * native capabilities the parity break of ADR-0007 recurs on creation: staff lack
      * `publish_products`, so WC abilities would refuse a create Dokan's own REST API permits.
