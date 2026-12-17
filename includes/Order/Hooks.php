@@ -25,6 +25,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Hooks {
 
     /**
+     * Hooks WooCommerce uses to update coupon usage counts.
+     *
+     * @since DOKAN_SINCE
+     */
+    private const COUPON_USAGE_HOOKS = [
+        'woocommerce_order_status_pending',
+        'woocommerce_order_status_completed',
+        'woocommerce_order_status_processing',
+        'woocommerce_order_status_on-hold',
+        'woocommerce_order_status_cancelled',
+        'woocommerce_order_status_failed',
+        'woocommerce_trash_order',
+    ];
+
+    /**
      * Load automatically when class initiate
      *
      * @since 3.0.0
@@ -62,6 +77,13 @@ class Hooks {
 
         // prevent stock reduction for parent orders
         add_filter( 'woocommerce_can_reduce_order_stock', [ $this, 'prevent_stock_reduction_for_parent_order' ], 10, 2 );
+
+        // count a coupon use once per checkout, on the parent order
+        foreach ( self::COUPON_USAGE_HOOKS as $hook ) {
+            if ( remove_action( $hook, 'wc_update_coupon_usage_counts' ) ) {
+                add_action( $hook, [ $this, 'update_coupon_usage_counts' ] );
+            }
+        }
 
         add_action( 'woocommerce_reduce_order_item_stock', [ $this, 'sync_parent_order_item_stock' ], 10, 3 );
 
@@ -582,6 +604,25 @@ class Hooks {
         }
 
         return $can_reduce;
+    }
+
+    /**
+     * Update coupon usage counts, skipping sub-orders whose use the parent order counts.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param int $order_id Order ID.
+     *
+     * @return void
+     */
+    public function update_coupon_usage_counts( $order_id ) {
+        $order = wc_get_order( $order_id );
+
+        if ( $order && 'yes' === $order->get_meta( Manager::COUPON_USAGE_ON_PARENT_META ) ) {
+            return;
+        }
+
+        wc_update_coupon_usage_counts( $order_id );
     }
 
     /**

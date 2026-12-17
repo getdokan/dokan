@@ -897,23 +897,19 @@ How the $10 and $5 are then charged in commission (the Vendor bears it, the admi
 
 **Expected answer:**
 
-Dokan Lite adds no coupon-usage logic of its own. Validation and counting are WooCommerce's, and they run per WooCommerce order. Each Dokan Suborder is a full WooCommerce order.
+One use. Validation is WooCommerce's and runs once, against the whole cart: when the coupon is applied, WooCommerce checks `usage_count < usage_limit` (`wc:includes/class-wc-discounts.php::validate_coupon_usage_limit()`) and the per-customer limit (`::validate_coupon_user_usage_limit()`).
 
-**Validation happens once, against the whole cart.** When the coupon is applied, WooCommerce checks `usage_count < usage_limit` (`wc:includes/class-wc-discounts.php::validate_coupon_usage_limit()`) and the per-customer limit (`::validate_coupon_user_usage_limit()`) a single time for the cart. A coupon with one use left is therefore accepted for a cart from any number of Vendors.
+**Counting happens on the parent Order only.** WooCommerce records a use for every coupon code on an order when it moves into pending, on-hold, processing or completed, and undoes it on cancelled, failed or trash (`wc:includes/wc-order-functions.php::wc_update_coupon_usage_counts()`). Dokan copies the coupon line onto every Suborder whose lines got part of the discount (`lite:includes/Order/Manager.php::create_coupons()`), but marks each new Suborder with `_dokan_coupon_usage_on_parent` and the `_recorded_coupon_usage_counts` flag (`lite:includes/Order/Manager.php::create_sub_order()`). Dokan replaces WooCommerce's callback on the status hooks with `lite:includes/Order/Hooks.php::update_coupon_usage_counts()`, which skips marked Suborders, so the Suborders' status changes after payment count nothing.
 
-**Counting happens per order.** WooCommerce records a use for every coupon code on an order when that order moves into pending, on-hold, processing or completed. It undoes the use on cancelled, failed or trash. A per-order flag (`_recorded_coupon_usage_counts`) ensures each order is counted only once (`wc:includes/wc-order-functions.php::wc_update_coupon_usage_counts()`). `increase_usage_count( $used_by, $order )` increments the global count and also the per-user record (same function).
+Example: a coupon has `usage_limit` 5 and `usage_count` 2. It is accepted for the three-vendor cart, and after payment the count is 3. Cancelling the whole Order brings it back to 2; cancelling one Vendor's Suborder leaves it at 3. The per-customer count moves the same way.
 
-**Dokan copies the coupon onto Suborders.** `Order\Manager::create_coupons` adds a coupon line item with the same code to every Suborder whose lines carry a share of that coupon's discount (`lite:includes/Order/Manager.php::create_coupons()`). At creation the Suborder's status is set from empty to the parent's status. WooCommerce fires no status-transition hook for a change from an empty status (`wc:includes/class-wc-order.php::set_status()`). When the parent later changes status, for example pending to processing after payment, `Order\Hooks::on_order_status_change` calls `update_status()` on each Suborder (`lite:includes/Order/Hooks.php::on_order_status_change()`). The Suborder whitelist allows any change from pending (`lite:includes/Order/Hooks.php::is_status_change_allowed()`). That is a real transition, so `woocommerce_order_status_processing` fires for the Suborder (`wc:includes/class-wc-order.php::status_transition()`) and `wc_update_coupon_usage_counts` runs for it.
+No Dokan setting changes this. Orders placed before the fix were counted once per order (1 + number of Suborders); those counts are not recalculated, but each of their orders that is cancelled still gives its own use back.
 
-Following the code, one checkout therefore records 1 use for the parent plus 1 for each Suborder that received part of the discount. With three Vendors who all received a discount, that is 4 uses, and the per-customer count rises by the same amount. Suborders of Vendors whose products got no discount carry no coupon line and add nothing. Example: a coupon has `usage_limit` 5 and `usage_count` 2. It is accepted for the three-vendor cart, because 2 < 5. After payment the count is 2 + 1 + 3 = 6. This is the code-path result, and no Dokan code excludes Suborders from WooCommerce's counter. Confirm it on a staging order before quoting it to a merchant.
+**Code citations:** `wc:includes/class-wc-discounts.php::validate_coupon_usage_limit()` · `wc:includes/class-wc-discounts.php::validate_coupon_user_usage_limit()` · `wc:includes/wc-order-functions.php::wc_update_coupon_usage_counts()` · `lite:includes/Order/Manager.php::create_coupons()` · `lite:includes/Order/Manager.php::create_sub_order()` · `lite:includes/Order/Hooks.php::update_coupon_usage_counts()` · `lite:includes/Vendor/Coupon.php::without_sub_order_coupon_usage()`
 
-No global Dokan setting changes this. A coupon restricted to one Vendor's products only discounts that Vendor's lines, so it normally lands on the parent and one Suborder, which records 2 uses for that checkout.
+**Answering ADR:** [ADR-0088](../0088-a-coupon-used-on-a-multi-vendor-order-counts-one-use-on-the-parent-order.md)
 
-**Code citations:** `wc:includes/class-wc-discounts.php::validate_coupon_usage_limit()` · `wc:includes/class-wc-discounts.php::validate_coupon_user_usage_limit()` · `wc:includes/wc-order-functions.php::wc_update_coupon_usage_counts()` · `lite:includes/Order/Manager.php::create_coupons()` · `wc:includes/class-wc-order.php::set_status()` · `wc:includes/class-wc-order.php::status_transition()` · `lite:includes/Order/Hooks.php::on_order_status_change()` · `lite:includes/Order/Hooks.php::is_status_change_allowed()`
-
-**Answering ADR:** [ADR-0088](../0088-a-coupon-used-on-a-multi-vendor-order-counts-one-use-for-the-order-and-one-for-each-suborder.md)
-
-**Last eval verdict:** pass (2026-10-22)
+**Last eval verdict:** pass (2026-10-22). Rule changed on 2026-12-09 (getdokan/dokan-pro#6515): one use per checkout, on the parent. Re-run recommended.
 
 ---
 
