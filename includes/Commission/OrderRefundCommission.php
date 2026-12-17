@@ -2,6 +2,7 @@
 
 namespace WeDevs\Dokan\Commission;
 
+use Automattic\WooCommerce\Utilities\NumberUtil;
 use WC_Order;
 use WC_Order_Refund;
 use WeDevs\Dokan\Commission\Model\Commission;
@@ -281,6 +282,7 @@ class OrderRefundCommission {
      * (0 unless the gateway supplies it via `dokan_refund_gateway_fee`).
      *
      * @since 5.0.10
+     * @since DOKAN_SINCE Counts refunds entered as an amount only.
      *
      * @return float
      */
@@ -289,9 +291,47 @@ class OrderRefundCommission {
             return 0;
         }
 
-        $total = $this->get_vendor_net_earning() + $this->get_vendor_tax_refund() + $this->get_vendor_shipping_refund() - $this->get_vendor_gateway_fee_refund();
+        $itemised_share = $this->get_vendor_net_earning() + $this->get_vendor_tax_refund() + $this->get_vendor_shipping_refund();
+        $vendor_share   = $this->spread_amount_only_refunds( $itemised_share );
 
-        return floatval( $total );
+        return floatval( $vendor_share - $this->get_vendor_gateway_fee_refund() );
+    }
+
+    /**
+     * Get the vendor's share of this refund, counting refunds entered as an amount only.
+     *
+     * When the order has such a refund, the share is what this refund takes off the vendor's earning on the order.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param float $itemised_share The vendor's share of this refund's lines.
+     *
+     * @return float
+     */
+    protected function spread_amount_only_refunds( float $itemised_share ): float {
+        // Reload the order, so that its refunds include this one.
+        $order_commission = dokan_get_container()->get( OrderCommission::class );
+        $order_commission->set_order( wc_get_order( $this->get_order()->get_id() ) );
+
+        $share_after = $order_commission->get_share_left_by_amount_only_refunds();
+
+        // No refund on the order was entered as an amount only.
+        if ( 1.0 === $share_after ) {
+            return $itemised_share;
+        }
+
+        $order_commission->calculate();
+
+        // The vendor's earning the itemised refunds left; the gateway fee is added back, as on the balance debit.
+        $earning_left = $order_commission->get_vendor_net_earning() + $order_commission->get_total_vendor_fees() + $order_commission->get_vendor_gateway_fee();
+        $share_before = $order_commission->get_share_left_by_amount_only_refunds( $this->refund );
+
+        // Both sides are rounded like the order's earning, so the credits of an order add up to it.
+        $decimals       = wc_get_price_decimals();
+        $earning_before = NumberUtil::round( $share_before * ( $earning_left + $itemised_share ), $decimals );
+        $earning_after  = NumberUtil::round( $share_after * $earning_left, $decimals );
+
+        return NumberUtil::round( $earning_before - $earning_after, $decimals );
     }
 
     /**

@@ -1,6 +1,8 @@
 # Only the itemised part of a refund is charged to the Vendor
 
-Status: Accepted (retroactive — no recorded decision; documents observed behaviour)
+Status: Accepted (retroactive — no recorded decision; documents observed behaviour). Amended in DOKAN_SINCE.
+
+**Amendment (DOKAN_SINCE).** A refund with no amount on any line (cases 1 and 2 below) is now spread over what the itemised refunds left of the order. The Vendor gives back the same share of their Earning as the refund is of what is left (`lite:includes/Commission/OrderRefundCommission.php::spread_amount_only_refunds()`), and the order's Earning, Commission and admin earning go down by that share, rounded to the cent (`lite:includes/Commission/OrderCommission.php::get_share_left_by_amount_only_refunds()`).
 
 ## Context
 
