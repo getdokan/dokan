@@ -607,7 +607,7 @@ The data layer itself exposes one endpoint. All table-backed REST resources (ord
 
 - Orders, refunds, items and their meta are stored by WooCommerce. Lite uses only CRUD for meta, so it works with both HPOS (`wc_orders`, `wc_orders_meta`) and legacy post storage. Raw SQL that joins orders branches on `OrderUtil::is_hpos_enabled()`.
 - `dokan_order_stats` extends WooCommerce Analytics. It is filled from WooCommerce's own analytics sync hooks and joined to `wc_order_stats` by the `Analytics\Reports\*\QueryFilter` classes.
-- Installation forces the WooCommerce option `woocommerce_enable_myaccount_registration` to `yes`, and uses `WC()->queue()->schedule_cron()` (Action Scheduler) for `dokan_daily_midnight_cron`.
+- Installation forces the WooCommerce option `woocommerce_enable_myaccount_registration` to `yes`, and uses `WC()->queue()->schedule_cron()` (Action Scheduler) for `dokan_daily_midnight_cron`; `Installer::ensure_cron_jobs()` re-creates that action later if it goes missing.
 - The Reverse withdrawal base product is a WooCommerce simple product with hidden catalog visibility.
 
 ---

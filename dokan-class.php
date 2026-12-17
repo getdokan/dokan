@@ -77,6 +77,9 @@ final class WeDevs_Dokan {
         add_action( 'woocommerce_loaded', [ $this, 'init_plugin' ] );
         add_action( 'woocommerce_flush_rewrite_rules', [ $this, 'flush_rewrite_rules' ] );
 
+        // Keep the daily cron from failing when no add-on hooks into it.
+        add_action( 'dokan_daily_midnight_cron', '__return_null' );
+
         // Register admin notices to container and load notices
         $this->get_container()->get( 'admin_notices' );
 
@@ -272,6 +275,11 @@ final class WeDevs_Dokan {
         add_action( 'in_plugin_update_message-dokan-lite/dokan.php', [ \WeDevs\Dokan\Install\Installer::class, 'in_plugin_update_message' ] );
 
         add_action( 'widgets_init', [ $this, 'register_widgets' ] );
+
+        // Re-create the daily cron if Action Scheduler stopped it.
+        $installer = new \WeDevs\Dokan\Install\Installer();
+        add_action( 'action_scheduler_ensure_recurring_actions', [ $installer, 'ensure_cron_jobs' ] );
+        add_action( 'admin_init', [ $installer, 'ensure_cron_jobs_from_admin' ] );
 
         $hooks = $this->get_container()->get( Hookable::class );
         foreach ( $hooks as $hook ) {
