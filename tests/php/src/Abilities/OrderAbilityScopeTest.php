@@ -399,6 +399,7 @@ class OrderAbilityScopeTest extends DokanTestCase {
         $total    = wc_get_order( $own )->get_total();
         $staff_id = $this->create_vendor_staff( $this->seller_id1 );
         get_userdata( $staff_id )->add_cap( 'dokan_manage_order' );
+        get_userdata( $this->seller_id1 )->add_cap( 'dokan_manage_order' );
 
         $this->force_ability_context();
 

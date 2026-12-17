@@ -158,7 +158,9 @@ served by the default server and by any third-party one:
   (WooCommerce 11.4 adds an ability for each). A product delete below Store
   Admin goes to the trash whatever `force` says: a permanent delete takes the
   listing's order history and reviews with it, and an assistant acting on a
-  sentence should not do that. An order's output carries what the vendor earns
+  sentence should not do that. Where the input cannot be changed (WooCommerce
+  11.4 on WordPress 7.0), a permanent delete is refused instead.
+  WooCommerce's product review abilities (11.4) stay with the Store Admin. An order's output carries what the vendor earns
   and what the marketplace keeps (`earning`) for a Store Admin and the owning
   vendor; Vendor Staff need the sales-overview capability, and a parent order
   carries none. `dokan/orders-summary-get`, added with this decision, counts a
