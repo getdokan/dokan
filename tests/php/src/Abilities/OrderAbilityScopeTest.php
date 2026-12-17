@@ -337,8 +337,11 @@ class OrderAbilityScopeTest extends DokanTestCase {
     }
 
     public function test_a_vendor_runs_only_the_listed_order_abilities() {
-        $this->force_ability_context();
+        // The Abilities REST API checks permission before an Ability Context starts: the rule holds there too.
         wp_set_current_user( $this->seller_id1 );
+        $this->assertSame( 'dokan_order_ability_store_admin_only', $this->sut->limit_vendor_order_abilities( true, 'woocommerce/order-delete' )->get_error_code() );
+
+        $this->force_ability_context();
 
         // WooCommerce 11.4's order writes, the older REST-bridge ones, and one WooCommerce has not added yet.
         $refused_abilities = [
@@ -383,6 +386,10 @@ class OrderAbilityScopeTest extends DokanTestCase {
 
         wp_set_current_user( $this->admin_id );
         $this->assertTrue( $this->sut->limit_vendor_order_abilities( true, 'woocommerce/order-delete' ) );
+
+        // A caller who is no vendor keeps WooCommerce's answer.
+        wp_set_current_user( $this->customer_id );
+        $this->assertFalse( $this->sut->limit_vendor_order_abilities( false, 'woocommerce/order-delete' ) );
 
         // The rule also runs inside the wrapped permission callback.
         $args = $this->sut->extend_order_abilities( [ 'permission_callback' => '__return_true' ], 'woocommerce/order-delete' );

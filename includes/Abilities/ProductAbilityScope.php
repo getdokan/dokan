@@ -589,8 +589,8 @@ class ProductAbilityScope implements Hookable {
         if ( ! AbilityArgs::has_execute_callback( $args ) ) {
             return AbilityArgs::wrap_permission(
                 $args,
-                static function ( $result, $input ) {
-                    if ( true !== $result || is_wp_version_compatible( '7.1' ) || empty( ( (array) $input )['force'] ) || current_user_can( 'manage_woocommerce' ) ) {
+                function ( $result, $input ) {
+                    if ( true !== $result || $this->resets_delete_input() || empty( ( (array) $input )['force'] ) || current_user_can( 'manage_woocommerce' ) ) {
                         return $result;
                     }
 
@@ -614,6 +614,18 @@ class ProductAbilityScope implements Hookable {
     }
 
     /**
+     * Whether WordPress runs `wp_ability_normalize_input` (7.1 and later), where a delete's
+     * `force` is reset.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return bool
+     */
+    protected function resets_delete_input(): bool {
+        return is_wp_version_compatible( '7.1' );
+    }
+
+    /**
      * Send a product delete below Store Admin to the trash where the ability's callback could not
      * be wrapped (WooCommerce 11.4). Hooked to `wp_ability_normalize_input` (WordPress 7.1), which
      * runs before validation and the permission check.
@@ -626,10 +638,11 @@ class ProductAbilityScope implements Hookable {
      * @return mixed
      */
     public function send_vendor_delete_to_trash( $input, $ability_name ) {
-        if ( ! is_array( $input ) || ! in_array( (string) $ability_name, self::PRODUCT_DELETE_ABILITIES, true ) || current_user_can( 'manage_woocommerce' ) ) {
+        if ( ( ! is_array( $input ) && ! is_object( $input ) ) || ! in_array( (string) $ability_name, self::PRODUCT_DELETE_ABILITIES, true ) || current_user_can( 'manage_woocommerce' ) ) {
             return $input;
         }
 
+        $input          = (array) $input;
         $input['force'] = false;
 
         return $input;
@@ -637,7 +650,8 @@ class ProductAbilityScope implements Hookable {
 
     /**
      * Refuse WooCommerce's product review abilities to a Vendor or Vendor Staff, with the reason.
-     * A Store Admin, and any caller outside an Ability Context, keeps WooCommerce's answer.
+     * A Store Admin, and a caller who is no vendor, keeps WooCommerce's answer. The rule does not
+     * wait for an Ability Context: the Abilities REST API checks permission before one starts.
      *
      * @since DOKAN_SINCE
      *
@@ -647,7 +661,11 @@ class ProductAbilityScope implements Hookable {
      * @return bool|\WP_Error
      */
     public function keep_product_reviews_to_store_admin( $result, $ability_name ) {
-        if ( is_wp_error( $result ) || 0 !== strpos( (string) $ability_name, self::REVIEW_ABILITY_PREFIX ) || ! RequestContext::is_vendor_ability_context() ) {
+        if ( is_wp_error( $result ) || 0 !== strpos( (string) $ability_name, self::REVIEW_ABILITY_PREFIX ) ) {
+            return $result;
+        }
+
+        if ( current_user_can( 'manage_woocommerce' ) || ! dokan_is_user_seller( dokan_get_current_user_id() ) ) {
             return $result;
         }
 

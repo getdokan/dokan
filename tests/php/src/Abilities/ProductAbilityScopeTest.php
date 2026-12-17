@@ -1035,23 +1035,23 @@ class ProductAbilityScopeTest extends DokanTestCase {
             'force' => true,
         ];
 
-        // WooCommerce 11.4 registers the ability without an execute callback.
-        $args = $this->sut->extend_product_abilities( [ 'permission_callback' => '__return_true' ], 'woocommerce/product-delete' );
+        // WooCommerce 11.4 registers the ability without an execute callback. WordPress before 7.1 has no input filter.
+        $without_input_filter = new class() extends ProductAbilityScope {
+            protected function resets_delete_input(): bool {
+                return false;
+            }
+        };
+        $args                 = $without_input_filter->extend_product_abilities( [ 'permission_callback' => '__return_true' ], 'woocommerce/product-delete' );
 
-        $this->force_ability_context();
         wp_set_current_user( $this->seller_id1 );
 
-        // WordPress 7.1 resets `force` on the input filter.
+        // WordPress 7.1 resets `force` on the input filter, whatever shape the input has.
         $this->assertFalse( $this->sut->send_vendor_delete_to_trash( $input, 'woocommerce/product-delete' )['force'] );
+        $this->assertFalse( $this->sut->send_vendor_delete_to_trash( (object) $input, 'woocommerce/product-delete' )['force'] );
         $this->assertTrue( $this->sut->send_vendor_delete_to_trash( $input, 'woocommerce/product-update' )['force'] );
 
-        // Before WordPress 7.1 there is no such filter: a permanent delete is refused, a move to the trash is not.
-        $forced = call_user_func( $args['permission_callback'], $input );
-        if ( is_wp_version_compatible( '7.1' ) ) {
-            $this->assertTrue( $forced );
-        } else {
-            $this->assertSame( 'dokan_product_delete_trash_only', $forced->get_error_code() );
-        }
+        // Without that filter a permanent delete is refused, and a move to the trash is not.
+        $this->assertSame( 'dokan_product_delete_trash_only', call_user_func( $args['permission_callback'], $input )->get_error_code() );
         $this->assertTrue( call_user_func( $args['permission_callback'], [ 'id' => 1 ] ) );
 
         wp_set_current_user( $this->admin_id );
@@ -1060,8 +1060,11 @@ class ProductAbilityScopeTest extends DokanTestCase {
     }
 
     public function test_product_review_abilities_stay_with_the_store_admin() {
-        $this->force_ability_context();
+        // The Abilities REST API checks permission before an Ability Context starts: the rule holds there too.
         wp_set_current_user( $this->seller_id1 );
+        $this->assertSame( 'dokan_product_review_store_admin_only', $this->sut->keep_product_reviews_to_store_admin( true, 'woocommerce/product-review-update' )->get_error_code() );
+
+        $this->force_ability_context();
 
         // WooCommerce 11.4's three, and one it has not added yet.
         foreach ( [ 'woocommerce/product-reviews-query', 'woocommerce/product-review-update', 'woocommerce/product-review-reply', 'woocommerce/product-review-added-later' ] as $ability ) {
@@ -1079,6 +1082,10 @@ class ProductAbilityScopeTest extends DokanTestCase {
 
         wp_set_current_user( $this->admin_id );
         $this->assertTrue( $this->sut->keep_product_reviews_to_store_admin( true, 'woocommerce/product-review-update' ) );
+
+        // A caller who is no vendor keeps WooCommerce's answer.
+        wp_set_current_user( $this->customer_id );
+        $this->assertFalse( $this->sut->keep_product_reviews_to_store_admin( false, 'woocommerce/product-review-update' ) );
 
         // The rule also runs inside the wrapped permission callback.
         $args = $this->sut->extend_product_abilities( [ 'permission_callback' => '__return_true' ], 'woocommerce/product-review-update' );
@@ -1103,21 +1110,27 @@ class ProductAbilityScopeTest extends DokanTestCase {
             ]
         );
 
-        $this->force_ability_context();
         wp_set_current_user( $this->seller_id1 );
 
         // WordPress reports a refusal that carries a reason as incorrect usage.
         $this->setExpectedIncorrectUsage( 'WP_Ability::execute' );
 
-        $held = wp_get_ability( 'woocommerce/product-review-update' )->execute(
-            [
-                'id'     => $review_id,
-                'status' => 'hold',
-            ]
-        );
+        // First as the Abilities REST API runs it, before an Ability Context starts; then inside one, as over MCP.
+        foreach ( [ false, true ] as $in_ability_context ) {
+            if ( $in_ability_context ) {
+                $this->force_ability_context();
+            }
 
-        $this->assertWPError( $held );
-        $this->assertSame( '1', get_comment( $review_id )->comment_approved );
-        $this->assertWPError( wp_get_ability( 'woocommerce/product-reviews-query' )->execute( [] ) );
+            $held = wp_get_ability( 'woocommerce/product-review-update' )->execute(
+                [
+                    'id'     => $review_id,
+                    'status' => 'hold',
+                ]
+            );
+
+            $this->assertWPError( $held );
+            $this->assertSame( '1', get_comment( $review_id )->comment_approved );
+            $this->assertWPError( wp_get_ability( 'woocommerce/product-reviews-query' )->execute( [] ) );
+        }
     }
 }

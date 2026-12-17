@@ -190,8 +190,9 @@ class OrderAbilityScope implements Hookable {
 
     /**
      * Refuse every order ability outside the vendor's list to a Vendor or Vendor Staff, with the
-     * reason. A Store Admin, and any caller outside an Ability Context, keeps WooCommerce's
-     * answer.
+     * reason. A Store Admin, and a caller who is no vendor, keeps WooCommerce's answer. The rule
+     * does not wait for an Ability Context: the Abilities REST API checks permission before one
+     * starts.
      *
      * The ownership gate alone would admit some of them: it grants a vendor `edit` on their own
      * orders for the notes and status tools, which WooCommerce 11.4's order-update and
@@ -207,7 +208,11 @@ class OrderAbilityScope implements Hookable {
     public function limit_vendor_order_abilities( $result, $ability_name ) {
         $ability_name = (string) $ability_name;
 
-        if ( is_wp_error( $result ) || 0 !== strpos( $ability_name, 'woocommerce/order' ) || in_array( $ability_name, self::VENDOR_ORDER_ABILITIES, true ) || ! RequestContext::is_vendor_ability_context() ) {
+        if ( is_wp_error( $result ) || 0 !== strpos( $ability_name, 'woocommerce/order' ) || in_array( $ability_name, self::VENDOR_ORDER_ABILITIES, true ) ) {
+            return $result;
+        }
+
+        if ( current_user_can( 'manage_woocommerce' ) || ! dokan_is_user_seller( dokan_get_current_user_id() ) ) {
             return $result;
         }
 
