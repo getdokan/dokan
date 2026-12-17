@@ -118,7 +118,8 @@ function isEmptyDeep( val: any, seen?: WeakSet< object > ): boolean {
  * An extension whose blank value is meaningful should send a scalar — `{}` and `[ '' ]` read as empty.
  *
  * Backs both the `required` validation and the `empty`/`not_empty` dependency
- * comparisons, so the form only ever holds one definition of "no value".
+ * comparisons. The one exception is a required image field: isFieldValueEmpty()
+ * also reads an image with no attachment id as empty.
  *
  * @since 5.0.16
  *
@@ -126,6 +127,23 @@ function isEmptyDeep( val: any, seen?: WeakSet< object > ): boolean {
  */
 export function isEmpty( val: any ): boolean {
     return isEmptyDeep( val );
+}
+
+/**
+ * True if a field's value carries nothing, reading an image with no attachment id as empty.
+ *
+ * @since DOKAN_SINCE
+ *
+ * @param field Field definition.
+ * @param val   Value to test.
+ */
+export function isFieldValueEmpty( field: FormItem, val: any ): boolean {
+    // The server sends a missing image as `{ id: 0, url: '' }`, which isEmpty() reads as filled.
+    if ( field.variant === 'image' ) {
+        return ! ( Number( val?.id ?? val ) > 0 );
+    }
+
+    return isEmpty( val );
 }
 
 /** Normalize checkbox-like values to boolean for comparison. */

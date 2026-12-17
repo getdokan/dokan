@@ -1,6 +1,6 @@
 # A Vendor product needs a category, and single-category mode keeps only one
 
-Status: Accepted (retroactive — documents existing code)
+Status: Accepted (retroactive — documents existing code). Amended for getdokan/dokan-pro#6507: the Category Selection setting moved from Dokan Pro to Dokan Lite.
 
 ## Context
 
@@ -17,14 +17,14 @@ Categories drive storefront navigation and, through category-based Commission, m
 - **Selection mode** is read by `ProductCategory\Helper::product_category_selection_is_single()`: true when `dokan_selling['product_category_style']` is `single`, which is also the default (`lite:includes/ProductCategory/Helper.php::product_category_selection_is_single()`).
 - **Single mode keeps one chosen category.** The legacy update, the add form (`lite:includes/Dashboard/Templates/Products.php::handle_product_update()`, `::handle_product_add()`) and the quick-create popup (`lite:includes/Product/functions.php::dokan_save_product()`) reduce the posted list to its first element, `[ reset( $chosen ) ]`, before storing it. The v1 create endpoint instead rejects more than one category with "You can not select more than category" (`lite:includes/REST/ProductController.php::validation_before_create_item()`). The React editor's category field is single-select (`lite:includes/ProductEditor/FormSchema.php::get_schema()`).
 - When categories are read back for an older product without stored choices, single mode again keeps only the first (`lite:includes/ProductCategory/Helper.php::get_saved_products_category()`).
-- **Multiple mode** stores every chosen category.
+- **Multiple mode** stores every chosen category. The legacy category picker shows "+ Add new category" (`templates/products/dokan-category-header-ui.php`) and the React editor's category field becomes multi-select.
 - How the chosen category becomes WooCommerce terms (including parent categories) is in [ADR-0083](./0083-choosing-a-subcategory-also-assigns-its-parent-categories-unless-any-category-selection-is-on.md).
 
 ## Settings that change it
 
 | Setting | Values | Default | Behaviour |
 |---|---|---|---|
-| `dokan_selling['product_category_style']` | `single`, `multiple` | `single` | `single`: one chosen category per product (extra choices are discarded on save in the dashboard forms, or rejected by v1 create). `multiple`: any number of chosen categories. Dokan Lite's own settings screen does not expose this option, so on a Lite-only site it is always `single`; add-ons may expose it. |
+| `dokan_selling['product_category_style']` | `single`, `multiple` | `single` | `single`: one chosen category per product (extra choices are discarded on save in the dashboard forms, or rejected by v1 create). `multiple`: any number of chosen categories. Store Admin: Settings → Vendor → Vendor Capabilities → "Category Selection" (legacy screen: Selling Options → "Product Category Selection"); fields in `lite:includes/Admin/Settings/Schema/SettingsSchema.php::vendor_page()` (field `vendor_product_category_selection_mode`) and `lite:includes/Admin/Settings.php::get_settings_fields()`. The setting moved from Dokan Pro (getdokan/dokan-pro#6507). |
 
 ## Worked example
 

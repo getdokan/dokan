@@ -21,6 +21,13 @@ settings, the REST `/stores` resource. Exactly one Store per Vendor — a facet 
 the Vendor, not a separate entity.
 _Avoid_: Shop, storefront
 
+**Store tab**:
+A named section of a Store's public page — Products and Terms and Conditions in
+Lite, plus Reviews and Biography with Pro. Extensions add tabs to a Store rather
+than pages beside it: every tab resolves to the same Store, distinguished by a
+query var.
+_Avoid_: Store page, vendor tab, store section
+
 **Vendor Dashboard**:
 The private workspace where a Vendor and their Vendor Staff run the Store: its
 pages, settings screens, and the actions behind them. The Vendor-facing
@@ -80,6 +87,19 @@ client, another plugin in-process, or WP-CLI. Vendor Scope applies throughout an
 Ability Context, because an Ability is machine-facing wherever it runs; the
 transport that reached it is not the boundary.
 _Avoid_: MCP request, MCP context
+
+**Connection**:
+An AI client signed in to Dokan's MCP server (`/wp-json/dokan/mcp`, registered on
+the WordPress MCP Adapter) as exactly one WordPress user, with an Application
+Password of that user. WordPress checks the credential and Dokan issues or stores
+none; Dokan decides whether that user may connect (`Access::user_can_connect()`)
+and scopes every tool call to them. A Vendor creates the Application Password on
+the Vendor Dashboard (Settings → Store → AI Assistant), since wp-admin is closed
+to them; the "token" that screen lets them copy is that same password with the
+username, encoded for the `Authorization: Basic` header, not a credential of its
+own. A Connection can never do more than its account can; there is no
+site-wide or shared key, and a WooCommerce REST API key is not a credential here.
+_Avoid_: pairing, shared token, site key, personal token
 
 **Selling Activation**:
 Whether a Vendor's Store is live and may transact, independent of whether the

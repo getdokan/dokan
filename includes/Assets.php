@@ -531,7 +531,8 @@ class Assets {
             ],
             'dokan-script'              => [
                 'src'     => $asset_url . '/js/dokan.js',
-                'deps'    => [ 'imgareaselect', 'customize-base', 'customize-model', 'wp-i18n', $jquery_tiptip, 'moment', 'dokan-date-range-picker', 'dokan-accounting' ],
+                // dokan.js calls `$.validator.setDefaults()` and `$( '.datepicker' ).datepicker()` while it initialises, so both have to be real dependencies: without them the bundle throws and every module after it — including the store listing behaviour Pro hooks into — never registers.
+                'deps'    => [ 'imgareaselect', 'customize-base', 'customize-model', 'wp-i18n', $jquery_tiptip, 'moment', 'dokan-date-range-picker', 'dokan-accounting', 'dokan-form-validate', 'jquery-ui-datepicker' ],
                 'version' => filemtime( $asset_path . 'js/dokan.js' ),
             ],
             'dokan-vue-vendor'          => [
@@ -915,7 +916,7 @@ class Assets {
                 'routes'          => $this->get_vue_frontend_routes(),
                 'urls'            => [
                     'assetsUrl'    => DOKAN_PLUGIN_ASSEST,
-                    'dashboardUrl' => dokan_get_navigation_url() . ( ReportUtil::is_analytics_enabled() ? '?path=%2Fanalytics%2FOverview' : '' ),
+                    'dashboardUrl' => ReportUtil::is_analytics_enabled() ? add_query_arg( 'path', '/analytics/Overview', dokan_get_navigation_url() ) : dokan_get_navigation_url(),
                     'storeUrl'     => dokan_get_store_url( dokan_get_current_user_id() ),
                     'ordersUrl'        => dokan_get_navigation_url( 'orders' ),
                     'legacyOrdersUrl'  => dokan_add_subpage_to_url( rtrim( get_permalink( (int) dokan_get_option( 'dashboard', 'dokan_pages', 0 ) ), '/' ) . '/', 'orders/' ),

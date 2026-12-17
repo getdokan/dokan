@@ -116,9 +116,12 @@ const updatedConfig = {
     },
 
     plugins: [
+        // CopyPlugin would copy src/blocks/* into assets/js/blocks; build:blocks owns those.
         ...defaultConfig.plugins.filter(
             ( plugin ) =>
-                plugin.constructor.name !== 'DependencyExtractionWebpackPlugin'
+                ! [ 'DependencyExtractionWebpackPlugin', 'CopyPlugin' ].includes(
+                    plugin.constructor.name
+                )
         ),
         new MiniCssExtractPlugin( {
             filename: ( { chunk } ) => {
@@ -144,6 +147,12 @@ const updatedConfig = {
             {
                 test: /\.vue$/,
                 loader: 'vue-loader',
+            },
+            {
+                // plugin-ui wraps its own text in the 'plugin-ui' text domain; WordPress only extracts and loads 'dokan-lite', so swap it while bundling.
+                test: /node_modules[\\/]@wedevs[\\/]plugin-ui[\\/]dist[\\/]index\.js$/,
+                loader: '@wedevs/plugin-ui/textdomain-loader',
+                options: { textDomain: 'dokan-lite' },
             },
             {
                 test: /\.(less)$/i,
