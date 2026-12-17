@@ -336,66 +336,108 @@ class OrderAbilityScopeTest extends DokanTestCase {
         $this->assertTrue( $this->sut->honour_order_status_change_setting( true, 'woocommerce/order-update-status' ) );
     }
 
-    public function test_order_writes_without_a_dashboard_equivalent_stay_with_the_store_admin() {
+    public function test_a_vendor_runs_only_the_listed_order_abilities() {
         $this->force_ability_context();
         wp_set_current_user( $this->seller_id1 );
 
-        foreach ( [ 'woocommerce/order-create', 'woocommerce/order-update', 'woocommerce/order-delete', 'woocommerce/order-refund-create', 'woocommerce/order-send-email' ] as $ability ) {
-            $refused = $this->sut->keep_order_writes_to_store_admin( true, $ability );
+        // WooCommerce 11.4's order writes, the older REST-bridge ones, and one WooCommerce has not added yet.
+        $refused_abilities = [
+            'woocommerce/order-create',
+            'woocommerce/order-update',
+            'woocommerce/order-delete',
+            'woocommerce/order-refund-create',
+            'woocommerce/order-send-email',
+            'woocommerce/orders-create',
+            'woocommerce/orders-update',
+            'woocommerce/order-added-later',
+        ];
+
+        foreach ( $refused_abilities as $ability ) {
+            $refused = $this->sut->limit_vendor_order_abilities( true, $ability );
             $this->assertInstanceOf( \WP_Error::class, $refused, $ability );
-            $this->assertSame( 'dokan_order_write_store_admin_only', $refused->get_error_code(), $ability );
+            $this->assertSame( 'dokan_order_ability_store_admin_only', $refused->get_error_code(), $ability );
 
             // A bare refusal from the gate gets the same reason instead of "not your order".
-            $this->assertSame( 'dokan_order_write_store_admin_only', $this->sut->keep_order_writes_to_store_admin( false, $ability )->get_error_code(), $ability );
+            $this->assertSame( 'dokan_order_ability_store_admin_only', $this->sut->limit_vendor_order_abilities( false, $ability )->get_error_code(), $ability );
         }
 
-        // An explained refusal, the order tools vendors do have, and the Store Admin pass through.
+        // Reading orders, a status change and a note stay with the vendor; other abilities are not touched.
+        $allowed_abilities = [
+            'woocommerce/orders-query',
+            'woocommerce/order-notes-query',
+            'woocommerce/order-refunds-query',
+            'woocommerce/order-update-status',
+            'woocommerce/order-add-note',
+            'woocommerce/orders-list',
+            'woocommerce/orders-get',
+            'woocommerce/products-query',
+        ];
+
+        foreach ( $allowed_abilities as $ability ) {
+            $this->assertTrue( $this->sut->limit_vendor_order_abilities( true, $ability ), $ability );
+        }
+
+        // An explained refusal and the Store Admin pass through.
         $explained = new \WP_Error( 'elsewhere' );
-        $this->assertSame( $explained, $this->sut->keep_order_writes_to_store_admin( $explained, 'woocommerce/order-delete' ) );
-        $this->assertTrue( $this->sut->keep_order_writes_to_store_admin( true, 'woocommerce/order-update-status' ) );
-        $this->assertTrue( $this->sut->keep_order_writes_to_store_admin( true, 'woocommerce/order-add-note' ) );
+        $this->assertSame( $explained, $this->sut->limit_vendor_order_abilities( $explained, 'woocommerce/order-delete' ) );
 
         wp_set_current_user( $this->admin_id );
-        $this->assertTrue( $this->sut->keep_order_writes_to_store_admin( true, 'woocommerce/order-delete' ) );
+        $this->assertTrue( $this->sut->limit_vendor_order_abilities( true, 'woocommerce/order-delete' ) );
 
         // The rule also runs inside the wrapped permission callback.
         $args = $this->sut->extend_order_abilities( [ 'permission_callback' => '__return_true' ], 'woocommerce/order-delete' );
         wp_set_current_user( $this->seller_id1 );
-        $this->assertSame( 'dokan_order_write_store_admin_only', call_user_func( $args['permission_callback'], [] )->get_error_code() );
+        $this->assertSame( 'dokan_order_ability_store_admin_only', call_user_func( $args['permission_callback'], [] )->get_error_code() );
     }
 
-    public function test_a_vendor_cannot_edit_or_delete_an_own_order_through_the_real_abilities() {
+    public function test_a_vendor_and_their_staff_cannot_edit_delete_or_email_an_own_order_through_the_real_abilities() {
         if ( ! function_exists( 'wp_get_ability' ) || ! wp_get_ability( 'woocommerce/order-update' ) || ! wp_get_ability( 'woocommerce/order-delete' ) ) {
             $this->markTestSkipped( 'WooCommerce 11.4 adds the order-update and order-delete abilities.' );
         }
 
-        $own   = $this->create_single_vendor_order( $this->seller_id1 );
-        $total = wc_get_order( $own )->get_total();
+        $own      = $this->create_single_vendor_order( $this->seller_id1 );
+        $total    = wc_get_order( $own )->get_total();
+        $staff_id = $this->create_vendor_staff( $this->seller_id1 );
+        get_userdata( $staff_id )->add_cap( 'dokan_manage_order' );
 
         $this->force_ability_context();
-        wp_set_current_user( $this->seller_id1 );
 
         // WordPress reports a refusal that carries a reason as incorrect usage.
         $this->setExpectedIncorrectUsage( 'WP_Ability::execute' );
 
-        $edited = wp_get_ability( 'woocommerce/order-update' )->execute(
-            [
+        $calls = [
+            'woocommerce/order-update'     => [
                 'id'      => $own,
                 'billing' => [ 'email' => 'changed@example.test' ],
-            ]
-        );
-        $deleted = wp_get_ability( 'woocommerce/order-delete' )->execute(
-            [
+            ],
+            'woocommerce/order-send-email' => [
                 'id'    => $own,
-                'force' => true,
-            ]
-        );
+                'email' => 'invoice',
+            ],
+            'woocommerce/order-delete'     => [ 'id' => $own ],
+        ];
 
-        $this->assertWPError( $edited );
-        $this->assertWPError( $deleted );
+        foreach ( [ $this->seller_id1, $staff_id ] as $user_id ) {
+            wp_set_current_user( $user_id );
+
+            foreach ( $calls as $ability => $input ) {
+                $this->assertWPError( wp_get_ability( $ability )->execute( $input ), "$ability as user $user_id" );
+            }
+
+            // A permanent delete is refused like a move to the trash.
+            $this->assertWPError(
+                wp_get_ability( 'woocommerce/order-delete' )->execute(
+                    [
+                        'id'    => $own,
+                        'force' => true,
+                    ]
+                )
+            );
+        }
 
         $order = wc_get_order( $own );
         $this->assertInstanceOf( \WC_Order::class, $order );
+        $this->assertNotSame( 'trash', $order->get_status() );
         $this->assertSame( $total, $order->get_total() );
         $this->assertNotSame( 'changed@example.test', $order->get_billing_email() );
     }

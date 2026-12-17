@@ -167,8 +167,9 @@ served by the default server and by any third-party one:
 - **Every WooCommerce order ability is covered by name prefix**, including
   ones added after this decision such as `woocommerce/order-notes-query`
   (11.3): the ownership check, the vendor-access policy and the explained
-  refusal apply to it without a code change. An order write that stays with the
-  Store Admin is named in `OrderAbilityScope::STORE_ADMIN_ORDER_ABILITIES`.
+  refusal apply to it without a code change. A vendor runs only the order
+  abilities named in `OrderAbilityScope::VENDOR_ORDER_ABILITIES`, so one added
+  later stays with the Store Admin until it is named there.
 
 The settings screens describe the connection with their ordinary field types
 (plugin-ui `switch`, `copy_field`, `info` and `notice` variants; legacy

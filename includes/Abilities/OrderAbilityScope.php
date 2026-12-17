@@ -82,18 +82,21 @@ class OrderAbilityScope implements Hookable {
     ];
 
     /**
-     * WooCommerce order abilities that stay with the Store Admin: the vendor dashboard offers no
-     * way to create, edit, delete, refund or email an order, only notes, status changes and refund
-     * requests, and WooCommerce 11.4 adds abilities for all five.
+     * WooCommerce order abilities a Vendor or Vendor Staff may run: reading their orders, and the
+     * two changes the vendor dashboard offers, a status change and a note. Every other order
+     * ability stays with the Store Admin, including one a later WooCommerce adds.
      *
      * @var string[]
      */
-    private const STORE_ADMIN_ORDER_ABILITIES = [
-        'woocommerce/order-create',
-        'woocommerce/order-update',
-        'woocommerce/order-delete',
-        'woocommerce/order-refund-create',
-        'woocommerce/order-send-email',
+    private const VENDOR_ORDER_ABILITIES = [
+        'woocommerce/orders-query',
+        'woocommerce/order-notes-query',
+        'woocommerce/order-refunds-query',
+        'woocommerce/order-update-status',
+        'woocommerce/order-add-note',
+        // WooCommerce 10.9 to 11.2 (REST bridge).
+        'woocommerce/orders-list',
+        'woocommerce/orders-get',
     ];
 
     /**
@@ -129,7 +132,7 @@ class OrderAbilityScope implements Hookable {
 
         // WordPress 7.1 also filters the permission result: the same decisions, a second time.
         add_filter( 'wp_ability_permission_result', [ $this, 'honour_order_status_change_setting' ], AbilityArgs::RULE_RESULT_PRIORITY, 2 );
-        add_filter( 'wp_ability_permission_result', [ $this, 'keep_order_writes_to_store_admin' ], AbilityArgs::RULE_RESULT_PRIORITY, 2 );
+        add_filter( 'wp_ability_permission_result', [ $this, 'limit_vendor_order_abilities' ], AbilityArgs::RULE_RESULT_PRIORITY, 2 );
         add_filter( 'wp_ability_permission_result', [ $this, 'explain_vendor_denial' ], AbilityArgs::EXPLAIN_RESULT_PRIORITY, 2 );
 
         // The abilities that cannot be wrapped (see $unwrapped_abilities) are annotated on
@@ -186,9 +189,9 @@ class OrderAbilityScope implements Hookable {
     }
 
     /**
-     * Refuse the order abilities the vendor dashboard has no equivalent for to a Vendor or Vendor
-     * Staff, with the reason. A Store Admin, and any caller outside an Ability Context, keeps
-     * WooCommerce's answer.
+     * Refuse every order ability outside the vendor's list to a Vendor or Vendor Staff, with the
+     * reason. A Store Admin, and any caller outside an Ability Context, keeps WooCommerce's
+     * answer.
      *
      * The ownership gate alone would admit some of them: it grants a vendor `edit` on their own
      * orders for the notes and status tools, which WooCommerce 11.4's order-update and
@@ -201,12 +204,14 @@ class OrderAbilityScope implements Hookable {
      *
      * @return bool|\WP_Error
      */
-    public function keep_order_writes_to_store_admin( $result, $ability_name ) {
-        if ( is_wp_error( $result ) || ! in_array( (string) $ability_name, self::STORE_ADMIN_ORDER_ABILITIES, true ) || ! RequestContext::is_vendor_ability_context() ) {
+    public function limit_vendor_order_abilities( $result, $ability_name ) {
+        $ability_name = (string) $ability_name;
+
+        if ( is_wp_error( $result ) || 0 !== strpos( $ability_name, 'woocommerce/order' ) || in_array( $ability_name, self::VENDOR_ORDER_ABILITIES, true ) || ! RequestContext::is_vendor_ability_context() ) {
             return $result;
         }
 
-        return new \WP_Error( 'dokan_order_write_store_admin_only', __( 'Vendors cannot create, edit, delete, refund or email orders through an assistant. Use the order tools for notes and status changes, and the vendor dashboard to request a refund.', 'dokan-lite' ), [ 'status' => 403 ] );
+        return new \WP_Error( 'dokan_order_ability_store_admin_only', __( 'Only the Store Admin can use this order tool. A vendor can read their own orders, change an order status and add notes.', 'dokan-lite' ), [ 'status' => 403 ] );
     }
 
     /**
@@ -341,7 +346,7 @@ class OrderAbilityScope implements Hookable {
         $args = AbilityArgs::wrap_permission(
             $args,
             function ( $result ) use ( $name ) {
-                return $this->explain_vendor_denial( $this->keep_order_writes_to_store_admin( $this->honour_order_status_change_setting( $result, $name ), $name ), $name );
+                return $this->explain_vendor_denial( $this->limit_vendor_order_abilities( $this->honour_order_status_change_setting( $result, $name ), $name ), $name );
             }
         );
 
