@@ -9,11 +9,6 @@ domReady( () => {
     );
 
     if ( rootEl ) {
-        const wpAdminBarEl = document.getElementById( 'wpadminbar' ),
-            root = createRoot( rootEl );
-
-        rootEl.className +=
-            ' sticky z-10 ' + ( wpAdminBarEl ? 'top-8' : 'top-0' );
-        root.render( <Layout /> );
+        createRoot( rootEl ).render( <Layout /> );
     }
 } );

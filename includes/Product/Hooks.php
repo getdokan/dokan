@@ -52,6 +52,14 @@ class Hooks {
         add_filter( 'woocommerce_rest_pre_insert_product_object', [ $this, 'drop_unsafe_meta_from_rest_save' ], 10, 2 );
         add_filter( 'woocommerce_rest_pre_insert_product_variation_object', [ $this, 'drop_unsafe_meta_from_rest_save' ], 10, 2 );
         add_filter( 'dokan_rest_pre_insert_product_variation_object', [ $this, 'drop_unsafe_meta_from_rest_save' ], 10, 2 );
+        // Reject negative prices on these REST saves; late priority keeps the WP_Error from being dereferenced.
+        add_filter( 'woocommerce_rest_pre_insert_product_object', [ $this, 'reject_negative_product_price' ], PHP_INT_MAX, 2 );
+        add_filter( 'woocommerce_rest_pre_insert_product_variation_object', [ $this, 'reject_negative_product_price' ], PHP_INT_MAX, 2 );
+        add_filter( 'dokan_rest_pre_insert_product_variation_object', [ $this, 'reject_negative_product_price' ], PHP_INT_MAX, 2 );
+        // WooCommerce's wc/v1 product route fires its own filter, before it sets the prices.
+        add_filter( 'woocommerce_rest_pre_insert_product', [ $this, 'reject_negative_product_price_on_v1_rest_save' ], 10, 2 );
+        // Every other WooCommerce product save has no error path, so a negative price is cleared there instead.
+        add_action( 'woocommerce_before_product_object_save', [ $this, 'clear_negative_product_price' ] );
         // Init Product Cache Class
         new VendorStoreInfo();
         new ProductCache();
@@ -63,6 +71,40 @@ class Hooks {
         add_filter( 'woocommerce_rest_pre_insert_product_object', [ $this, 'protect_per_product_commission_meta' ] );
 
         add_filter( 'woocommerce_new_product_variation_data', [ $this, 'set_new_variation_author_to_vendor' ] );
+
+        // WooCommerce before 11.3.1 checks only edit_products here, which every vendor holds, so ownership is checked before its handlers run.
+        add_action( 'wp_ajax_woocommerce_load_variations', [ $this, 'block_variation_ajax_on_foreign_products' ], 1 );
+        add_action( 'wp_ajax_woocommerce_save_variations', [ $this, 'block_variation_ajax_on_foreign_products' ], 1 );
+        add_action( 'wp_ajax_woocommerce_bulk_edit_variations', [ $this, 'block_variation_ajax_on_foreign_products' ], 1 );
+        add_action( 'wp_ajax_woocommerce_add_variation', [ $this, 'block_variation_ajax_on_foreign_products' ], 1 );
+        add_action( 'wp_ajax_woocommerce_link_all_variations', [ $this, 'block_variation_ajax_on_foreign_products' ], 1 );
+        add_action( 'wp_ajax_woocommerce_remove_variations', [ $this, 'block_variation_ajax_on_foreign_products' ], 1 );
+    }
+
+    /**
+     * Stop WooCommerce's variation AJAX when it targets a product the user does not own.
+     *
+     * @since 5.3.9
+     *
+     * @return void
+     */
+    public function block_variation_ajax_on_foreign_products() {
+        // Admins and shop managers may edit any product.
+        if ( current_user_can( 'edit_others_products' ) ) {
+            return;
+        }
+
+        $request = wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies its nonce right after this.
+
+        $product_ids   = array_filter( [ absint( $request['product_id'] ?? 0 ), absint( $request['post_id'] ?? 0 ) ] );
+        $variation_ids = array_filter( array_map( 'absint', array_merge( (array) ( $request['variable_post_id'] ?? [] ), (array) ( $request['variation_ids'] ?? [] ) ) ) );
+
+        // Variations are saved and deleted by their own ids, so each one's product must be the vendor's too; an orphaned variation has none.
+        foreach ( array_merge( $product_ids, array_map( 'wp_get_post_parent_id', $variation_ids ) ) as $product_id ) {
+            if ( ! $product_id || ! dokan_is_product_author( $product_id ) ) {
+                wp_die( -1 );
+            }
+        }
     }
 
     /**
@@ -124,6 +166,99 @@ class Hooks {
         }
 
         return $product;
+    }
+
+    /**
+     * Reject a vendor product/variation REST save that carries a negative price.
+     *
+     * WooCommerce's price setters only normalise the value and keep a leading minus, so a negative
+     * regular or sale price would otherwise be stored. Store Admins are exempt.
+     *
+     * @since 5.3.9
+     *
+     * @param \WC_Data              $product Product or variation assembled from the request, not yet saved.
+     * @param \WP_REST_Request|null $request Request the save came from.
+     *
+     * @return \WC_Data|\WP_Error
+     */
+    public function reject_negative_product_price( $product, $request = null ) {
+        if ( ! $product instanceof WC_Product || current_user_can( 'manage_woocommerce' ) ) {
+            return $product;
+        }
+
+        // Only the writable inputs; the effective price is derived from these after the save.
+        foreach ( [ 'regular_price', 'sale_price' ] as $type ) {
+            // WooCommerce's formatting keeps every minus sign, so one left in the value means a negative or malformed price.
+            if ( false !== strpos( (string) $product->{"get_$type"}( 'edit' ), '-' ) ) {
+                return new \WP_Error(
+                    'dokan_rest_negative_price',
+                    __( 'Product price cannot be negative.', 'dokan-lite' ),
+                    [ 'status' => 400 ]
+                );
+            }
+        }
+
+        return $product;
+    }
+
+    /**
+     * Reject a vendor product save on WooCommerce's wc/v1 route that carries a negative price.
+     *
+     * That route sets the prices after this filter and saves the filter's result unchecked, so the
+     * prices are read from the request and the save is stopped with the exception the route catches.
+     *
+     * @since 5.3.9
+     *
+     * @param \WC_Data         $product Product assembled from the request, prices not yet set.
+     * @param \WP_REST_Request $request Request the save came from.
+     *
+     * @throws \WC_REST_Exception When a regular or sale price is negative.
+     *
+     * @return \WC_Data
+     */
+    public function reject_negative_product_price_on_v1_rest_save( $product, $request ) {
+        if ( current_user_can( 'manage_woocommerce' ) ) {
+            return $product;
+        }
+
+        // The product's own prices, then those of the variations this route accepts inline.
+        foreach ( array_merge( [ $request->get_params() ], (array) $request['variations'] ) as $item ) {
+            foreach ( [ 'regular_price', 'sale_price' ] as $type ) {
+                if ( isset( $item[ $type ] ) && false !== strpos( (string) wc_format_decimal( $item[ $type ] ), '-' ) ) {
+                    throw new \WC_REST_Exception( 'dokan_rest_negative_price', esc_html__( 'Product price cannot be negative.', 'dokan-lite' ), 400 );
+                }
+            }
+        }
+
+        return $product;
+    }
+
+    /**
+     * Clear a negative price a vendor is saving on a product or variation.
+     *
+     * Covers the WooCommerce saves the REST checks never see, such as the variation save and
+     * bulk edit actions and the CSV import. Store Admins are exempt.
+     *
+     * @since 5.3.9
+     *
+     * @param \WC_Data $product Product or variation about to be saved.
+     *
+     * @return void
+     */
+    public function clear_negative_product_price( $product ) {
+        // A save with no logged-in user is the site's own (cron, WP-CLI), never a vendor's.
+        if ( ! is_user_logged_in() || current_user_can( 'manage_woocommerce' ) ) {
+            return;
+        }
+
+        $changes = $product->get_changes();
+
+        foreach ( [ 'regular_price', 'sale_price' ] as $type ) {
+            // Only a price this save changes, so a save a customer triggers never touches a stored price.
+            if ( isset( $changes[ $type ] ) && false !== strpos( (string) $changes[ $type ], '-' ) ) {
+                $product->{"set_$type"}( '' );
+            }
+        }
     }
 
     /**

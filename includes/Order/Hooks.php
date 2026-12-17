@@ -41,6 +41,11 @@ class Hooks {
         add_action( 'woocommerce_checkout_update_order_meta', [ $this, 'split_vendor_orders' ] );
         add_action( 'woocommerce_store_api_checkout_order_processed', [ $this, 'split_vendor_orders' ] );
 
+        // Orders saved through the REST API are hooked here, once, not in each REST order controller version.
+        add_filter( 'woocommerce_new_order_data', [ $this, 'set_rest_order_author' ] );
+        add_filter( 'woocommerce_rest_pre_insert_shop_order_object', [ $this, 'mark_rest_order_as_parent' ], 10, 3 );
+        add_action( 'woocommerce_rest_insert_shop_order_object', [ $this, 'split_rest_order' ] );
+
         // order table synced for WooCommerce update order meta
         add_action( 'woocommerce_checkout_update_order_meta', 'dokan_sync_insert_order', 20 );
         add_action( 'woocommerce_store_api_checkout_order_processed', 'dokan_sync_insert_order', 20 );
@@ -459,6 +464,55 @@ class Hooks {
      */
     public function split_vendor_orders( $parent_order_id ) {
         dokan()->order->maybe_split_orders( $parent_order_id );
+    }
+
+    /**
+     * Set the current user as the author of an order created through the REST API.
+     *
+     * @since 5.3.9
+     *
+     * @param array $args
+     *
+     * @return array
+     */
+    public function set_rest_order_author( $args ) {
+        if ( defined( 'REST_REQUEST' ) ) {
+            $args['post_author'] = dokan_get_current_user_id();
+        }
+
+        return $args;
+    }
+
+    /**
+     * Mark an order created through the REST API as parent when it has products from multiple vendors.
+     *
+     * @since 5.3.9
+     *
+     * @param WC_Order         $order
+     * @param \WP_REST_Request $request
+     * @param bool             $creating
+     *
+     * @return WC_Order
+     */
+    public function mark_rest_order_as_parent( $order, $request, $creating ) {
+        if ( $creating && count( dokan_get_sellers_by( $order ) ) > 1 ) {
+            $order->update_meta_data( 'has_sub_order', true );
+        }
+
+        return $order;
+    }
+
+    /**
+     * Split an order saved through the REST API.
+     *
+     * @since 5.3.9
+     *
+     * @param WC_Order $order
+     *
+     * @return void
+     */
+    public function split_rest_order( $order ) {
+        dokan()->order->maybe_split_orders( $order->get_id() );
     }
 
     /**

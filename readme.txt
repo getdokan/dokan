@@ -7,7 +7,7 @@ Tested up to: 7.1
 WC requires at least: 8.5.0
 WC tested up to: 11.0.1
 Requires PHP: 7.4
-Stable tag: 5.3.8
+Stable tag: 5.3.9
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -379,6 +379,23 @@ A. Please report security bugs found in the source code of the plugin through th
 
 == Changelog ==
 
+= v5.3.9 ( Dec 09, 2026 ) =
+- **update:** The Switch to action on Dokan → Vendors now also shows when the User Switching plugin is missing, offers to install or activate it, and opens the vendor dashboard after switching.
+- **update:** Admins can now make the product description optional for vendors from Dokan Pro's Product Form Manager.
+- **update:** Sites that allow usage tracking now also share whether each Dokan admin page uses the old or the new screen.
+- **fix:** Prevented vendors from editing, adding or deleting variations on products they don't own.
+- **fix:** Prevented vendors from changing or deleting terms outside product attributes, such as product categories, through the product attribute terms REST endpoint.
+- **fix:** Prevented vendors from saving a negative regular or sale price on their products and variations.
+- **fix:** Prevented order notes from running scripts on the order screens by keeping only basic formatting such as bold, italic and links.
+- **fix:** Prevented customer notes from running scripts on the vendor order details page.
+- **fix:** Prevented post and page content from configuring Dokan's date-range picker and tooltips, closing a cross-site scripting vulnerability.
+- **fix:** Orders created through the WooCommerce REST API with products from several vendors now get one sub-order per vendor instead of duplicates.
+- **fix:** WooCommerce Analytics Gross Sales now includes multi-vendor orders, so it no longer comes out lower than Net Sales.
+- **fix:** The new vendor dashboard's top bar stays at the top of the screen again while scrolling, just below the WordPress admin bar.
+- **fix:** The Orders widget on the vendor dashboard home now sizes its chart to match the order list and moves the chart below the list on narrow screens.
+- **fix:** On phones, tapping a menu item that has a submenu, such as Settings, in the legacy vendor dashboard now opens the submenu instead of leaving the page.
+- **fix:** WooCommerce logs no longer fill up with "Attempted to determine the edit URL for order 0" entries when Dokan is active.
+
 = v5.3.8 ( Nov 27, 2026 ) =
 - **fix:** Prevented crafted links to the vendor edit and reverse withdrawal store pages in the Dokan admin from sending requests on the admin's behalf.
 - **fix:** Prevented product REST responses from showing a vendor's store address to customers, guests and other vendors when the admin hides store addresses in the Vendor Info Visibility setting.
@@ -402,19 +419,5 @@ A. Please report security bugs found in the source code of the plugin through th
 - **fix:** Vendors can no longer save unsafe or WooCommerce-reserved product data through the product REST API.
 - **fix:** WooCommerce Analytics no longer shows zero orders and revenue on stores that already had orders before Dokan was activated. Dokan now rebuilds the order data on its own and shows a notice while it runs.
 - **fix:** The admin vendor form no longer loses what was typed when switching tabs, and a failed save now opens the tab with the problem field and focuses it.
-
-= v5.3.4 ( Nov 05, 2026 ) =
-- **new:** Added a Black Friday 2026 offers page to the Dokan admin.
-- **update:** Added CartPilot and FlyAffiliate to the setup wizard's recommended add-ons, with a Show More option for the extra add-ons.
-- **update:** Added CartPilot and FlyAffiliate to the admin Extensions page.
-- **fix:** Prevented unauthenticated visitors from reading private product data through a crafted request made to look like an MCP request.
-- **fix:** The vendor customer list now counts only the vendor's own customers, so its totals and pages match the list and searches no longer reveal other registered users.
-- **fix:** Customers who buy from several vendors no longer receive duplicate order emails when WooCommerce's deferred emails feature is turned on.
-- **fix:** Improved compatibility with WooCommerce 11.3 so the vendor analytics pages keep their layout and no longer log deprecation warnings.
-- **fix:** Vendor registration forms no longer accept a shop URL that already belongs to another vendor.
-- **fix:** The new vendor dashboard order list no longer shows order status actions when the admin has turned off order status changes for vendors.
-- **fix:** The Reverse Withdrawal Invoice email now works in the WooCommerce email preview and test email instead of showing an error.
-- **fix:** Vendor dashboard reports no longer show "Something went wrong" after an update because a browser or CDN served outdated files.
-- **fix:** The commission settings now name the empty field and explain that 0 is allowed when a commission amount is missing.
 
 [See changelog for all versions](https://github.com/getdokan/dokan/blob/develop/CHANGELOG.md).
