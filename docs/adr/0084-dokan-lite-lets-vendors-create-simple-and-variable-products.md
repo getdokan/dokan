@@ -42,12 +42,12 @@ The same marketplace later activates Dokan Pro. The variation rows gain weight, 
 ## Edge cases
 
 - **An older Dokan Pro.** With a Dokan Pro that still ships variable products, Lite's section, AJAX handlers, script and REST routes all stand down; the site behaves as before the move.
-- **A newer Dokan Pro with an older Lite.** Neither plugin runs the feature, so Dokan Pro shows an "update Dokan Lite" notice.
+- **A newer Dokan Pro with an older Lite.** Neither plugin runs the feature, so Dokan Pro shows an "update Dokan Lite" notice. Saving a product still keeps its attributes and variations; only the screens to edit them are missing until Lite is updated.
 - **Other admin-created types.** A grouped or external product the Store Admin creates in WP Admin keeps that type until the Vendor saves it in the legacy editor, which writes back the posted `product_type` (`lite:includes/Dashboard/Templates/Products.php::handle_product_update()`).
 
 ## Why
 
-Variable products were the top reason site owners gave for the free plugin not being usable (getdokan/dokan-pro#6497): fashion and most physical goods need size and colour options. Per-variation shipping and tax, and letting Vendors add values to predefined attributes, stay paid as store-control features.
+Variable products were the top reason site owners gave for the free plugin not being usable (getdokan/dokan-pro#6497): fashion and most physical goods need size and colour options. Per-variation shipping and tax, and letting Vendors add values to predefined attributes, stay paid as store-control features. The variation fields belong to the Shipping and Tax section, which Lite does not have on simple products either, and "Add New Attribute Values" lets Vendors change the Store Admin's own attribute lists.
 
 ## Consequences & risks
 
@@ -55,4 +55,4 @@ Variable products were the top reason site owners gave for the free plugin not b
 - The hand-over depends on one filter. A Dokan Pro build that removes its own copy without answering the filter would leave a site with no variable products.
 - Product types created in WP Admin are outside this rule.
 
-_Verified against Lite branch `feat/variable-products-in-lite-6497` / WooCommerce 11.4.0-beta.1 — 2026-12-08._
+_Verified against Lite branch `feat/variable-products-in-lite-6497` / WooCommerce 11.4.0-beta.1 — 2026-12-17._
