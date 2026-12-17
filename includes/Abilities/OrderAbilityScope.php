@@ -82,6 +82,21 @@ class OrderAbilityScope implements Hookable {
     ];
 
     /**
+     * WooCommerce order abilities that stay with the Store Admin: the vendor dashboard offers no
+     * way to create, edit, delete, refund or email an order, only notes, status changes and refund
+     * requests, and WooCommerce 11.4 adds abilities for all five.
+     *
+     * @var string[]
+     */
+    private const STORE_ADMIN_ORDER_ABILITIES = [
+        'woocommerce/order-create',
+        'woocommerce/order-update',
+        'woocommerce/order-delete',
+        'woocommerce/order-refund-create',
+        'woocommerce/order-send-email',
+    ];
+
+    /**
      * Order abilities registered without an execute callback, by name: their output is
      * annotated on WordPress 7.1's result filter instead of a wrapped callback.
      *
@@ -114,6 +129,7 @@ class OrderAbilityScope implements Hookable {
 
         // WordPress 7.1 also filters the permission result: the same decisions, a second time.
         add_filter( 'wp_ability_permission_result', [ $this, 'honour_order_status_change_setting' ], AbilityArgs::RULE_RESULT_PRIORITY, 2 );
+        add_filter( 'wp_ability_permission_result', [ $this, 'keep_order_writes_to_store_admin' ], AbilityArgs::RULE_RESULT_PRIORITY, 2 );
         add_filter( 'wp_ability_permission_result', [ $this, 'explain_vendor_denial' ], AbilityArgs::EXPLAIN_RESULT_PRIORITY, 2 );
 
         // The abilities that cannot be wrapped (see $unwrapped_abilities) are annotated on
@@ -167,6 +183,30 @@ class OrderAbilityScope implements Hookable {
         }
 
         return new \WP_Error( 'dokan_order_status_change_disabled', __( 'Vendors are not allowed to change order status on this marketplace.', 'dokan-lite' ), [ 'status' => 403 ] );
+    }
+
+    /**
+     * Refuse the order abilities the vendor dashboard has no equivalent for to a Vendor or Vendor
+     * Staff, with the reason. A Store Admin, and any caller outside an Ability Context, keeps
+     * WooCommerce's answer.
+     *
+     * The ownership gate alone would admit some of them: it grants a vendor `edit` on their own
+     * orders for the notes and status tools, which WooCommerce 11.4's order-update and
+     * order-send-email check too.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param bool|\WP_Error $result       The permission decided so far.
+     * @param string         $ability_name The ability being checked.
+     *
+     * @return bool|\WP_Error
+     */
+    public function keep_order_writes_to_store_admin( $result, $ability_name ) {
+        if ( is_wp_error( $result ) || ! in_array( (string) $ability_name, self::STORE_ADMIN_ORDER_ABILITIES, true ) || ! RequestContext::is_vendor_ability_context() ) {
+            return $result;
+        }
+
+        return new \WP_Error( 'dokan_order_write_store_admin_only', __( 'Vendors cannot create, edit, delete, refund or email orders through an assistant. Use the order tools for notes and status changes, and the vendor dashboard to request a refund.', 'dokan-lite' ), [ 'status' => 403 ] );
     }
 
     /**
@@ -301,7 +341,7 @@ class OrderAbilityScope implements Hookable {
         $args = AbilityArgs::wrap_permission(
             $args,
             function ( $result ) use ( $name ) {
-                return $this->explain_vendor_denial( $this->honour_order_status_change_setting( $result, $name ), $name );
+                return $this->explain_vendor_denial( $this->keep_order_writes_to_store_admin( $this->honour_order_status_change_setting( $result, $name ), $name ), $name );
             }
         );
 

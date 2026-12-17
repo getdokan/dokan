@@ -152,7 +152,10 @@ served by the default server and by any third-party one:
   ADR-0010).
 - **A vendor's tools follow the marketplace's other rules too.**
   `woocommerce/order-update-status` is refused while the "Order Status Change"
-  selling option is off, as on Dokan's REST API. A product delete below Store
+  selling option is off, as on Dokan's REST API. A vendor changes an order
+  through its status and its notes only, as on the vendor dashboard: creating,
+  editing, deleting, refunding or emailing an order stays with the Store Admin
+  (WooCommerce 11.4 adds an ability for each). A product delete below Store
   Admin goes to the trash whatever `force` says: a permanent delete takes the
   listing's order history and reviews with it, and an assistant acting on a
   sentence should not do that. An order's output carries what the vendor earns
@@ -164,7 +167,8 @@ served by the default server and by any third-party one:
 - **Every WooCommerce order ability is covered by name prefix**, including
   ones added after this decision such as `woocommerce/order-notes-query`
   (11.3): the ownership check, the vendor-access policy and the explained
-  refusal apply to it without a code change.
+  refusal apply to it without a code change. An order write that stays with the
+  Store Admin is named in `OrderAbilityScope::STORE_ADMIN_ORDER_ABILITIES`.
 
 The settings screens describe the connection with their ordinary field types
 (plugin-ui `switch`, `copy_field`, `info` and `notice` variants; legacy
