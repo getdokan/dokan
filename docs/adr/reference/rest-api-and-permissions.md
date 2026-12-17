@@ -231,7 +231,7 @@ This subsystem adds **no custom tables, post types or transients**. It reads and
 | User meta | `_vendor_id` | The Vendor a Vendor Staff user acts for. Read by `dokan_get_current_user_id()` and `VendorUtil::get_vendor_id_for_user()`. |
 | Post column | `wp_posts.post_author` | Product Ownership (see products.md). |
 | Option `dokan_selling` | `order_status_change` | When `off`, Vendors may not change order status (`OrderController::update_order_permissions_check`, the order-status AJAX handlers). |
-| Option `dokan_selling` | `add_new_attribute` | When not `on`, `ProductAttributeController::create_attribute_term_permissions_check` refuses new attribute terms. |
+| Option `dokan_selling` | `add_new_attribute` | When not `on`, `ProductAttributeController::create_attribute_term_permissions_check` refuses new attribute terms. It is read only while Dokan Pro is active (ADR-0084). |
 | Option `dokan_appearance` | `store_open_close` | `Manager::filter_store_open_close_option` removes `store_open_close` from vendor responses when disabled. |
 | Option | `dokan_hide_pro_nag` | Set to `hide` by `Ajax::dismiss_pro_notice`. |
 
@@ -261,7 +261,9 @@ All routes below are relative to `/wp-json/`. Unless stated, the permission call
 | `ProductBlockController` (`lite:includes/REST/ProductBlockController.php`) | `dokan/v1/blocks/products/{id}` | GET | `get_single_product_permissions_check` (inherited from `ProductController`) |
 | `ProductAttributeController` (`lite:includes/REST/ProductAttributeController.php`) | `dokan/v1/products/attributes`, `/{id}`, `/batch` (inherited) | GET / POST / PUT / DELETE | `dokandar` for reads and batch; `dokan_add_product` create; `dokan_edit_product` update; `dokan_delete_product` delete |
 | | `dokan/v1/products/attributes/edit-product/{id}`, `/set-default/{id}` | PUT/PATCH | `update_product_attribute_permissions_check` → `manage_woocommerce` or `dokan_is_product_author()`, plus `dokan_edit_product` |
-| | `dokan/v1/products/attributes/{id}/terms` | GET / POST | `dokandar` / `create_attribute_term_permissions_check` (`add_new_attribute` must be `on`, plus `dokan_edit_product`) |
+| | `dokan/v1/products/attributes/{id}/terms` | GET / POST | `dokandar` / `create_attribute_term_permissions_check` (Dokan Pro active and `add_new_attribute` `on`, plus `dokan_edit_product`) |
+| `ProductVariationController` (`lite:includes/REST/ProductVariationController.php`) | `dokan/v1/products/{product_id}/variations`, `/{id}`, `/batch` | GET / POST / PUT / DELETE | The product checks of `ProductController`; below `manage_woocommerce` the product must be the Vendor's own and each variation a child of it. Registered only while Lite runs variable products (ADR-0084). |
+| `ProductVariationControllerV2` (`lite:includes/REST/ProductVariationControllerV2.php`) | `dokan/v2/products/{product_id}/variations`, `/{id}`, `/batch` (React editor) | GET / POST / PUT / DELETE | `check_variation_permission` → `manage_woocommerce`, or `dokandar` plus `dokan_edit_product` on the Vendor's own product; each variation named must belong to it. Registered only while Lite runs variable products. |
 | `ProductAttributeTermsController` (`lite:includes/REST/ProductAttributeTermsController.php`) | `dokan/v1/products/attributes/{attribute_id}/terms`, `/{id}`, `/batch` (all inherited) | GET / POST / PUT / DELETE | `dokandar` reads; `dokan_add_product` create; `dokan_edit_product` update; `dokan_delete_product` delete |
 | `VendorProductCategoriesController` (`lite:includes/REST/VendorProductCategoriesController.php`) | `dokan/v1/products/categories`, `/tree`, `/{id}` | GET | `dokandar` |
 | `OrderController` (`lite:includes/REST/OrderController.php`) | `dokan/v1/orders` | GET | `get_orders_permissions_check` → `dokan_view_order_menu`; rows scoped to the caller unless `manage_options` |

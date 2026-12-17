@@ -612,6 +612,11 @@ class Assets {
                 'deps'    => array_merge( $frontend_shipping_asset['dependencies'], [ 'wp-core-data', 'dokan-react-components' ] ),
                 'version' => $frontend_shipping_asset['version'],
             ],
+            'dokan-product-variation'   => [
+                'src'     => $asset_url . '/js/dokan-product-variation.js',
+                'deps'    => [ 'jquery', 'dokan-script', 'serializejson', 'jquery-ui-sortable', 'underscore', 'wp-hooks' ],
+                'version' => filemtime( $asset_path . 'js/dokan-product-variation.js' ),
+            ],
             'dokan-jquery-tiptip'       => [
                 'src'     => false,
                 'deps'    => [ $jquery_tiptip ],
@@ -643,6 +648,14 @@ class Assets {
         if ( ! wp_script_is( $jquery_blockui, 'registered' ) ) {
             $scripts[ $jquery_blockui ] = [
                 'src'  => WC()->plugin_url() . '/assets/js/jquery-blockui/jquery.blockUI' . $suffix . '.js',
+                'deps' => [ 'jquery' ],
+            ];
+        }
+
+        // WooCommerce registers this one in wp-admin only, and the variation rows of the Vendor Dashboard are read with it.
+        if ( ! wp_script_is( 'serializejson', 'registered' ) ) {
+            $scripts['serializejson'] = [
+                'src'  => WC()->plugin_url() . '/assets/js/jquery-serializejson/jquery.serializejson' . $suffix . '.js',
                 'deps' => [ 'jquery' ],
             ];
         }
@@ -880,7 +893,7 @@ class Assets {
             'currency_format_thousand_sep' => esc_attr( wc_get_price_thousand_separator() ),
             'currency_format'              => esc_attr( str_replace( [ '%1$s', '%2$s' ], [ '%s', '%v' ], get_woocommerce_price_format() ) ), // For accounting JS
             'round_at_subtotal'            => get_option( 'woocommerce_tax_round_at_subtotal', 'no' ),
-            'product_types'                => apply_filters( 'dokan_product_types', [ 'simple' ] ),
+            'product_types'                => apply_filters( 'dokan_product_types', [ 'simple' => __( 'Simple', 'dokan-lite' ) ] ),
             'loading_img'                  => DOKAN_PLUGIN_ASSEST . '/images/loading.gif',
             'store_product_search_nonce'   => wp_create_nonce( 'dokan_store_product_search_nonce' ),
             'i18n_download_permission'     => __( 'Are you sure you want to revoke access to this download?', 'dokan-lite' ),

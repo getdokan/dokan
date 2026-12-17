@@ -1038,6 +1038,7 @@
                             .find( 'input, select, textarea' )
                             .serialize(),
                         action: 'dokan_save_attributes',
+                        _wpnonce: dokan.nonce,
                     };
 
                 $( '.dokan-product-attribute-wrapper' ).block( {

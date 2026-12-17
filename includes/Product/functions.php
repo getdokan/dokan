@@ -38,10 +38,8 @@ function dokan_save_product( $args ) {
             if ( absint( $data['product_cat'] ) < 0 ) {
                 return new WP_Error( 'no-category', __( 'Please select a category', 'dokan-lite' ) );
             }
-        } else {
-            if ( ! isset( $data['product_cat'] ) && empty( $data['product_cat'] ) ) {
-                return new WP_Error( 'no-category', __( 'Please select at least one category', 'dokan-lite' ) );
-            }
+        } elseif ( ! isset( $data['product_cat'] ) && empty( $data['product_cat'] ) ) {
+            return new WP_Error( 'no-category', __( 'Please select at least one category', 'dokan-lite' ) );
         }
     } elseif ( empty( $data['chosen_product_cat'] ) ) {
         return new WP_Error( 'no-category', __( 'Please select a category', 'dokan-lite' ) );
@@ -89,10 +87,8 @@ function dokan_save_product( $args ) {
     if ( ! isset( $data['chosen_product_cat'] ) ) {
         if ( Helper::product_category_selection_is_single() ) {
             $cat_ids[] = $data['product_cat'];
-        } else {
-            if ( ! empty( $data['product_cat'] ) ) {
-                $cat_ids = array_map( 'absint', (array) $data['product_cat'] );
-            }
+        } elseif ( ! empty( $data['product_cat'] ) ) {
+            $cat_ids = array_map( 'absint', (array) $data['product_cat'] );
         }
         $post_data['categories'] = $cat_ids;
     }
@@ -165,6 +161,27 @@ function dokan_save_product( $args ) {
 }
 
 /**
+ * Whether Dokan Lite runs variable products on the Vendor Dashboard for this request.
+ *
+ * A Dokan Pro released before the feature moved to Lite still runs its own copy, so Lite stands down for it.
+ * Only call this after `dokan_loaded`: Dokan Pro has not answered before that.
+ *
+ * @since DOKAN_SINCE
+ *
+ * @return bool
+ */
+function dokan_is_variable_product_handled_by_lite(): bool {
+    /**
+     * Filters whether Dokan Lite runs variable products on the Vendor Dashboard.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param bool $handled_by_lite True when Dokan Pro is inactive; a Dokan Pro that relies on Lite's copy returns true.
+     */
+    return (bool) apply_filters( 'dokan_is_variable_product_handled_by_lite', ! dokan()->is_pro_exists() );
+}
+
+/**
  * Show options for the variable product type.
  *
  * @since 2.5.3
@@ -230,12 +247,15 @@ function dokan_product_output_variations() {
                                 <option value="toggle_manage_stock"><?php esc_html_e( 'Toggle &quot;Manage stock&quot;', 'dokan-lite' ); ?></option>
                                 <option value="variable_stock"><?php esc_html_e( 'Stock', 'dokan-lite' ); ?></option>
                             </optgroup>
-                            <optgroup label="<?php esc_attr_e( 'Shipping', 'dokan-lite' ); ?>">
-                                <option value="variable_length"><?php esc_html_e( 'Length', 'dokan-lite' ); ?></option>
-                                <option value="variable_width"><?php esc_html_e( 'Width', 'dokan-lite' ); ?></option>
-                                <option value="variable_height"><?php esc_html_e( 'Height', 'dokan-lite' ); ?></option>
-                                <option value="variable_weight"><?php esc_html_e( 'Weight', 'dokan-lite' ); ?></option>
-                            </optgroup>
+                            <?php // A variation's own weight and size are Dokan Pro fields, so their bulk actions show only with it. ?>
+                            <?php if ( dokan()->is_pro_exists() ) : ?>
+                                <optgroup label="<?php esc_attr_e( 'Shipping', 'dokan-lite' ); ?>">
+                                    <option value="variable_length"><?php esc_html_e( 'Length', 'dokan-lite' ); ?></option>
+                                    <option value="variable_width"><?php esc_html_e( 'Width', 'dokan-lite' ); ?></option>
+                                    <option value="variable_height"><?php esc_html_e( 'Height', 'dokan-lite' ); ?></option>
+                                    <option value="variable_weight"><?php esc_html_e( 'Weight', 'dokan-lite' ); ?></option>
+                                </optgroup>
+                            <?php endif; ?>
                             <optgroup label="<?php esc_attr_e( 'Downloadable products', 'dokan-lite' ); ?>">
                                 <option value="variable_download_limit"><?php esc_html_e( 'Download limit', 'dokan-lite' ); ?></option>
                                 <option value="variable_download_expiry"><?php esc_html_e( 'Download expiry', 'dokan-lite' ); ?></option>
@@ -300,7 +320,7 @@ function dokan_product_output_variations() {
             <div class="dokan-variations-container wc-metaboxes" data-attributes="
             <?php
                 // esc_attr does not double encode - htmlspecialchars does
-                echo esc_attr( htmlspecialchars( wp_json_encode( $attributes ) ) );
+                echo esc_attr( htmlspecialchars( wp_json_encode( $attributes ), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 ) );
             ?>
             " data-total="<?php echo esc_attr( $variations_count ); ?>" data-total_pages="<?php echo esc_attr( $variations_total_pages ); ?>" data-page="1" data-edited="false">
             </div>

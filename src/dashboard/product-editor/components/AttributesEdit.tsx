@@ -6,6 +6,7 @@ import { useProductEditor } from '../hooks/useProductEditor';
 import { Attribute } from '../types';
 import CustomField, { getValidationError } from './CustomField';
 import AttributeCard from './attributes/AttributeCard';
+import VariationForm from './variations/VariationForm';
 import { applyFilters } from '@wordpress/hooks';
 
 const AttributesEdit = ( { data, field, onChange, validity }: any ) => {
@@ -272,7 +273,15 @@ const AttributesEdit = ( { data, field, onChange, validity }: any ) => {
 
                 { applyFilters(
                     'dokan_product_editor_after_attributes',
-                    null,
+                    // A Dokan Pro that still ships its own variations sends no layouts and prints them through this filter.
+                    // @ts-ignore
+                    window.dokanProductEditor?.variation_handled_by_lite &&
+                        productType.includes( 'variable' ) ? (
+                        <VariationForm
+                            productId={ data.id }
+                            attributes={ attributes }
+                        />
+                    ) : null,
                     data,
                     attributes
                 ) }
