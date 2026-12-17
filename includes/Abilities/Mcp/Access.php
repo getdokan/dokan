@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * The marketplace's policy for AI assistants: whether Dokan's MCP server answers, who may use
  * it, and where an assistant connects. Both switches live in the `dokan_ai` settings section,
- * which the legacy and the new settings screens share (ADR-0010).
+ * which the legacy and the new settings screens share (ADR-0114).
  *
  * @since DOKAN_SINCE
  */

@@ -13,7 +13,7 @@ defined( 'ABSPATH' ) || exit;
  * The adapter runs the protocol and WordPress signs the user in; Dokan adds the route, the list
  * of tools and one question at the door: may this account connect ({@see Access}). The vendor
  * rules live in the Abilities layer and follow the abilities to whichever server runs them
- * (ADR-0010).
+ * (ADR-0114).
  *
  * @since DOKAN_SINCE
  */
