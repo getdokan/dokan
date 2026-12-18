@@ -190,7 +190,7 @@ All providers live in `lite:includes/DependencyManagement/Providers/`. `ServiceP
 
 | Provider | Tag(s) | Shared? | Services |
 |---|---|---|---|
-| `AdminServiceProvider` | `admin-service` | shared | `Admin\Hooks`, `Admin\Menu`, `Admin\AdminBar`, `Admin\Pointers`, `Admin\Settings`, `Admin\UserProfile`, `Admin\UserList`, `Admin\SetupWizard`, `Admin\Status\Status`. Its `provides()` lists only the tag, `Status` and `Settings`. |
+| `AdminServiceProvider` | `admin-service` | shared | `Admin\Hooks`, `Admin\Menu`, `Admin\AdminBar`, `Admin\Pointers`, `Admin\Settings`, `Admin\UserProfile`, `Admin\UserList`, `Admin\SetupWizard`. Its `provides()` lists only the tag and `Settings`. |
 | `CommonServiceProvider` | `common-service` + interfaces | shared | `Withdraw\Hooks`, `Product\Hooks`, `ProductCategory\Hooks`, `Upgrade\Hooks`, `Vendor\Hooks`, `Vendor\UserSwitch`, `CacheInvalidate`, `Shipping\Hooks`, `Privacy`, `VendorNavMenuChecker`, `Commission\RecalculateCommissions`, `Order\RefundHandler`, `Exceptions\Handler`, `Shortcodes\FullWidthVendorLayout`, `Vendor\ApiMeta`, `Abilities\ProductAbilityScope`, `Abilities\OrderAbilityScope`, `Abilities\DokanAbilityRegistrar` |
 | `FrontendServiceProvider` | `frontend-service` | shared | `Vendor\StoreListsFilter`, `ThemeSupport\Manager` |
 | `AjaxServiceProvider` | `ajax-service` | shared | `Ajax` |
@@ -354,11 +354,11 @@ flowchart TD
     S2 -->|"No"| S3["do_action dokan_upgrade_is_not_required: bump dokan_theme_version to DOKAN_PLUGIN_VERSION"]
     S2 -->|"Yes"| S4["show 'Dokan Data Update Required' notice with nonce dokan_admin"]
     S4 --> A["AJAX wp_ajax_dokan_do_upgrade: AdminNotice::do_upgrade"]
-    A --> A1["check_ajax_referer dokan_admin, require update_plugins, no ongoing process, upgrade required"]
+    A --> A1["check_ajax_referer dokan_admin, require manage_woocommerce, no ongoing process, an update can start"]
     A1 --> M["Manager::do_upgrade()"]
-    M --> M1["get_upgrades(): reuse dokan_is_upgrading_db or build via dokan_upgrade_upgrades filter, sort by version, store in dokan_is_upgrading_db"]
-    M1 --> M2["for each version and upgrader: run(required) then update_db_version()"]
-    M2 --> M3["delete_option dokan_is_upgrading_db"]
+    M --> M1["get_upgrades(): build via dokan_upgrade_upgrades filter, sort by version"]
+    M1 --> M2["save the job list, queue the first upgrader's job: run(required) then update_db_version(), then queue the next"]
+    M2 --> M3["the last upgrader queues the finish job: Manager::finish_update()"]
     M3 --> M4["do_action dokan_upgrade_finished: bump dokan_theme_version to DOKAN_PLUGIN_VERSION"]
 ```
 
@@ -366,7 +366,7 @@ Details:
 
 - `Upgrades::is_upgrade_required()` (`lite:includes/Upgrade/Upgrades.php::is_upgrade_required()`) compares the stored `dokan_theme_version` with the **last key of `Upgrades::$upgrades`** (currently `5.0.0`, `::$upgrades`), not with `DOKAN_PLUGIN_VERSION`. When no DB version is stored, it returns the incoming filter value.
 - `Upgrades::get_upgrades()` (`::get_upgrades()`) adds every registry entry whose version is greater than the stored DB version, as `$upgrades[ $version ][] = ClassName`. The filter also accepts an entry of the form `[ 'require' => <lite version>, 'upgrader' => Class ]`. `DokanUpgrader::run()` skips such an entry while the Lite DB version is below `require` (the `require` check in `lite:includes/Abstracts/DokanUpgrader.php::run()`). Dokan Pro uses this form.
-- `Manager::get_upgrades()` (`lite:includes/Upgrade/Manager.php::get_upgrades()`) caches the sorted pending list in the `dokan_is_upgrading_db` option (autoload off). The same option acts as the "ongoing process" flag in `::has_ongoing_process()`.
+- `Manager::get_upgrades()` (`lite:includes/Upgrade/Manager.php::get_upgrades()`) builds the sorted pending list on every call. `::do_upgrade()` saves the run's job list in `dokan_data_update_queue` and queues one Action Scheduler job at a time in the group `dokan-db-updates`: each upgrader's job queues the next. `::has_ongoing_process()` is true while that group has a pending or running job.
 - `DokanUpgrader::run()` statically calls every method returned by `get_class_methods( static::class )` except `run` and `update_db_version` (the method loop in `lite:includes/Abstracts/DokanUpgrader.php::run()`), so migration steps are written as public static methods. `::update_db_version()` derives the version from the class short name (`V_3_7_19` becomes `3.7.19`) and writes it to `static::get_db_version_key()`. The source docblock states that this method is meant to be overridden by Dokan Pro.
 - Long-running migrations dispatch `DokanBackgroundProcesses` subclasses in `lite:includes/Upgrade/Upgrades/BackgroundProcesses/` (`V_2_8_3_VendorBalance`, `V_2_9_4_OrderPostAuthor`, `V_2_9_16_StoreSettings`, `V_2_9_23_StoreName`, `V_3_0_10_ProductAttributesAuthorId`, `V_3_1_1_RefundTableUpdate`, `V_3_3_8_VendorStoreTimes`, `V_3_6_2_UpdateProductCategories`, `V_3_7_19_UpdateOrderMeta`).
 - `Upgrade\Hooks` (`lite:includes/Upgrade/Hooks.php::__construct()`) also calls `init_hooks()` on `Commission\Upugrader\Update_Product_Commission`, `Update_Vendor_Commission` and `Update_Category_Commission`. These consume the actions `process_product_batch_creator`, `process_product_batch`, `process_product_item`, `process_vendor_batch_creator`, `process_vendor_batch`, `process_vendor_item`, `process_category_batch_creator`, `process_category_batch` and `process_category_item`. The directory name `Upugrader` is spelled that way in the source.
@@ -444,7 +444,7 @@ Templates, all on `template_include` priority 99:
 | `dokan_template_path` | filter | `WeDevs_Dokan::template_path` | Theme override directory, default `dokan/`. |
 | `dokan_upgrade_is_upgrade_required` | filter | `Upgrade\Manager::is_upgrade_required` | `bool`. |
 | `dokan_upgrade_upgrades` | filter | `Upgrade\Manager::get_upgrades` | `array [ version => [ Class \| [require, upgrader] ] ]`. |
-| `dokan_upgrade_finished` | action | `Upgrade\Manager::do_upgrade` | After all upgraders run. |
+| `dokan_upgrade_finished` | action | `Upgrade\Manager::finish_update` | From the finish job, after all upgrader jobs ran. |
 | `dokan_upgrade_is_not_required` | action | `Upgrade\AdminNotice::show_notice` | When no upgrade is pending. |
 | `dokan_query_var_filter` | filter | `Rewrites::register_rule` | Dashboard endpoint list. |
 | `dokan_rewrite_rules_loaded` | action | `Rewrites::register_rule` | `string $custom_store_url`. |
@@ -524,7 +524,9 @@ All tables use `CREATE TABLE IF NOT EXISTS … ENGINE=InnoDB` with the site char
 | `dokan_admin_setup_wizard_ready` | `Installer::do_install` | Set to `false` on a fresh install. |
 | `dokan_new_settings_page_enabled` | `Installer::do_install` (`LegacySwitcher::NEW_SETTINGS_OPTION`) | Set to `yes` on fresh installs so they start on the new settings UI. |
 | `woocommerce_enable_myaccount_registration` | `Installer::woocommerce_settings` | WooCommerce option set to `yes`. |
-| `dokan_is_upgrading_db` | `Upgrade\Manager::get_upgrades` | Pending upgrade map, which doubles as the "in progress" flag. Deleted when the upgrade completes. |
+| `dokan_data_update_completed` | `Upgrade\Manager::finish_update` | Unix time the last data update finished; shows the "Dokan Data Update Complete" notice. Deleted when the notice is dismissed or a new update starts. |
+| `dokan_data_update_queue` | `Upgrade\Manager::do_upgrade`, `::queue_job_after` | The upgraders the current data update has left, in run order; a stopped run continues from it. Deleted by the finish job. |
+| `dokan_data_update_failed` | `Upgrade\Manager::stop_after_failure` | The upgrader a data update stopped at (empty for the finish job), one line of its error and the kind of stop; shows the "Dokan Data Update Needs Attention" notice. Deleted when the update is queued again or the job finishes after all. |
 | `dokan_background_processes` | `DokanBackgroundProcesses::dispatch_process` / `clear_process` | `[ Class => file ]` of processes to restore. |
 | `dokan_rewrite_rules_needs_flashing` | `Rewrites::maybe_flash_rewrite_rules` | `no` after the one-time flush. |
 | `dokan_general` (`custom_store_url`, `admin_access`, `store_products_per_page`) | settings | Read by `Rewrites` and `Core` through `dokan_get_option()`. |

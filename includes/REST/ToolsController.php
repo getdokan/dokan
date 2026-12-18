@@ -76,6 +76,16 @@ class ToolsController extends DokanBaseAdminController {
                 ],
             ]
         );
+
+        register_rest_route(
+            $this->namespace, '/' . $this->rest_base . '/run-db-updater', [
+                [
+                    'methods'             => WP_REST_Server::CREATABLE,
+                    'callback'            => [ $this, 'run_db_updater' ],
+                    'permission_callback' => [ $this, 'check_permission' ],
+                ],
+            ]
+        );
     }
 
     /**
@@ -115,5 +125,18 @@ class ToolsController extends DokanBaseAdminController {
      */
     public function clear_caches( WP_REST_Request $request ) {
         return rest_ensure_response( $this->tools->clear_dokan_caches() );
+    }
+
+    /**
+     * Queue the pending Dokan data updates.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param WP_REST_Request $request Request object.
+     *
+     * @return WP_REST_Response
+     */
+    public function run_db_updater( WP_REST_Request $request ) {
+        return rest_ensure_response( $this->tools->run_db_updater() );
     }
 }

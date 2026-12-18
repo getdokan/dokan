@@ -109,15 +109,29 @@ export const fetchMostReportedVendors =
     };
 
 // Admin Notices API
+const noticeRequests: Record<
+    string,
+    { at: number; request: Promise< AdminNoticesData > }
+> = {};
+
 export const fetchAdminNotices = async (
     endpoint: string = 'admin',
     scope?: string
 ): Promise< AdminNoticesData > => {
     const params = scope ? `?scope=${ scope }` : '';
-    return await apiFetch< AdminNoticesData >( {
-        path: `dokan/v1/admin/notices/${ endpoint }${ params }`,
-        method: 'GET',
-    } );
+    const path = `dokan/v1/admin/notices/${ endpoint }${ params }`;
+    const recent = noticeRequests[ path ];
+
+    // Two lists of one endpoint and scope on a page (the visible one and the layout's) share a request.
+    if ( recent && Date.now() - recent.at < 1000 ) {
+        return recent.request;
+    }
+
+    const request = apiFetch< AdminNoticesData >( { path, method: 'GET' } );
+
+    noticeRequests[ path ] = { at: Date.now(), request };
+
+    return request;
 };
 
 export const dismissAdminNotice = async ( ajaxData: {

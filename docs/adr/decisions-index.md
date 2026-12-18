@@ -8,7 +8,7 @@ ADRs 0001 to 0009 were recorded independently of this index. ADRs 0010 to 0019 w
 
 Terminology follows `CONTEXT.md` (Vendor, Store, Suborder, Vendor order, Commission, Earning, Balance, Withdraw, Reverse withdrawal).
 
-> **Numbering collision.** Two files share the number 0005: `0005-canonical-admin-capability.md` and `0005-phpunit-requires-a-webpack-build.md`. They are unrelated decisions, and both predate this index; adding ADRs 0010 to 0019 did not change either file. Neither has been renamed, because existing links and references point at both filenames. They are listed below as 0005 (a) and 0005 (b). The business-rule ADRs were numbered from 0020 to 0112 without gaps; the next free number is 0113.
+> **Numbering collision.** Two files share the number 0005: `0005-canonical-admin-capability.md` and `0005-phpunit-requires-a-webpack-build.md`. They are unrelated decisions, and both predate this index; adding ADRs 0010 to 0019 did not change either file. Neither has been renamed, because existing links and references point at both filenames. They are listed below as 0005 (a) and 0005 (b). The business-rule ADRs were numbered from 0020 to 0112 without gaps; ADR 0113 is an architecture decision, and the next free number is 0114.
 
 ## Index
 
@@ -127,6 +127,7 @@ Terminology follows `CONTEXT.md` (Vendor, Store, Suborder, Vendor order, Commiss
 | 0110 | The legacy Vendor sales chart plots gross totals of processing, on-hold and completed Vendor orders by creation date | Accepted (retroactive — documents existing code) | Reports | A simple gross chart, at the cost of ignoring refunds | A month of the chart does not reconcile with Net Sales or analytics | [0110](0110-the-legacy-vendor-sales-chart-plots-gross-totals-of-processing-on-hold-and-completed-vendor-orders-by-creation-date.md) |
 | 0111 | The Vendor dashboard shows WooCommerce Analytics when it is enabled, and legacy counters and charts otherwise | Accepted (retroactive — documents existing code) | Reports | Reuses WooCommerce Analytics when available, at the cost of two definitions of sales and earning | A WooCommerce setting silently switches which definitions Vendors see | [0111](0111-the-vendor-dashboard-shows-woocommerce-analytics-when-it-is-enabled-and-legacy-counters-and-charts-otherwise.md) |
 | 0112 | Top-performing Vendors are ranked by Earning on orders created in the month, whatever their status | Accepted (retroactive — no recorded decision; documents observed behaviour) | Reports | — (no recorded reason) | The leaderboard can reward cancelled or failed orders | [0112](0112-top-performing-vendors-are-ranked-by-earning-on-orders-created-in-the-month-whatever-their-status.md) |
+| 0113 | The admin Status page is a flat array schema built through one filter | Accepted | Admin Status page, extension seams | One filter and plain-text elements like the settings schema, at the cost of removing the old element classes and action without a bridge | Providers that build HTML show it as literal text, and callbacks on the removed action no longer run | [0113](0113-the-admin-status-page-is-a-flat-array-schema-built-through-one-filter.md) |
 
 ## Business rules by domain
 

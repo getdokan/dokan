@@ -1,5 +1,7 @@
 import { useState, useEffect } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { useToast } from '@getdokan/dokan-ui';
+import { getNewNoticeToasts } from '@src/utilities/getNewNoticeToasts';
 import { AdminNoticesData, AdminNotice } from '../types';
 import {
     fetchAdminNotices,
@@ -23,17 +25,35 @@ export const useAdminNotices = ( {
     const [ notices, setNotices ] = useState< AdminNoticesData >( [] );
     const [ loading, setLoading ] = useState( true );
     const [ error, setError ] = useState< string | null >( null );
+    const [ sessionLost, setSessionLost ] = useState( false );
     const [ currentNotice, setCurrentNotice ] = useState( 1 );
     const [ isAutoSliding, setIsAutoSliding ] = useState( autoSlide );
     const [ actionLoading, setActionLoading ] = useState< {
         [ key: number ]: boolean;
     } >( {} );
+    const toast = useToast();
 
-    // Fetch notices function
-    const fetchNotices = async () => {
+    // Toast each notice this browser has not toasted yet, e.g. the data update started or completed.
+    const showToasts = (
+        newNotices: Array< { toast?: string; type?: string } >
+    ) => {
+        getNewNoticeToasts( newNotices, endpoint, scope ).forEach(
+            ( notice ) => {
+                toast( {
+                    type: 'success' === notice.type ? 'success' : 'info',
+                    title: notice.toast,
+                } );
+            }
+        );
+    };
+
+    // Fetch notices; a failed poll keeps the list that is on screen.
+    const fetchNotices = async ( isPoll = false ) => {
         try {
-            setLoading( true );
-            setError( null );
+            if ( ! isPoll ) {
+                setError( null );
+            }
+
             const response = await fetchAdminNotices( endpoint, scope );
 
             // Add close action to notices with show_close_button (like Vue component)
@@ -65,15 +85,48 @@ export const useAdminNotices = ( {
                     return notice;
                 } );
 
+            showToasts( processedNotices );
             setNotices( processedNotices );
-        } catch ( err ) {
-            setError(
-                err instanceof Error ? err.message : 'Failed to fetch notices'
+            setCurrentNotice( ( prev ) =>
+                prev > processedNotices.length ? 1 : prev
             );
+        } catch ( err ) {
+            const status = ( err as { data?: { status?: number } } )?.data
+                ?.status;
+
+            if ( ! isPoll ) {
+                setError(
+                    err instanceof Error
+                        ? err.message
+                        : 'Failed to fetch notices'
+                );
+            } else if ( 401 === status || 403 === status ) {
+                // The session or its nonce is gone, so every further poll would fail the same way.
+                setSessionLost( true );
+            }
         } finally {
             setLoading( false );
         }
     };
+
+    // A notice can ask for the notices to be fetched again, e.g. while the data update runs.
+    const refreshInterval = notices.find(
+        ( notice ) => notice.refresh_interval
+    )?.refresh_interval;
+
+    useEffect( () => {
+        if ( ! refreshInterval || sessionLost ) {
+            return;
+        }
+
+        // A hidden tab waits; it catches up at its next tick after it is shown again.
+        const timer = setInterval(
+            () => document.hidden || fetchNotices( true ),
+            refreshInterval * 1000
+        );
+
+        return () => clearInterval( timer );
+    }, [ refreshInterval, sessionLost ] );
 
     // Auto-slide functionality
     useEffect( () => {
@@ -134,6 +187,12 @@ export const useAdminNotices = ( {
                 await executeNoticeAction( action.ajax_data );
             }
 
+            // Fetch the notices again instead of reloading the page.
+            if ( action.refresh ) {
+                await fetchNotices();
+                return;
+            }
+
             // Remove notice from array first (like Vue component)
             setNotices( ( prev ) => {
                 const newNotices = prev.filter( ( _, i ) => i !== noticeIndex );
@@ -176,6 +235,7 @@ export const useAdminNotices = ( {
 
     // Initial fetch
     useEffect( () => {
+        setLoading( true );
         fetchNotices();
     }, [ endpoint, scope ] );
 
@@ -191,6 +251,6 @@ export const useAdminNotices = ( {
         closeNotice,
         executeAction,
         actionLoading,
-        refetch: fetchNotices,
+        refetch: () => fetchNotices(),
     };
 };

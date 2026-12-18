@@ -2,10 +2,6 @@
 
 namespace WeDevs\Dokan;
 
-use Exception;
-use WeDevs\Dokan\Admin\Status\Status;
-use WeDevs\Dokan\Admin\Status\StatusElementFactory;
-
 class VendorNavMenuChecker {
 
     /**
@@ -55,7 +51,7 @@ class VendorNavMenuChecker {
         add_filter( 'dokan_get_dashboard_nav', [ $this, 'convert_to_react_menu' ], 999 );
         add_filter( 'dokan_get_navigation_url', [ $this, 'maybe_rewrite_to_react_route' ], 5, 3 );
         add_filter( 'dokan_admin_notices', [ $this, 'display_notice' ] );
-        add_action( 'dokan_status_after_describing_elements', [ $this, 'add_status_section' ] );
+        add_filter( 'dokan_get_admin_status_schema', [ $this, 'add_status_section' ] );
     }
 
     /**
@@ -326,90 +322,60 @@ class VendorNavMenuChecker {
      * Add template dependencies to status page.
      *
      * @since 4.0.0
+     * @since DOKAN_SINCE Adds flat Status page elements.
      *
-     * @return void
-     * @throws Exception
+     * @param array $elements Status page elements.
+     *
+     * @return array
      */
-    public function add_status_section( Status $status ) {
+    public function add_status_section( array $elements ): array {
         $overridden_templates = $this->list_overridden_templates();
-        $overridden_routes = $this->list_force_dependency_resolved_alteration();
+        $overridden_routes    = $this->list_force_dependency_resolved_alteration();
 
         if ( empty( $overridden_templates ) && empty( $overridden_routes ) ) {
-            return;
+            return $elements;
         }
 
-        if ( ! empty( $overridden_templates ) ) {
-            $template_table = StatusElementFactory::table( 'override_templates_table' )
-                ->set_title( __( 'Overridden Template Table', 'dokan-lite' ) )
-                ->set_headers(
-                    [
-                        __( 'Template', 'dokan-lite' ),
-                    ]
-                );
+        $elements[] = [
+            'id'          => 'overridden_features',
+            'type'        => 'section',
+            'title'       => __( 'Overridden Templates or Routes', 'dokan-lite' ),
+            'description' => __( 'The listed templates or vendor dashboard routes are currently overridden, which are preventing enabling new features.', 'dokan-lite' ),
+        ];
 
-            foreach ( $overridden_templates as $id => $template ) {
-                $template_table->add(
-                    StatusElementFactory::table_row( 'override_row_' . $id )
-                        ->add(
-                            StatusElementFactory::table_column( 'template_' . $id )
-                                ->add(
-                                    StatusElementFactory::paragraph( 'file_location_' . $id )
-                                        ->set_title( '<code>' . $template . '</code>' )
-                                )
-                                ->add(
-                                    StatusElementFactory::paragraph( 'file_location_' . $id . '_instruction' )
-                                        ->set_title( __( 'Please Remove the above file to enable new features.', 'dokan-lite' ) )
-                                )
-                        )
-                );
+        if ( ! empty( $overridden_templates ) ) {
+            $remove_note = __( 'Please Remove the above file to enable new features.', 'dokan-lite' );
+            $rows        = [];
+
+            foreach ( $overridden_templates as $template ) {
+                $rows[] = [ [ [ 'code' => $template ], $remove_note ] ];
             }
+
+            $elements[] = [
+                'id'         => 'override_templates_table',
+                'type'       => 'table',
+                'section_id' => 'overridden_features',
+                'headers'    => [ __( 'Template', 'dokan-lite' ) ],
+                'rows'       => $rows,
+            ];
         }
 
         if ( ! empty( $overridden_routes ) ) {
-            $route_table = StatusElementFactory::table( 'override_features_table' )
-                ->set_title( __( 'Overridden Template Table', 'dokan-lite' ) )
-                ->set_headers(
-                    [
-                        __( 'Route', 'dokan-lite' ),
-                        __( 'Override Status', 'dokan-lite' ),
-                    ]
-                );
+            $rows = [];
 
             foreach ( $overridden_routes as $route => $clearance ) {
-                $route_table->add(
-                    StatusElementFactory::table_row( 'override_feature_row_' . $route )
-                        ->add(
-                            StatusElementFactory::table_column( 'route_coll_' . $route )
-                                ->add(
-                                    StatusElementFactory::paragraph( 'route_' . $route )
-                                        ->set_title( '<code>' . $route . '</code>' )
-                                )
-                        )
-                        ->add(
-                            StatusElementFactory::table_column( 'status_coll_' . $route )
-                                ->add(
-                                    StatusElementFactory::paragraph( 'status_' . $route )
-                                        ->set_title( $clearance ? __( 'Forcefully enabled new feature.', 'dokan-lite' ) : __( 'Forcefully disabled new feature.', 'dokan-lite' ) )
-                                )
-                        )
-                );
+                $rows[] = [ [ 'code' => $route ], $clearance ? __( 'Forcefully enabled new feature.', 'dokan-lite' ) : __( 'Forcefully disabled new feature.', 'dokan-lite' ) ];
             }
+
+            $elements[] = [
+                'id'         => 'override_features_table',
+                'type'       => 'table',
+                'section_id' => 'overridden_features',
+                'headers'    => [ __( 'Route', 'dokan-lite' ), __( 'Override Status', 'dokan-lite' ) ],
+                'rows'       => $rows,
+            ];
         }
 
-        $section = StatusElementFactory::section( 'overridden_features' )
-            ->set_title( __( 'Overridden Templates or Routes', 'dokan-lite' ) )
-            ->set_description( __( 'The listed templates or vendor dashboard routes are currently overridden, which are preventing enabling new features.', 'dokan-lite' ) );
-
-        if ( ! empty( $overridden_templates ) ) {
-            $section->add( $template_table );
-        }
-
-        if ( ! empty( $overridden_routes ) ) {
-            $section->add( $route_table );
-        }
-
-        $status->add(
-            $section
-        );
+        return $elements;
     }
 }
