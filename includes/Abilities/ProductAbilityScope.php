@@ -464,6 +464,10 @@ class ProductAbilityScope implements Hookable {
         }
 
         // Nothing to wrap: the 7.1 input and result filters take over. A list filter cannot be applied that way.
+        if ( $is_filter ) {
+            $args = $this->keep_unscoped_list_to_store_admin( $args );
+        }
+
         if ( $is_create || $has_output ) {
             $this->unwrapped_abilities[ $name ] = [
                 'create' => $is_create,
@@ -609,6 +613,32 @@ class ProductAbilityScope implements Hookable {
                 }
 
                 return call_user_func( $original, $input );
+            }
+        );
+    }
+
+    /**
+     * Refuse a product list that could not be wrapped to a Vendor or Vendor Staff.
+     *
+     * The vendor filter and the published-only guard are set by the wrapped execute callback
+     * ({@see prepare_product_query_scope()}). With no callback to wrap, neither can be applied,
+     * so the list stays with the Store Admin. A caller who is no vendor keeps WooCommerce's answer.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param array $args Ability registration arguments.
+     *
+     * @return array
+     */
+    protected function keep_unscoped_list_to_store_admin( array $args ): array {
+        return AbilityArgs::wrap_permission(
+            $args,
+            static function ( $result ) {
+                if ( true !== $result || current_user_can( 'manage_woocommerce' ) || ! dokan_is_user_seller( dokan_get_current_user_id() ) ) {
+                    return $result;
+                }
+
+                return new \WP_Error( 'dokan_product_list_store_admin_only', __( 'Listing products with this tool is not available to a vendor on this version of WooCommerce.', 'dokan-lite' ), [ 'status' => 403 ] );
             }
         );
     }
