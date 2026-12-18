@@ -1001,4 +1001,136 @@ class ProductAbilityScopeTest extends DokanTestCase {
         call_user_func( $this->wrapped_delete_callback( $seen ), $input );
         $this->assertTrue( $seen['force'] );
     }
+
+    public function test_a_vendor_delete_goes_to_the_trash_through_the_real_ability() {
+        if ( ! function_exists( 'wp_get_ability' ) || ! wp_get_ability( 'woocommerce/product-delete' ) ) {
+            $this->markTestSkipped( 'WooCommerce has no product-delete ability here.' );
+        }
+
+        $own   = $this->factory()->product->set_seller_id( $this->seller_id1 )->create();
+        $other = $this->factory()->product->set_seller_id( $this->seller_id1 )->create();
+        $input = [
+            'id'    => $own,
+            'force' => true,
+        ];
+
+        ( new \WP_User( $this->seller_id1 ) )->add_cap( 'dokan_delete_product' );
+        $this->force_ability_context();
+        wp_set_current_user( $this->seller_id1 );
+        wp_get_ability( 'woocommerce/product-delete' )->execute( $input );
+
+        // In the trash, where it can be restored.
+        $this->assertSame( 'trash', get_post_status( $own ) );
+
+        // A Store Admin keeps the permanent delete.
+        wp_set_current_user( $this->admin_id );
+        $input['id'] = $other;
+        wp_get_ability( 'woocommerce/product-delete' )->execute( $input );
+        $this->assertNull( get_post( $other ) );
+    }
+
+    public function test_a_delete_that_cannot_be_wrapped_is_reset_or_refused_below_store_admin() {
+        $input = [
+            'id'    => 1,
+            'force' => true,
+        ];
+
+        // WooCommerce 11.4 registers the ability without an execute callback. WordPress before 7.1 has no input filter.
+        $without_input_filter = new class() extends ProductAbilityScope {
+            protected function resets_delete_input(): bool {
+                return false;
+            }
+        };
+        $args                 = $without_input_filter->extend_product_abilities( [ 'permission_callback' => '__return_true' ], 'woocommerce/product-delete' );
+
+        wp_set_current_user( $this->seller_id1 );
+
+        // WordPress 7.1 resets `force` on the input filter, whatever shape the input has.
+        $this->assertFalse( $this->sut->send_vendor_delete_to_trash( $input, 'woocommerce/product-delete' )['force'] );
+        $this->assertFalse( $this->sut->send_vendor_delete_to_trash( (object) $input, 'woocommerce/product-delete' )['force'] );
+        $this->assertTrue( $this->sut->send_vendor_delete_to_trash( $input, 'woocommerce/product-update' )['force'] );
+
+        // Without that filter a permanent delete is refused, and a move to the trash is not.
+        $this->assertSame( 'dokan_product_delete_trash_only', call_user_func( $args['permission_callback'], $input )->get_error_code() );
+        $this->assertTrue( call_user_func( $args['permission_callback'], [ 'id' => 1 ] ) );
+
+        wp_set_current_user( $this->admin_id );
+        $this->assertTrue( $this->sut->send_vendor_delete_to_trash( $input, 'woocommerce/product-delete' )['force'] );
+        $this->assertTrue( call_user_func( $args['permission_callback'], $input ) );
+    }
+
+    public function test_product_review_abilities_stay_with_the_store_admin() {
+        // The Abilities REST API checks permission before an Ability Context starts: the rule holds there too.
+        wp_set_current_user( $this->seller_id1 );
+        $this->assertSame( 'dokan_product_review_store_admin_only', $this->sut->keep_product_reviews_to_store_admin( true, 'woocommerce/product-review-update' )->get_error_code() );
+
+        $this->force_ability_context();
+
+        // WooCommerce 11.4's three, and one it has not added yet.
+        foreach ( [ 'woocommerce/product-reviews-query', 'woocommerce/product-review-update', 'woocommerce/product-review-reply', 'woocommerce/product-review-added-later' ] as $ability ) {
+            $refused = $this->sut->keep_product_reviews_to_store_admin( true, $ability );
+            $this->assertInstanceOf( \WP_Error::class, $refused, $ability );
+            $this->assertSame( 'dokan_product_review_store_admin_only', $refused->get_error_code(), $ability );
+        }
+
+        // The product abilities, an explained refusal and the Store Admin pass through.
+        $this->assertTrue( $this->sut->keep_product_reviews_to_store_admin( true, 'woocommerce/products-query' ) );
+        $this->assertTrue( $this->sut->keep_product_reviews_to_store_admin( true, 'woocommerce/product-update' ) );
+
+        $explained = new \WP_Error( 'elsewhere' );
+        $this->assertSame( $explained, $this->sut->keep_product_reviews_to_store_admin( $explained, 'woocommerce/product-review-update' ) );
+
+        wp_set_current_user( $this->admin_id );
+        $this->assertTrue( $this->sut->keep_product_reviews_to_store_admin( true, 'woocommerce/product-review-update' ) );
+
+        // A caller who is no vendor keeps WooCommerce's answer.
+        wp_set_current_user( $this->customer_id );
+        $this->assertFalse( $this->sut->keep_product_reviews_to_store_admin( false, 'woocommerce/product-review-update' ) );
+
+        // The rule also runs inside the wrapped permission callback.
+        $args = $this->sut->extend_product_abilities( [ 'permission_callback' => '__return_true' ], 'woocommerce/product-review-update' );
+        wp_set_current_user( $this->seller_id1 );
+        $this->assertSame( 'dokan_product_review_store_admin_only', call_user_func( $args['permission_callback'], [] )->get_error_code() );
+    }
+
+    public function test_a_vendor_cannot_moderate_or_read_reviews_through_the_real_abilities() {
+        if ( ! function_exists( 'wp_get_ability' ) || ! wp_get_ability( 'woocommerce/product-review-update' ) || ! wp_get_ability( 'woocommerce/product-reviews-query' ) ) {
+            $this->markTestSkipped( 'WooCommerce 11.4 adds the product review abilities.' );
+        }
+
+        $other_product = $this->factory()->product->set_seller_id( $this->seller_id2 )->create();
+        $review_id     = wp_insert_comment(
+            [
+                'comment_post_ID'      => $other_product,
+                'comment_type'         => 'review',
+                'comment_content'      => 'Works well.',
+                'comment_author'       => 'Buyer',
+                'comment_author_email' => 'buyer@example.test',
+                'comment_approved'     => 1,
+            ]
+        );
+
+        wp_set_current_user( $this->seller_id1 );
+
+        // WordPress reports a refusal that carries a reason as incorrect usage.
+        $this->setExpectedIncorrectUsage( 'WP_Ability::execute' );
+
+        // First as the Abilities REST API runs it, before an Ability Context starts; then inside one, as over MCP.
+        foreach ( [ false, true ] as $in_ability_context ) {
+            if ( $in_ability_context ) {
+                $this->force_ability_context();
+            }
+
+            $held = wp_get_ability( 'woocommerce/product-review-update' )->execute(
+                [
+                    'id'     => $review_id,
+                    'status' => 'hold',
+                ]
+            );
+
+            $this->assertWPError( $held );
+            $this->assertSame( '1', get_comment( $review_id )->comment_approved );
+            $this->assertWPError( wp_get_ability( 'woocommerce/product-reviews-query' )->execute( [] ) );
+        }
+    }
 }

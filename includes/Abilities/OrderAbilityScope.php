@@ -82,6 +82,24 @@ class OrderAbilityScope implements Hookable {
     ];
 
     /**
+     * WooCommerce order abilities a Vendor or Vendor Staff may run: reading their orders, and the
+     * two changes the vendor dashboard offers, a status change and a note. Every other order
+     * ability stays with the Store Admin, including one a later WooCommerce adds.
+     *
+     * @var string[]
+     */
+    private const VENDOR_ORDER_ABILITIES = [
+        'woocommerce/orders-query',
+        'woocommerce/order-notes-query',
+        'woocommerce/order-refunds-query',
+        'woocommerce/order-update-status',
+        'woocommerce/order-add-note',
+        // WooCommerce 10.9 to 11.2 (REST bridge).
+        'woocommerce/orders-list',
+        'woocommerce/orders-get',
+    ];
+
+    /**
      * Order abilities registered without an execute callback, by name: their output is
      * annotated on WordPress 7.1's result filter instead of a wrapped callback.
      *
@@ -114,6 +132,7 @@ class OrderAbilityScope implements Hookable {
 
         // WordPress 7.1 also filters the permission result: the same decisions, a second time.
         add_filter( 'wp_ability_permission_result', [ $this, 'honour_order_status_change_setting' ], AbilityArgs::RULE_RESULT_PRIORITY, 2 );
+        add_filter( 'wp_ability_permission_result', [ $this, 'limit_vendor_order_abilities' ], AbilityArgs::RULE_RESULT_PRIORITY, 2 );
         add_filter( 'wp_ability_permission_result', [ $this, 'explain_vendor_denial' ], AbilityArgs::EXPLAIN_RESULT_PRIORITY, 2 );
 
         // The abilities that cannot be wrapped (see $unwrapped_abilities) are annotated on
@@ -167,6 +186,37 @@ class OrderAbilityScope implements Hookable {
         }
 
         return new \WP_Error( 'dokan_order_status_change_disabled', __( 'Vendors are not allowed to change order status on this marketplace.', 'dokan-lite' ), [ 'status' => 403 ] );
+    }
+
+    /**
+     * Refuse every order ability outside the vendor's list to a Vendor or Vendor Staff, with the
+     * reason. A Store Admin, and a caller who is no vendor, keeps WooCommerce's answer. The rule
+     * does not wait for an Ability Context: the Abilities REST API checks permission before one
+     * starts.
+     *
+     * The ownership gate alone would admit some of them: it grants a vendor `edit` on their own
+     * orders for the notes and status tools, which WooCommerce 11.4's order-update and
+     * order-send-email check too.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param bool|\WP_Error $result       The permission decided so far.
+     * @param string         $ability_name The ability being checked.
+     *
+     * @return bool|\WP_Error
+     */
+    public function limit_vendor_order_abilities( $result, $ability_name ) {
+        $ability_name = (string) $ability_name;
+
+        if ( is_wp_error( $result ) || 0 !== strpos( $ability_name, 'woocommerce/order' ) || in_array( $ability_name, self::VENDOR_ORDER_ABILITIES, true ) ) {
+            return $result;
+        }
+
+        if ( current_user_can( 'manage_woocommerce' ) || ! dokan_is_user_seller( dokan_get_current_user_id() ) ) {
+            return $result;
+        }
+
+        return new \WP_Error( 'dokan_order_ability_store_admin_only', __( 'Only the Store Admin can use this order tool. A vendor can read their own orders, change an order status and add notes.', 'dokan-lite' ), [ 'status' => 403 ] );
     }
 
     /**
@@ -301,7 +351,7 @@ class OrderAbilityScope implements Hookable {
         $args = AbilityArgs::wrap_permission(
             $args,
             function ( $result ) use ( $name ) {
-                return $this->explain_vendor_denial( $this->honour_order_status_change_setting( $result, $name ), $name );
+                return $this->explain_vendor_denial( $this->limit_vendor_order_abilities( $this->honour_order_status_change_setting( $result, $name ), $name ), $name );
             }
         );
 
