@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-18T07:52:25+00:00\n"
+"POT-Creation-Date: 2026-12-18T10:40:19+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: dokan-lite\n"
@@ -220,7 +220,7 @@ msgid "Pass vendor_id: a store admin names the store to count orders for."
 msgstr ""
 
 #: includes/Abilities/Definitions/OrdersSummaryGet.php:142
-#: includes/Abilities/ProductAbilityScope.php:947
+#: includes/Abilities/ProductAbilityScope.php:977
 msgid "The selected vendor_id is not a valid vendor."
 msgstr ""
 
@@ -434,35 +434,39 @@ msgstr ""
 msgid "What the vendor earns on this order and what the marketplace keeps as commission. Present for store admins and the owning vendor; vendor staff need the sales-overview permission."
 msgstr ""
 
-#: includes/Abilities/ProductAbilityScope.php:568
+#: includes/Abilities/ProductAbilityScope.php:572
 msgid "This product is not in your store, or your account may not manage products."
 msgstr ""
 
-#: includes/Abilities/ProductAbilityScope.php:597
+#: includes/Abilities/ProductAbilityScope.php:601
 msgid "A vendor can only move a product to the trash. Send the request again without force."
 msgstr ""
 
-#: includes/Abilities/ProductAbilityScope.php:672
+#: includes/Abilities/ProductAbilityScope.php:641
+msgid "Listing products with this tool is not available to a vendor on this version of WooCommerce."
+msgstr ""
+
+#: includes/Abilities/ProductAbilityScope.php:702
 msgid "Only the Store Admin can use the product review tools."
 msgstr ""
 
-#: includes/Abilities/ProductAbilityScope.php:692
+#: includes/Abilities/ProductAbilityScope.php:722
 msgid "Limit the list to one vendor (store). A vendor passing their own id also gets their unpublished products; for any other store, and without this filter, only published products are returned."
 msgstr ""
 
-#: includes/Abilities/ProductAbilityScope.php:696
+#: includes/Abilities/ProductAbilityScope.php:726
 msgid "A vendor only gets unpublished products of their own store, by also passing their own vendor_id."
 msgstr ""
 
-#: includes/Abilities/ProductAbilityScope.php:722
+#: includes/Abilities/ProductAbilityScope.php:752
 msgid "Vendor (store) the product belongs to. Admins and shop managers must set this when creating over MCP; vendors may omit it to use their own store."
 msgstr ""
 
-#: includes/Abilities/ProductAbilityScope.php:824
+#: includes/Abilities/ProductAbilityScope.php:854
 msgid "The vendor (store) the product belongs to."
 msgstr ""
 
-#: includes/Abilities/ProductAbilityScope.php:965
+#: includes/Abilities/ProductAbilityScope.php:995
 msgid "Please select a vendor: vendor_id is required when creating a product as an admin or shop manager."
 msgstr ""
 

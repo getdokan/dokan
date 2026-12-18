@@ -624,7 +624,7 @@ class ProductAbilityScope implements Hookable {
      * ({@see prepare_product_query_scope()}). With no callback to wrap, neither can be applied,
      * so the list stays with the Store Admin. A caller who is no vendor keeps WooCommerce's answer.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param array $args Ability registration arguments.
      *
