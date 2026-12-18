@@ -76,6 +76,14 @@ class StoreControllerArgsTest extends DokanTestCase {
                     ],
                 ],
             ],
+            'integer flags, no image' => [
+                [
+                    'show_email'  => 1,
+                    'enable_tnc'  => 0,
+                    'banner_id'   => null,
+                    'gravatar_id' => null,
+                ],
+            ],
         ];
     }
 

@@ -1233,8 +1233,8 @@ class StoreController extends WP_REST_Controller {
         // Yes/no flags arrive as booleans from the admin forms and as 'yes'/'no' from other clients; string first keeps 'yes'/'no' as sent.
         $flag = [ 'string', 'boolean' ];
 
-        // Attachment IDs arrive as an empty string until an image is picked.
-        $attachment_id = [ 'integer', 'string' ];
+        // Attachment IDs arrive as an empty string until an image is picked, or as null from API clients.
+        $attachment_id = [ 'integer', 'string', 'null' ];
 
         return [
             'user_login'              => [
