@@ -617,7 +617,7 @@ class ProductAbilityScope implements Hookable {
      * Whether WordPress runs `wp_ability_normalize_input` (7.1 and later), where a delete's
      * `force` is reset.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @return bool
      */
@@ -630,7 +630,7 @@ class ProductAbilityScope implements Hookable {
      * be wrapped (WooCommerce 11.4). Hooked to `wp_ability_normalize_input` (WordPress 7.1), which
      * runs before validation and the permission check.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param mixed  $input        Ability input.
      * @param string $ability_name Ability name.
@@ -653,7 +653,7 @@ class ProductAbilityScope implements Hookable {
      * A Store Admin, and a caller who is no vendor, keeps WooCommerce's answer. The rule does not
      * wait for an Ability Context: the Abilities REST API checks permission before one starts.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param bool|\WP_Error $result       The permission decided so far.
      * @param string         $ability_name The ability being checked.

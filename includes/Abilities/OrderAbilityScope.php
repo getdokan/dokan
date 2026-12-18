@@ -198,7 +198,7 @@ class OrderAbilityScope implements Hookable {
      * orders for the notes and status tools, which WooCommerce 11.4's order-update and
      * order-send-email check too.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.10
      *
      * @param bool|\WP_Error $result       The permission decided so far.
      * @param string         $ability_name The ability being checked.
