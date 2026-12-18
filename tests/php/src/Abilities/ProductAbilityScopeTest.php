@@ -1059,6 +1059,36 @@ class ProductAbilityScopeTest extends DokanTestCase {
         $this->assertTrue( call_user_func( $args['permission_callback'], $input ) );
     }
 
+    public function test_a_product_list_that_cannot_be_wrapped_stays_with_the_store_admin() {
+        $unwrapped = $this->sut->extend_product_abilities( [ 'permission_callback' => '__return_true' ], 'woocommerce/products-query' );
+        $wrapped   = $this->sut->extend_product_abilities(
+            [
+                'permission_callback' => '__return_true',
+                'execute_callback'    => '__return_empty_array',
+            ],
+            'woocommerce/products-query'
+        );
+
+        // Without an execute callback the vendor filter and the published-only guard cannot be applied.
+        foreach ( [ $this->seller_id1, $this->create_vendor_staff( $this->seller_id1 ) ] as $user_id ) {
+            wp_set_current_user( $user_id );
+
+            $refused = call_user_func( $unwrapped['permission_callback'], [] );
+            $this->assertInstanceOf( \WP_Error::class, $refused );
+            $this->assertSame( 'dokan_product_list_store_admin_only', $refused->get_error_code() );
+        }
+
+        // The wrapped list scopes its rows, so a vendor keeps it.
+        wp_set_current_user( $this->seller_id1 );
+        $this->assertTrue( call_user_func( $wrapped['permission_callback'], [] ) );
+
+        // A Store Admin, and a caller who is no vendor, keeps WooCommerce's answer.
+        foreach ( [ $this->admin_id, $this->customer_id ] as $user_id ) {
+            wp_set_current_user( $user_id );
+            $this->assertTrue( call_user_func( $unwrapped['permission_callback'], [] ) );
+        }
+    }
+
     public function test_product_review_abilities_stay_with_the_store_admin() {
         // The Abilities REST API checks permission before an Ability Context starts: the rule holds there too.
         wp_set_current_user( $this->seller_id1 );
