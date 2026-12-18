@@ -158,6 +158,68 @@ class OrderStatusChangeTest extends DokanTestCase {
     }
 
     /**
+     * An order the Store Admin creates in wp-admin reduces stock on the parent before it is split.
+     *
+     * The sub-orders copy the parent items' `_reduced_stock`, so they do not reduce the stock again,
+     * and cancelling the parent gives the stock back once, through the sub-orders.
+     */
+    public function test_admin_created_order_reduces_and_restores_stock_once() {
+        update_option( 'woocommerce_manage_stock', 'yes' );
+
+        $quantities = [];
+        $order      = wc_create_order( [ 'customer_id' => $this->customer_id ] );
+        $lines      = [
+            $this->seller_id1 => 3,
+            $this->seller_id2 => 2,
+        ];
+
+        foreach ( $lines as $seller_id => $qty ) {
+            $product_id = $this->factory()->product->set_seller_id( $seller_id )->create(
+                [
+                    'name'           => 'Admin Order Product ' . $seller_id,
+                    'regular_price'  => 10,
+                    'price'          => 10,
+                    'manage_stock'   => true,
+                    'stock_quantity' => 10,
+                ]
+            );
+
+            $order->add_product( wc_get_product( $product_id ), $qty );
+            $quantities[ $product_id ] = $qty;
+        }
+
+        $order->calculate_totals();
+        $order->save();
+
+        // The order is split in on_order_status_change(), which only runs in wp-admin.
+        set_current_screen( 'edit-shop_order' );
+
+        $order = wc_get_order( $order->get_id() );
+        $order->update_status( 'processing' );
+
+        $order = wc_get_order( $order->get_id() );
+
+        $this->assertTrue( $order->get_order_stock_reduced(), 'The parent reduced the stock before it was split.' );
+        $this->assertCount( 2, dokan()->order->get_child_orders( $order->get_id() ) );
+
+        foreach ( $quantities as $product_id => $qty ) {
+            $this->assertSame( 10 - $qty, wc_get_product( $product_id )->get_stock_quantity(), 'Stock is reduced once.' );
+        }
+
+        $order->update_status( 'cancelled' );
+
+        foreach ( dokan()->order->get_child_orders( $order->get_id() ) as $sub_order ) {
+            $this->assertSame( 'cancelled', $sub_order->get_status() );
+        }
+
+        foreach ( array_keys( $quantities ) as $product_id ) {
+            $this->assertSame( 10, wc_get_product( $product_id )->get_stock_quantity(), 'Stock is restored once.' );
+        }
+
+        set_current_screen( 'front' );
+    }
+
+    /**
      * Helper method to verify status transitions
      */
     private function verify_status_transition( $from_status, $to_status, $should_change ) {
