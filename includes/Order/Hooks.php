@@ -84,6 +84,7 @@ class Hooks {
         add_action( 'wp_ajax_woocommerce_remove_order_coupon', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
         add_action( 'wp_ajax_woocommerce_remove_order_item', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
         add_action( 'wp_ajax_woocommerce_remove_order_tax', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
+        add_action( 'wp_ajax_woocommerce_refund_line_items', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
         add_action( 'wp_ajax_woocommerce_delete_refund', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
     }
 
@@ -139,10 +140,10 @@ class Hooks {
                 break;
 
             default:
-                // WooCommerce saves the posted item rows by their own ids, so each row's order is checked along with the posted one.
+                // WooCommerce saves and removes the posted item rows by their own ids, so each row's order is checked along with the posted one.
                 $rows = [];
                 parse_str( is_string( $request['items'] ?? null ) ? $request['items'] : '', $rows );
-                $row_ids   = array_merge( (array) ( $rows['order_item_id'] ?? [] ), (array) ( $rows['shipping_method_id'] ?? [] ) );
+                $row_ids   = array_merge( (array) ( $rows['order_item_id'] ?? [] ), (array) ( $rows['shipping_method_id'] ?? [] ), (array) ( $request['order_item_ids'] ?? [] ) );
                 $order_ids = array_merge( [ absint( $request['order_id'] ?? 0 ) ], array_map( 'wc_get_order_id_by_order_item_id', array_map( 'absint', $row_ids ) ) );
                 break;
         }

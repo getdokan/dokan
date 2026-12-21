@@ -30,6 +30,7 @@ class OrderDownloadNoteAjaxOwnershipTest extends DokanTestCase {
         'add_coupon_discount',
         'remove_order_coupon',
         'remove_order_item',
+        'refund_line_items',
     ];
 
     /**
@@ -189,6 +190,22 @@ class OrderDownloadNoteAjaxOwnershipTest extends DokanTestCase {
                 $this->assertFalse( $this->is_denied( $this->seller_id1, 'wp_ajax_woocommerce_' . $action, $own_rows_only ), "$action $field" );
             }
         }
+
+        // Removing items names the rows directly, as one id or a list.
+        foreach ( [ $foreign_row, [ $owner_row, $foreign_row ] ] as $foreign_rows ) {
+            $remove_foreign = [
+                'order_id'       => $owner_order,
+                'order_item_ids' => $foreign_rows,
+            ];
+
+            $this->assertTrue( $this->is_denied( $this->seller_id1, 'wp_ajax_woocommerce_remove_order_item', $remove_foreign ) );
+        }
+
+        $remove_own = [
+            'order_id'       => $owner_order,
+            'order_item_ids' => [ $owner_row ],
+        ];
+        $this->assertFalse( $this->is_denied( $this->seller_id1, 'wp_ajax_woocommerce_remove_order_item', $remove_own ) );
 
         $foreign_rate = [
             'order_id' => $owner_order,
