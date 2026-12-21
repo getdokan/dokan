@@ -1,4 +1,6 @@
 <?php
+defined( 'ABSPATH' ) || exit;
+
     global $post;
 ?>
 

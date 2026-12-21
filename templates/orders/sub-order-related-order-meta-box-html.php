@@ -13,6 +13,8 @@
  *
  * @package dokan
  */
+
+defined( 'ABSPATH' ) || exit;
 ?>
 
 <div id="woocommerce-order-items" class="postbox" style='border: none'>
@@ -74,18 +76,18 @@
 
                         <td class=''>
                             <div class="view">
-                                <?php echo $woocommerce_list_table->render_order_date_column( $sub_order ); ?>
+                                <?php $woocommerce_list_table->render_order_date_column( $sub_order ); ?>
                             </div>
                         </td>
 
                         <td class="">
                             <div class="view">
-                                <?php echo $woocommerce_list_table->render_order_status_column( $sub_order ); ?>
+                                <?php $woocommerce_list_table->render_order_status_column( $sub_order ); ?>
                             </div>
                         </td>
                         <td>
                             <div class="view">
-                                <?php echo $woocommerce_list_table->render_order_total_column( $sub_order ); ?>
+                                <?php $woocommerce_list_table->render_order_total_column( $sub_order ); ?>
                             </div>
                         </td>
                         <td>

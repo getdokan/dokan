@@ -8,6 +8,8 @@
  *
  * @package dokan
  */
+
+defined( 'ABSPATH' ) || exit;
 ?>
 <?php do_action( 'dokan_dashboard_wrap_start' ); ?>
 

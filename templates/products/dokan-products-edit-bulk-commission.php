@@ -9,6 +9,8 @@
  */
 
 use WeDevs\Dokan\Commission\Formula\Fixed;
+
+defined( 'ABSPATH' ) || exit;
 ?>
 
 <div class="inline-edit-col">

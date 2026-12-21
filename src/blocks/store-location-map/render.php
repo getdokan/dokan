@@ -83,7 +83,7 @@ if ( ! $vendor->get_id() ) {
     if ( 'on' !== dokan_get_option( 'store_map', 'dokan_appearance', 'off' ) || ! dokan_has_map_api_key() ) {
         printf(
             '<div %1$s><p class="dokan-info">%2$s</p></div>',
-            $dokan_wrapper( 'is-editor-placeholder' ),
+            $dokan_wrapper( 'is-editor-placeholder' ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_block_wrapper_attributes() returns escaped attributes.
             esc_html__( 'Map is off or has no API key in Dokan settings. This block won\'t show.', 'dokan-lite' )
         );
 
@@ -92,7 +92,7 @@ if ( ! $vendor->get_id() ) {
 
     printf(
         '<div %1$s><aside class="widget dokan-store-widget dokan-store-location">%2$s<div class="location-container"><div class="dokan-store-location-preview"><span class="dokan-store-location-preview__pin fas fa-map-marker-alt" aria-hidden="true"></span><span class="dokan-store-location-preview__label">%3$s</span></div></div></aside></div>',
-        $dokan_wrapper(),
+        $dokan_wrapper(), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_block_wrapper_attributes() returns escaped attributes.
         '' !== $widget_title ? '<h3 class="widget-title">' . esc_html( $widget_title ) . '</h3>' : '',
         esc_html( $vendor->get_location_label() )
     );
@@ -122,6 +122,6 @@ if ( '' === trim( $widget_output ) ) {
 
 printf(
     '<div %1$s>%2$s</div>',
-    $dokan_wrapper(),
+    $dokan_wrapper(), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_block_wrapper_attributes() returns escaped attributes.
     $widget_output // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped widget templates.
 );

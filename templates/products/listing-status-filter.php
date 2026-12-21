@@ -14,6 +14,8 @@
  * @var int      $outofstock_counts ,
  * @var string[] $statuses          ,
  */
+
+defined( 'ABSPATH' ) || exit;
 ?>
 <ul class="dokan-listing-filter dokan-left subsubsub">
     <li<?php echo $status_class === 'all' ? ' class="active"' : ''; ?>>

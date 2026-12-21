@@ -9,6 +9,8 @@
  *
  * @package dokan
  */
+
+defined( 'ABSPATH' ) || exit;
 ?>
 
 <div class="dashboard-widget sells-graph">

@@ -2,6 +2,8 @@
 
 use WeDevs\Dokan\ProductCategory\Helper;
 
+defined( 'ABSPATH' ) || exit;
+
 $created_product      = null;
 $feat_image_id        = null;
 $regular_price        = '';

@@ -10,6 +10,8 @@
  *
  * @package dokan
  */
+
+defined( 'ABSPATH' ) || exit;
 ?>
 <div class="dashboard-widget big-counter">
     <ul class="list-inline">

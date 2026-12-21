@@ -1,3 +1,4 @@
+<?php defined( 'ABSPATH' ) || exit; ?>
 <script type="text/javascript">
     jQuery( document ).ready( function ( $ ) {
         var accessToken = '<?php echo esc_js( $access_token ); ?>';

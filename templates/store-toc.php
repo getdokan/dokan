@@ -6,6 +6,8 @@
  * @package dokan - 2014 1.0
  */
 
+defined( 'ABSPATH' ) || exit;
+
 $vendor       = dokan()->vendor->get( get_query_var( 'author' ) );
 $vendor_info  = $vendor->get_shop_info();
 $map_location = $vendor->get_location();

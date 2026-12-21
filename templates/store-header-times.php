@@ -1,3 +1,4 @@
+<?php defined( 'ABSPATH' ) || exit; ?>
 <div id="vendor-store-times">
     <div class="store-times-heading">
         <i class="fas fa-calendar-day"></i>

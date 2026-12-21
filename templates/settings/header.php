@@ -6,6 +6,8 @@
  *
  * @package dokan
  */
+
+defined( 'ABSPATH' ) || exit;
 ?>
 <header class="dokan-dashboard-header">
     <div class="dokan-store-settign-header-wrap">

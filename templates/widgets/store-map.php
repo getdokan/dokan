@@ -9,6 +9,8 @@
 
 use WeDevs\Dokan\Utilities\MapUtil;
 
+defined( 'ABSPATH' ) || exit;
+
 $location = MapUtil::parse_location( $map_location );
 
 if ( empty( $location ) ) {

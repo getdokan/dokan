@@ -14,6 +14,8 @@
  * @var string $toc_page_id
  */
 
+defined( 'ABSPATH' ) || exit;
+
 $home_url         = untrailingslashit( home_url() );
 $custom_store_url = dokan_get_option( 'custom_store_url', 'dokan_general', 'store' );
 ?>
@@ -75,7 +77,7 @@ $custom_store_url = dokan_get_option( 'custom_store_url', 'dokan_general', 'stor
                     <?php
                     $tc_link = sprintf( '<a target="_blank" href="%1$s">%2$s</a>', esc_url( $toc_page_url ), __( 'Terms &amp; Conditions', 'dokan-lite' ) );
                     // translators: 1. Terms and conditions of agreement link.
-                    printf( __( 'I have read and agree to the %1$s.', 'dokan-lite' ), $tc_link );
+                    printf( __( 'I have read and agree to the %1$s.', 'dokan-lite' ), $tc_link ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The link is built with esc_url() above.
                     ?>
                 </label>
             </p>

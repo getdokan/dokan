@@ -15,6 +15,7 @@
  * @var string $product_status Product status
  */
 
+defined( 'ABSPATH' ) || exit;
 
 /**
  * Filter the product image attributes
@@ -83,7 +84,7 @@ $edit_url = dokan_edit_product_url( $post->ID );
     </th>
     <td data-title="<?php esc_attr_e( 'Image', 'dokan-lite' ); ?>" class="column-thumb">
         <?php if ( current_user_can( 'dokan_edit_product' ) ) { ?>
-            <a href="<?php echo $edit_url; ?>"><?php echo wp_kses( $product->get_image( 'thumbnail' ), $img_kses ); ?></a>
+            <a href="<?php echo esc_url( $edit_url ); ?>"><?php echo wp_kses( $product->get_image( 'thumbnail' ), $img_kses ); ?></a>
         <?php } else { ?>
             <?php echo wp_kses( $product->get_image( 'thumbnail' ), $img_kses ); ?>
         <?php } ?>
@@ -101,7 +102,7 @@ $edit_url = dokan_edit_product_url( $post->ID );
     <td data-title="<?php esc_attr_e( 'Name', 'dokan-lite' ); ?>" class="column-primary">
         <?php if ( current_user_can( 'dokan_edit_product' ) ) { ?>
             <strong>
-                <a href="<?php echo $edit_url; ?>">
+                <a href="<?php echo esc_url( $edit_url ); ?>">
                     <?php echo esc_html( $product->get_title() ); ?>
                 </a>
             </strong>
@@ -262,7 +263,7 @@ $edit_url = dokan_edit_product_url( $post->ID );
          * @param string     $product_type
          * @param WC_Product $product
          */
-        echo apply_filters( 'dokan_product_listing_product_type', $product_type, $product );
+        echo apply_filters( 'dokan_product_listing_product_type', $product_type, $product ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The icon markup is built with escaped values above.
 
         /**
          * Fire an action to add extra content after product type column in product listing table

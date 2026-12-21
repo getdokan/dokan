@@ -15,6 +15,8 @@
  *
  * @package dokan
  */
+
+defined( 'ABSPATH' ) || exit;
 ?>
 
 <div class="dashboard-widget products">

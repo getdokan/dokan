@@ -9,6 +9,8 @@
  * @package dokan
  */
 
+defined( 'ABSPATH' ) || exit;
+
 // this page can be accessed via link send directly from email
 if ( isset( $_GET['order_id'] ) ) { // phpcs:ignore
     $order_id = absint( $_GET['order_id'] ); // phpcs:ignore

@@ -7,6 +7,8 @@
  *
  * @package dokan
  */
+
+defined( 'ABSPATH' ) || exit;
 ?>
 <?php if ( ! empty( $payment_methods ) ) : ?>
     <div class="dokan-form-horizontal withdraw" id="dokan-handle-withdraw-request">
