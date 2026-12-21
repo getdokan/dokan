@@ -5,6 +5,7 @@ namespace WeDevs\Dokan\REST;
 use WC_Data;
 use WC_Product;
 use WC_Product_Variation;
+use WeDevs\Dokan\Product\ProductAttribute;
 use WP_Error;
 use WP_REST_Response;
 use WP_REST_Server;
@@ -211,16 +212,20 @@ class ProductVariationController extends ProductController {
      * @return WP_Error|null
      */
     protected function get_variation_scope_error( $request ) {
-        // Store Admins manage the variations of any product.
-        if ( current_user_can( 'manage_woocommerce' ) ) {
-            return null;
-        }
-
         $product_id   = absint( $request['product_id'] );
         $variation_id = absint( $request['id'] ?? 0 );
 
-        // A vendor works inside a product of their own, and reaches a variation through its own product only.
-        if ( 'product' === get_post_type( $product_id ) && dokan_is_product_author( $product_id ) && ( ! $variation_id || (int) wp_get_post_parent_id( $variation_id ) === $product_id ) ) {
+        // A variation is reached through its own product only: saved under another product it would move there.
+        if ( $variation_id && (int) wp_get_post_parent_id( $variation_id ) !== $product_id ) {
+            return new WP_Error(
+                "dokan_rest_{$this->post_type}_invalid_id",
+                __( 'Invalid ID.', 'dokan-lite' ),
+                [ 'status' => 404 ]
+            );
+        }
+
+        // Store Admins manage the variations of any product; a vendor works inside a product of their own.
+        if ( current_user_can( 'manage_woocommerce' ) || ( 'product' === get_post_type( $product_id ) && dokan_is_product_author( $product_id ) ) ) {
             return null;
         }
 
@@ -300,7 +305,7 @@ class ProductVariationController extends ProductController {
             return true;
         }
 
-        if ( ! current_user_can( 'dokandar' ) ) {
+        if ( ! current_user_can( 'dokandar' ) || ! current_user_can( 'dokan_edit_product' ) ) {
             return false;
         }
 
@@ -577,6 +582,10 @@ class ProductVariationController extends ProductController {
         // Meta data.
         if ( isset( $request['meta_data'] ) && is_array( $request['meta_data'] ) ) {
             foreach ( $request['meta_data'] as $meta ) {
+                // A serialized PHP object left in meta would be revived by a later maybe_unserialize() call; never store one.
+                if ( ProductAttribute::contains_php_object( $meta['value'] ) ) {
+                    continue;
+                }
                 $variation->update_meta_data( $meta['key'], $meta['value'], isset( $meta['id'] ) ? $meta['id'] : '' );
             }
         }

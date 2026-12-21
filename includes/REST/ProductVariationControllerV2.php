@@ -235,20 +235,56 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
             );
         }
 
-        $variation_ids = array_merge(
-            [ $request['id'] ?? 0 ],
-            array_column( (array) ( $request['update'] ?? [] ), 'id' ),
-            (array) ( $request['delete'] ?? [] )
-        );
+        // The check above covers this product only, so the request has to stay inside it.
+        if ( ! $this->request_stays_within_product( $request, $product_id ) ) {
+            return new WP_Error(
+                'dokan_rest_product_variation_invalid_id',
+                __( 'Invalid ID.', 'dokan-lite' ),
+                [ 'status' => 404 ]
+            );
+        }
 
-        // WooCommerce loads a variation by its own ID, so each one named in the request has to belong to this product.
-        foreach ( array_filter( array_map( 'absint', $variation_ids ) ) as $variation_id ) {
-            if ( (int) wp_get_post_parent_id( $variation_id ) !== $product_id ) {
-                return new WP_Error(
-                    'dokan_rest_product_variation_invalid_id',
-                    __( 'Invalid variation ID.', 'dokan-lite' ),
-                    [ 'status' => 404 ]
-                );
+        return true;
+    }
+
+    /**
+     * Whether every product and variation a request names is this product or one of its variations.
+     *
+     * A request names them in its URL, in its body and in each batch item.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param WP_REST_Request $request    Full details about the request.
+     * @param int             $product_id Product the permission check approved.
+     *
+     * @return bool
+     */
+    protected function request_stays_within_product( $request, int $product_id ): bool {
+        $url_params    = $request->get_url_params();
+        $product_ids   = [ absint( $url_params['product_id'] ?? $product_id ) ];
+        $variation_ids = [ absint( $request['id'] ?? 0 ) ];
+
+        foreach ( [ 'create', 'update', 'delete' ] as $batch_type ) {
+            // The generate route also takes a boolean `delete`; only batch lists carry items.
+            if ( ! is_array( $request[ $batch_type ] ) ) {
+                continue;
+            }
+
+            foreach ( $request[ $batch_type ] as $item ) {
+                $product_ids[]   = is_array( $item ) && isset( $item['product_id'] ) ? absint( $item['product_id'] ) : $product_id;
+                $variation_ids[] = absint( is_array( $item ) ? ( $item['id'] ?? 0 ) : $item );
+            }
+        }
+
+        if ( array_diff( $product_ids, [ $product_id ] ) ) {
+            return false;
+        }
+
+        foreach ( array_filter( $variation_ids ) as $variation_id ) {
+            $variation = wc_get_product( $variation_id );
+
+            if ( ! $variation || $variation->get_parent_id() !== $product_id ) {
+                return false;
             }
         }
 

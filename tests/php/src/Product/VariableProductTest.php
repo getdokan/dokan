@@ -122,6 +122,111 @@ class VariableProductTest extends DokanTestCase {
         $this->assertSame( $this->product_id, $variation->get_parent_id() );
     }
 
+    public function test_create_variations_from_all_attributes_accepts_the_delete_flag() {
+        wp_set_current_user( $this->seller_id1 );
+
+        // The React editor sends the flag with every "Create variations from all attributes".
+        $response = $this->post_request( "/products/{$this->product_id}/variations/generate", [ 'delete' => true ] );
+
+        $this->assertSame( 200, $response->get_status() );
+        $this->assertCount( 2, wc_get_product( $this->product_id )->get_children() );
+    }
+
+    public function test_a_batch_item_stays_inside_the_product_of_the_route() {
+        wp_set_current_user( $this->seller_id2 );
+
+        $own_product_id   = $this->create_variable_product( $this->seller_id2 );
+        $own_variation_id = $this->create_variation( $own_product_id, '5' );
+
+        $response = $this->post_request(
+            "/products/{$own_product_id}/variations/batch",
+            [
+                'create' => [
+                    [
+                        'product_id'    => $this->product_id,
+                        'regular_price' => '0.01',
+                    ],
+                ],
+                'update' => [
+                    [
+                        'id'         => $own_variation_id,
+                        'product_id' => $this->product_id,
+                    ],
+                ],
+            ]
+        );
+
+        $this->assertSame( 404, $response->get_status() );
+
+        // Naming the own product in the body does not open another product's route either.
+        $response = $this->post_request(
+            "/products/{$this->product_id}/variations",
+            [
+                'product_id'    => $own_product_id,
+                'regular_price' => '0.01',
+            ]
+        );
+
+        $this->assertSame( 404, $response->get_status() );
+        $this->assertSame( [ $this->variation_id ], wc_get_product( $this->product_id )->get_children() );
+        $this->assertSame( $own_product_id, wc_get_product( $own_variation_id )->get_parent_id() );
+    }
+
+    public function test_the_public_api_keeps_a_variation_in_its_product_and_its_meta_plain() {
+        $this->namespace = 'dokan/v1';
+
+        // The route's schema types a meta value as "mixed", which WordPress reports; unrelated to this test.
+        $this->setExpectedIncorrectUsage( 'rest_validate_value_from_schema' );
+        $this->setExpectedIncorrectUsage( 'rest_sanitize_value_from_schema' );
+
+        $other_product_id = $this->create_variable_product( $this->seller_id2 );
+
+        // A Store Admin manages any product, and still reaches a variation through its own product only.
+        wp_set_current_user( $this->admin_id );
+
+        $this->assertSame( 404, $this->put_request( "/products/{$other_product_id}/variations/{$this->variation_id}", [ 'regular_price' => '12' ] )->get_status() );
+        $this->assertSame( $this->product_id, wc_get_product( $this->variation_id )->get_parent_id() );
+
+        $response = $this->put_request(
+            "/products/{$this->product_id}/variations/{$this->variation_id}",
+            [
+                'meta_data' => [
+                    [
+                        'key'   => '_plain_note',
+                        'value' => 'kept',
+                    ],
+                    [
+                        'key'   => '_object_note',
+                        'value' => 'O:8:"stdClass":0:{}',
+                    ],
+                ],
+            ]
+        );
+
+        $this->assertSame( 200, $response->get_status() );
+        $this->assertSame( 'kept', get_post_meta( $this->variation_id, '_plain_note', true ) );
+        $this->assertSame( '', get_post_meta( $this->variation_id, '_object_note', true ) );
+
+        // Batch edits need the same capability as single ones.
+        wp_set_current_user( $this->seller_id1 );
+        add_filter( 'user_has_cap', fn( $caps ) => array_merge( $caps, [ 'dokan_edit_product' => false ] ) );
+
+        $response = $this->post_request(
+            "/products/{$this->product_id}/variations/batch",
+            [
+                'update' => [
+                    [
+                        'id'            => $this->variation_id,
+                        'regular_price' => '99',
+                    ],
+                ],
+            ]
+        );
+
+        $this->assertSame( 403, $response->get_status() );
+        $this->assertNotSame( '99', wc_get_product( $this->variation_id )->get_regular_price() );
+    }
+
     public function test_the_product_form_saves_its_own_variation_rows_and_keeps_the_fields_it_does_not_show() {
         $variation = wc_get_product( $this->variation_id );
         $variation->set_weight( '7.5' );
