@@ -88,30 +88,40 @@ class Hooks {
             return $allcaps;
         }
 
-        $order_editor_actions = [
-            'woocommerce_grant_access_to_download',
-            'woocommerce_revoke_access_to_download',
-            'woocommerce_add_order_note',
-            'woocommerce_delete_order_note',
-            'woocommerce_load_order_items',
-            'woocommerce_save_order_items',
-            'woocommerce_calc_line_taxes',
-            'woocommerce_add_order_item',
-            'woocommerce_add_order_fee',
-            'woocommerce_add_order_shipping',
-            'woocommerce_add_order_tax',
-            'woocommerce_add_coupon_discount',
-            'woocommerce_remove_order_coupon',
-            'woocommerce_remove_order_item',
-            'woocommerce_remove_order_tax',
-            'woocommerce_refund_line_items',
-            'woocommerce_delete_refund',
-        ];
+        /**
+         * Filters the WooCommerce order editor AJAX actions vendors and their staff are refused on.
+         *
+         * @since DOKAN_SINCE
+         *
+         * @param string[] $order_editor_actions AJAX action names.
+         */
+        $order_editor_actions = apply_filters(
+            'dokan_order_editor_ajax_actions',
+            [
+                'woocommerce_grant_access_to_download',
+                'woocommerce_revoke_access_to_download',
+                'woocommerce_add_order_note',
+                'woocommerce_delete_order_note',
+                'woocommerce_load_order_items',
+                'woocommerce_save_order_items',
+                'woocommerce_calc_line_taxes',
+                'woocommerce_add_order_item',
+                'woocommerce_add_order_fee',
+                'woocommerce_add_order_shipping',
+                'woocommerce_add_order_tax',
+                'woocommerce_add_coupon_discount',
+                'woocommerce_remove_order_coupon',
+                'woocommerce_remove_order_item',
+                'woocommerce_remove_order_tax',
+                'woocommerce_refund_line_items',
+                'woocommerce_delete_refund',
+            ]
+        );
 
         $action = isset( $_REQUEST['action'] ) ? sanitize_key( wp_unslash( $_REQUEST['action'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only reads which AJAX action runs; WooCommerce verifies its nonce.
 
         // Vendors and their staff manage orders through Dokan's own ownership-checked handlers, never WooCommerce's order editor.
-        if ( in_array( $action, $order_editor_actions, true ) ) {
+        if ( in_array( $action, (array) $order_editor_actions, true ) ) {
             $allcaps['edit_shop_orders'] = false;
         }
 

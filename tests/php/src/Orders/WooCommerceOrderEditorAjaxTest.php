@@ -73,6 +73,21 @@ class WooCommerceOrderEditorAjaxTest extends DokanTestCase {
         $this->assertTrue( $this->can_edit_orders( $this->seller_id1, 'woocommerce_add_order_note', false ) );
     }
 
+    public function test_the_action_list_is_filterable(): void {
+        $add_action = static function ( array $actions ): array {
+            return array_merge( $actions, [ 'woocommerce_json_search_customers' ] );
+        };
+        add_filter( 'dokan_order_editor_ajax_actions', $add_action );
+
+        try {
+            $this->assertFalse( $this->can_edit_orders( $this->seller_id1, 'woocommerce_json_search_customers' ) );
+        } finally {
+            remove_filter( 'dokan_order_editor_ajax_actions', $add_action );
+        }
+
+        $this->assertTrue( $this->can_edit_orders( $this->seller_id1, 'woocommerce_json_search_customers' ) );
+    }
+
     public function test_store_admins_keep_the_capability(): void {
         // WooCommerce opens the order screen for manage_woocommerce even without edit_others_shop_orders.
         $manager = get_userdata( $this->factory()->user->create( [ 'role' => 'subscriber' ] ) );
