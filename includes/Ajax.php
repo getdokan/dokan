@@ -133,6 +133,11 @@ class Ajax {
             wp_send_json_error( __( 'You have no permission to do this action', 'dokan-lite' ) );
         }
 
+        // Like the REST create routes, a vendor without Selling Activation cannot add products.
+        if ( ! current_user_can( 'manage_woocommerce' ) && ! dokan_is_seller_enabled( dokan_get_current_user_id() ) ) {
+            wp_send_json_error( __( 'Error! Your account is not enabled for selling, please contact the admin', 'dokan-lite' ) );
+        }
+
         $submited_data = isset( $_POST['postdata'] ) ? wp_unslash( $_POST['postdata'] ) : ''; //phpcs:ignore
 
         parse_str( $submited_data, $postdata );

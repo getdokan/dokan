@@ -1849,7 +1849,7 @@ class ProductController extends DokanRESTController {
 
             foreach ( $images as $image ) {
                 $attachment_id = isset( $image['id'] ) ? absint( $image['id'] ) : 0;
-                $foreign_image = $attachment_id && ! $this->current_store_owns_image( $attachment_id );
+                $foreign_image = $attachment_id && ! dokan_current_store_owns_image( $attachment_id );
 
                 // A vendor keeps the images their product already has, but adds only their own store's images.
                 if ( $foreign_image && ! in_array( $attachment_id, $current_ids, true ) ) {
@@ -1916,26 +1916,6 @@ class ProductController extends DokanRESTController {
         }
 
         return $product;
-    }
-
-    /**
-     * Whether an image belongs to the current user's store.
-     *
-     * @since DOKAN_SINCE
-     *
-     * @param int $attachment_id Attachment ID.
-     *
-     * @return bool
-     */
-    protected function current_store_owns_image( int $attachment_id ): bool {
-        if ( current_user_can( 'manage_woocommerce' ) ) {
-            return true;
-        }
-
-        $author = (int) get_post_field( 'post_author', $attachment_id );
-
-        // A Vendor Staff upload belongs to their Vendor's store; an image with no uploader belongs to no store.
-        return $author > 0 && VendorUtil::get_vendor_id_for_user( $author ) === dokan_get_current_user_id();
     }
 
     /**

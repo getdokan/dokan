@@ -6,6 +6,7 @@
  */
 
 use WeDevs\Dokan\ProductCategory\Helper;
+use WeDevs\Dokan\Utilities\VendorUtil;
 
 /**
  * Dokan insert new product
@@ -110,6 +111,18 @@ function dokan_save_product( $args ) {
 
     if ( isset( $data['product_image_gallery'] ) ) {
         $post_data['gallery_image_ids'] = ! empty( $data['product_image_gallery'] ) ? array_filter( explode( ',', wc_clean( $data['product_image_gallery'] ) ) ) : [];
+    }
+
+    // A vendor adds only their own store's images; an image the product already has may stay.
+    $existing      = $is_updating ? wc_get_product( $post_arr['ID'] ) : false;
+    $kept_images   = $existing ? array_map( 'absint', array_merge( [ $existing->get_image_id() ], $existing->get_gallery_image_ids() ) ) : [];
+    $posted_images = array_map( 'absint', array_merge( (array) ( $post_data['featured_image_id'] ?? 0 ), $post_data['gallery_image_ids'] ?? [] ) );
+
+    foreach ( array_diff( array_filter( $posted_images ), $kept_images ) as $image_id ) {
+        if ( ! dokan_current_store_owns_image( $image_id ) ) {
+            /* translators: %s: attachment id */
+            return new WP_Error( 'invalid-image', sprintf( __( '#%s is an invalid image ID.', 'dokan-lite' ), $image_id ) );
+        }
     }
 
     if ( isset( $data['product_tag'] ) ) {
@@ -473,6 +486,27 @@ function dokan_products_array_filter_editable( $product ) {
         && is_a( $product, 'WC_Product' )
         && current_user_can( 'dokandar' )
         && ( current_user_can( 'manage_woocommerce' ) || dokan_is_product_author( $product->get_id() ) );
+}
+
+/**
+ * Whether an image belongs to the current user's store.
+ *
+ * @since DOKAN_SINCE
+ *
+ * @param int $attachment_id Attachment ID.
+ *
+ * @return bool
+ */
+function dokan_current_store_owns_image( int $attachment_id ): bool {
+    if ( current_user_can( 'manage_woocommerce' ) ) {
+        return true;
+    }
+
+    $author   = (int) get_post_field( 'post_author', $attachment_id );
+    $store_id = $author > 0 ? VendorUtil::get_vendor_id_for_user( $author ) : 0;
+
+    // A Vendor Staff upload belongs to their Vendor's store; an image with no uploader, or from a non-vendor, belongs to no store.
+    return $store_id > 0 && $store_id === dokan_get_current_user_id();
 }
 
 /**

@@ -342,6 +342,13 @@ class ProductControllerV3 extends WC_REST_Products_Controller {
      * @return WC_Data|WP_Error
      */
     protected function prepare_object_for_database( $request, $creating = false ) {
+        // WooCommerce writes each image's title, alt text and source in the parent call, so other stores' images are screened first.
+        $invalid = $this->screen_other_stores_images( $request, $creating );
+
+        if ( is_wp_error( $invalid ) ) {
+            return $invalid;
+        }
+
         $product = parent::prepare_object_for_database( $request, $creating );
 
         if ( is_wp_error( $product ) ) {
@@ -412,6 +419,50 @@ class ProductControllerV3 extends WC_REST_Products_Controller {
         if ( 'publish' !== $allowed_status ) {
             $product->set_status( $allowed_status );
         }
+    }
+
+    /**
+     * Refuse another store's image, unless the product already has it, and leave that image's own details alone.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param WP_REST_Request $request  Full details about the request.
+     * @param bool            $creating Whether a new product is being created.
+     *
+     * @return true|WP_Error
+     */
+    protected function screen_other_stores_images( $request, bool $creating ) {
+        $images = $request['images'];
+
+        if ( ! is_array( $images ) || empty( $images ) ) {
+            return true;
+        }
+
+        $product     = $creating ? false : wc_get_product( (int) $request['id'] );
+        $current_ids = $product ? array_map( 'absint', array_merge( [ $product->get_image_id() ], $product->get_gallery_image_ids() ) ) : [];
+
+        foreach ( $images as $index => $image ) {
+            $attachment_id = is_array( $image ) ? absint( $image['id'] ?? 0 ) : 0;
+
+            if ( ! $attachment_id || dokan_current_store_owns_image( $attachment_id ) ) {
+                continue;
+            }
+
+            if ( ! in_array( $attachment_id, $current_ids, true ) ) {
+                return new WP_Error(
+                    'dokan_rest_product_invalid_image_owner',
+                    /* translators: %s: attachment id */
+                    sprintf( __( '#%s is an invalid image ID.', 'dokan-lite' ), $attachment_id ),
+                    [ 'status' => 403 ]
+                );
+            }
+
+            unset( $images[ $index ]['name'], $images[ $index ]['alt'], $images[ $index ]['src'] );
+        }
+
+        $request->set_param( 'images', $images );
+
+        return true;
     }
 
     /**
