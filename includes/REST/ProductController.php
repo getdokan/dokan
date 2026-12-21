@@ -1849,6 +1849,17 @@ class ProductController extends DokanRESTController {
             foreach ( $images as $image ) {
                 $attachment_id = isset( $image['id'] ) ? absint( $image['id'] ) : 0;
 
+                // A vendor may only reuse an attachment from their own store, else they could hijack another user's image title/alt/source; admins exempt, and staff resolve to their vendor.
+                if ( $attachment_id && ! current_user_can( 'manage_woocommerce' ) ) {
+                    $image_author = (int) get_post_field( 'post_author', $attachment_id );
+                    $image_store  = user_can( $image_author, 'vendor_staff' ) ? (int) get_user_meta( $image_author, '_vendor_id', true ) : $image_author;
+
+                    if ( $image_store !== dokan_get_current_user_id() ) {
+                        /* translators: %s: attachment id */
+                        throw new WC_REST_Exception( 'dokan_rest_product_invalid_image_owner', sprintf( esc_html__( '#%s is an invalid image ID.', 'dokan-lite' ), esc_html( $attachment_id ) ), 403 );
+                    }
+                }
+
                 if ( 0 === $attachment_id && isset( $image['src'] ) ) {
                     $upload = wc_rest_upload_image_from_url( esc_url_raw( $image['src'] ) );
 

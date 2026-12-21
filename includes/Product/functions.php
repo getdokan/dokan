@@ -53,7 +53,17 @@ function dokan_save_product( $args ) {
         return $error;
     }
 
-    $post_status = ! empty( $data['post_status'] ) ? sanitize_text_field( $data['post_status'] ) : dokan_get_default_product_status();
+    // A vendor can't skip the moderation gate by posting a live status: clamp publish/future to what the vendor is entitled to (trusted vendors still go live); admins keep full control.
+    $requested_status = ! empty( $data['post_status'] ) ? sanitize_text_field( $data['post_status'] ) : '';
+
+    if ( '' === $requested_status ) {
+        $post_status = dokan_get_default_product_status();
+    } elseif ( in_array( $requested_status, [ 'publish', 'future' ], true ) && ! current_user_can( 'manage_woocommerce' ) ) {
+        $vendor_id   = dokan_get_current_user_id();
+        $post_status = dokan_is_seller_enabled( $vendor_id ) ? dokan_get_default_product_status( $vendor_id ) : 'pending';
+    } else {
+        $post_status = $requested_status;
+    }
 
     $post_arr = [
         'post_type'    => 'product',
@@ -379,6 +389,11 @@ function dokan_get_product_visibility_options() {
 function dokan_search_seller_products( $term, $user_ids = false, $type = '', $include_variations = false ) {
     global $wpdb;
 
+    // Vendors may only search their own products; admins (manage_woocommerce) search across all vendors.
+    if ( ! current_user_can( 'manage_woocommerce' ) ) {
+        $user_ids = [ dokan_get_current_user_id() ];
+    }
+
     $like_term     = '%' . $wpdb->esc_like( $term ) . '%';
     $post_types    = $include_variations ? [ 'product', 'product_variation' ] : [ 'product' ];
     $post_statuses = current_user_can( 'edit_private_products' ) ? [ 'private', 'publish' ] : [ 'publish' ];
@@ -429,16 +444,20 @@ function dokan_search_seller_products( $term, $user_ids = false, $type = '', $in
     );
 
     if ( is_numeric( $term ) ) {
-        $post_id   = absint( $term );
-        $post_type = get_post_type( $post_id );
+        $post_id = absint( $term );
 
-        if ( 'product_variation' === $post_type && $include_variations ) {
-            $product_ids[] = $post_id;
-        } elseif ( 'product' === $post_type ) {
-            $product_ids[] = $post_id;
+        // Honour the same author scope for a direct ID lookup, so a vendor can't pull another vendor's product by its ID.
+        if ( empty( $user_ids ) || in_array( (int) get_post_field( 'post_author', $post_id ), array_map( 'absint', (array) $user_ids ), true ) ) {
+            $post_type = get_post_type( $post_id );
+
+            if ( 'product_variation' === $post_type && $include_variations ) {
+                $product_ids[] = $post_id;
+            } elseif ( 'product' === $post_type ) {
+                $product_ids[] = $post_id;
+            }
+
+            $product_ids[] = wp_get_post_parent_id( $post_id );
         }
-
-        $product_ids[] = wp_get_post_parent_id( $post_id );
     }
 
     return wp_parse_id_list( $product_ids );
@@ -454,7 +473,10 @@ function dokan_search_seller_products( $term, $user_ids = false, $type = '', $in
  * @return bool
  */
 function dokan_products_array_filter_editable( $product ) {
-    return $product && is_a( $product, 'WC_Product' ) && current_user_can( 'dokandar', $product->get_id() );
+    // `dokandar` is a role cap that ignores the product ID, so require real authorship to drop another vendor's products (even ones reached by numeric ID); admins keep the role check.
+    return $product
+        && is_a( $product, 'WC_Product' )
+        && ( current_user_can( 'manage_woocommerce' ) || dokan_is_product_author( $product->get_id() ) );
 }
 
 /**
