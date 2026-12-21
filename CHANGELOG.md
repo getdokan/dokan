@@ -1,3 +1,12 @@
+### v5.3.11 ( Dec 21, 2026 ) ###
+
+- **fix:** Prevented vendors from finding other vendors' private and draft products, including their names and SKUs, through product search.
+- **fix:** Prevented vendors from publishing a product from the Add New Product popup without the review the admin requires, and from adding products there while their selling is turned off.
+- **fix:** Prevented vendors from adding other vendors' images to their own products or changing those images' title or alt text.
+- **fix:** Prevented vendors and vendor staff from using WooCommerce's admin order screen to change order notes, download permissions and order items, including on other vendors' orders.
+- **fix:** Fixed most of the errors WordPress.org's Plugin Check tool reports by blocking direct access to plugin files and escaping more output.
+- **fix:** Vendors can no longer save a product without an attribute that has a name and values in the new vendor dashboard when the Product Form Manager marks Attributes as required.
+
 ### v5.3.10 ( Dec 17, 2026 ) ###
 
 - **new:** Added a Dokan MCP server that, once the admin turns it on, lets admins, vendors and vendor staff connect an AI assistant such as Claude Code or Cursor to work with their store's products and orders.

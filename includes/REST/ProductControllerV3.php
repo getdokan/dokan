@@ -424,7 +424,7 @@ class ProductControllerV3 extends WC_REST_Products_Controller {
     /**
      * Refuse another store's image, unless the product already has it, and leave that image's own details alone.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.11
      *
      * @param WP_REST_Request $request  Full details about the request.
      * @param bool            $creating Whether a new product is being created.

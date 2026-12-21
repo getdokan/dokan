@@ -99,7 +99,7 @@ class Hooks {
     /**
      * Take edit_shop_orders away from vendors on WooCommerce's order editor AJAX, so WooCommerce refuses the request itself.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.11
      *
      * @param array $allcaps The user's capabilities.
      * @param array $caps    Primitive capabilities the check requires.
@@ -115,7 +115,7 @@ class Hooks {
         /**
          * Filters the WooCommerce order editor AJAX actions vendors and their staff are refused on.
          *
-         * @since DOKAN_SINCE
+         * @since 5.3.11
          *
          * @param string[] $order_editor_actions AJAX action names.
          */

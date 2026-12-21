@@ -391,7 +391,7 @@ function dokan_get_product_visibility_options() {
 /**
  * Search product data for a term and users ids and return only ids.
  *
- * @since DOKAN_SINCE Everyone below a Store Admin is limited to their own store.
+ * @since 5.3.11 Everyone below a Store Admin is limited to their own store.
  *
  * @param string          $term
  * @param int|int[]|false $user_ids           Vendors to search in; honoured for a Store Admin only.
@@ -493,7 +493,7 @@ function dokan_products_array_filter_editable( $product ) {
 /**
  * Whether an image belongs to the current user's store.
  *
- * @since DOKAN_SINCE
+ * @since 5.3.11
  *
  * @param int $attachment_id Attachment ID.
  *
