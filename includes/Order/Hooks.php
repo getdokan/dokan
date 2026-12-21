@@ -68,100 +68,37 @@ class Hooks {
         // TODO: This is for backward compatibility. It renames dokan_commission_meta key to _dokan_commission_meta. Remove this after few versions.
         add_filter( 'woocommerce_order_item_get__dokan_commission_meta', [ $this, 'get_dokan_commission_meta' ], 10, 2 );
 
-        // WooCommerce gates these admin AJAX actions on edit_shop_orders alone, which every vendor holds, so ownership is checked before its handlers run.
-        add_action( 'wp_ajax_woocommerce_grant_access_to_download', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
-        add_action( 'wp_ajax_woocommerce_revoke_access_to_download', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
-        add_action( 'wp_ajax_woocommerce_add_order_note', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
-        add_action( 'wp_ajax_woocommerce_delete_order_note', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
-        add_action( 'wp_ajax_woocommerce_load_order_items', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
-        add_action( 'wp_ajax_woocommerce_save_order_items', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
-        add_action( 'wp_ajax_woocommerce_calc_line_taxes', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
-        add_action( 'wp_ajax_woocommerce_add_order_item', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
-        add_action( 'wp_ajax_woocommerce_add_order_fee', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
-        add_action( 'wp_ajax_woocommerce_add_order_shipping', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
-        add_action( 'wp_ajax_woocommerce_add_order_tax', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
-        add_action( 'wp_ajax_woocommerce_add_coupon_discount', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
-        add_action( 'wp_ajax_woocommerce_remove_order_coupon', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
-        add_action( 'wp_ajax_woocommerce_remove_order_item', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
-        add_action( 'wp_ajax_woocommerce_remove_order_tax', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
-        add_action( 'wp_ajax_woocommerce_refund_line_items', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
-        add_action( 'wp_ajax_woocommerce_delete_refund', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
+        // WooCommerce's order editor AJAX checks edit_shop_orders alone, which every vendor holds, so vendors are stopped before its handlers run.
+        add_action( 'wp_ajax_woocommerce_grant_access_to_download', [ $this, 'block_vendor_order_editor_ajax' ], 1 );
+        add_action( 'wp_ajax_woocommerce_revoke_access_to_download', [ $this, 'block_vendor_order_editor_ajax' ], 1 );
+        add_action( 'wp_ajax_woocommerce_add_order_note', [ $this, 'block_vendor_order_editor_ajax' ], 1 );
+        add_action( 'wp_ajax_woocommerce_delete_order_note', [ $this, 'block_vendor_order_editor_ajax' ], 1 );
+        add_action( 'wp_ajax_woocommerce_load_order_items', [ $this, 'block_vendor_order_editor_ajax' ], 1 );
+        add_action( 'wp_ajax_woocommerce_save_order_items', [ $this, 'block_vendor_order_editor_ajax' ], 1 );
+        add_action( 'wp_ajax_woocommerce_calc_line_taxes', [ $this, 'block_vendor_order_editor_ajax' ], 1 );
+        add_action( 'wp_ajax_woocommerce_add_order_item', [ $this, 'block_vendor_order_editor_ajax' ], 1 );
+        add_action( 'wp_ajax_woocommerce_add_order_fee', [ $this, 'block_vendor_order_editor_ajax' ], 1 );
+        add_action( 'wp_ajax_woocommerce_add_order_shipping', [ $this, 'block_vendor_order_editor_ajax' ], 1 );
+        add_action( 'wp_ajax_woocommerce_add_order_tax', [ $this, 'block_vendor_order_editor_ajax' ], 1 );
+        add_action( 'wp_ajax_woocommerce_add_coupon_discount', [ $this, 'block_vendor_order_editor_ajax' ], 1 );
+        add_action( 'wp_ajax_woocommerce_remove_order_coupon', [ $this, 'block_vendor_order_editor_ajax' ], 1 );
+        add_action( 'wp_ajax_woocommerce_remove_order_item', [ $this, 'block_vendor_order_editor_ajax' ], 1 );
+        add_action( 'wp_ajax_woocommerce_remove_order_tax', [ $this, 'block_vendor_order_editor_ajax' ], 1 );
+        add_action( 'wp_ajax_woocommerce_refund_line_items', [ $this, 'block_vendor_order_editor_ajax' ], 1 );
+        add_action( 'wp_ajax_woocommerce_delete_refund', [ $this, 'block_vendor_order_editor_ajax' ], 1 );
     }
 
     /**
-     * Stop WooCommerce's order AJAX when it targets another vendor's order.
+     * Keep WooCommerce's order editor AJAX to the users who may manage any order.
      *
      * @since DOKAN_SINCE
      *
      * @return void
      */
-    public function block_order_ajax_on_foreign_orders() {
-        // Admins and shop managers may manage any vendor's orders.
-        if ( current_user_can( 'edit_others_shop_orders' ) ) {
-            return;
-        }
-
-        $request     = wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies its nonce right after this.
-        $order_ids   = [];
-        $product_ids = [];
-
-        switch ( current_action() ) {
-            case 'wp_ajax_woocommerce_grant_access_to_download':
-                $order_ids[] = absint( $request['order_id'] ?? 0 );
-                $product_ids = array_filter( array_map( 'absint', (array) ( $request['product_ids'] ?? [] ) ) );
-                break;
-
-            case 'wp_ajax_woocommerce_revoke_access_to_download':
-                // The posted order_id is not trusted; resolve the order from the permission itself, and an unknown permission (which throws) is not the vendor's.
-                try {
-                    $order_ids[] = ( new \WC_Customer_Download( absint( $request['permission_id'] ?? 0 ) ) )->get_order_id();
-                } catch ( \Exception $e ) {
-                    $order_ids[] = 0;
-                }
-                break;
-
-            case 'wp_ajax_woocommerce_add_order_note':
-                $order_ids[] = absint( $request['post_id'] ?? 0 );
-                break;
-
-            case 'wp_ajax_woocommerce_delete_order_note':
-                // Resolve the order from the note; a bare note_id would otherwise delete any comment.
-                $note        = get_comment( absint( $request['note_id'] ?? 0 ) );
-                $order_ids[] = ( $note && 'order_note' === $note->comment_type ) ? (int) $note->comment_post_ID : 0;
-                break;
-
-            case 'wp_ajax_woocommerce_delete_refund':
-                // A refund is deleted by its own id, so the order it belongs to is the one checked.
-                foreach ( (array) ( $request['refund_id'] ?? 0 ) as $refund_id ) {
-                    $refund      = wc_get_order( absint( $refund_id ) );
-                    $order_ids[] = $refund instanceof \WC_Order_Refund ? $refund->get_parent_id() : 0;
-                }
-                break;
-
-            case 'wp_ajax_woocommerce_remove_order_tax':
-                // The tax row is deleted by its own id, whichever order is posted with it.
-                $order_ids = [ absint( $request['order_id'] ?? 0 ), wc_get_order_id_by_order_item_id( absint( $request['rate_id'] ?? 0 ) ) ];
-                break;
-
-            default:
-                // WooCommerce saves and removes the posted item rows by their own ids, so each row's order is checked along with the posted one.
-                parse_str( is_string( $request['items'] ?? null ) ? $request['items'] : '', $rows );
-                $row_ids   = array_merge( (array) ( $rows['order_item_id'] ?? [] ), (array) ( $rows['shipping_method_id'] ?? [] ), (array) ( $request['order_item_ids'] ?? [] ) );
-                $order_ids = array_merge( [ absint( $request['order_id'] ?? 0 ) ], array_map( 'wc_get_order_id_by_order_item_id', array_map( 'absint', $row_ids ) ) );
-                break;
-        }
-
-        foreach ( array_unique( $order_ids ) as $order_id ) {
-            if ( ! $order_id || ! dokan_is_seller_has_order( dokan_get_current_user_id(), $order_id ) ) {
-                wp_die( -1 );
-            }
-        }
-
-        // Granting must only ever expose the vendor's own downloadable files.
-        foreach ( $product_ids as $product_id ) {
-            if ( ! dokan_is_product_author( $product_id ) ) {
-                wp_die( -1 );
-            }
+    public function block_vendor_order_editor_ajax() {
+        // Vendors and their staff manage orders through Dokan's own ownership-checked handlers, never WooCommerce's order editor.
+        if ( ! current_user_can( 'edit_others_shop_orders' ) && ! current_user_can( 'manage_woocommerce' ) ) {
+            wp_die( -1 );
         }
     }
 
