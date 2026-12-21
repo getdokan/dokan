@@ -4,6 +4,8 @@
  * Wrapper functions to keep BackWards compatibility with WC 2.6 and older versions
  */
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Get product method made backwards compatible
  *

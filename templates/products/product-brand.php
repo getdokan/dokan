@@ -8,6 +8,8 @@
  *
  * @var array $product_brands List of product brands
  */
+
+defined( 'ABSPATH' ) || exit;
 ?>
 
 <div class="dokan-form-group">

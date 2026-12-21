@@ -2,6 +2,8 @@
 /**
  * Template Name: My Orders
  */
+
+defined( 'ABSPATH' ) || exit;
 ?>
 
 

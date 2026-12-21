@@ -3,6 +3,8 @@
 use WeDevs\Dokan\Cache;
 use WeDevs\Dokan\Utilities\OrderUtil;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Dokan Admin menu position
  *

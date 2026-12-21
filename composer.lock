@@ -1161,16 +1161,16 @@
         },
         {
             "name": "phpcompatibility/phpcompatibility-paragonie",
-            "version": "2.0.0-alpha4",
+            "version": "2.0.0-alpha5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/PHPCompatibility/PHPCompatibilityParagonie.git",
-                "reference": "a614da15c6c1ad899124cef27b6b160f8afc1773"
+                "reference": "3ebbaa32c1cebee655b9473f209460f903f812f6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/PHPCompatibility/PHPCompatibilityParagonie/zipball/a614da15c6c1ad899124cef27b6b160f8afc1773",
-                "reference": "a614da15c6c1ad899124cef27b6b160f8afc1773",
+                "url": "https://api.github.com/repos/PHPCompatibility/PHPCompatibilityParagonie/zipball/3ebbaa32c1cebee655b9473f209460f903f812f6",
+                "reference": "3ebbaa32c1cebee655b9473f209460f903f812f6",
                 "shasum": ""
             },
             "require": {
@@ -1228,7 +1228,7 @@
                     "type": "thanks_dev"
                 }
             ],
-            "time": "2026-12-06T03:32:12+00:00"
+            "time": "2026-12-15T19:40:44+00:00"
         },
         {
             "name": "phpcompatibility/phpcompatibility-wp",
@@ -1236,12 +1236,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/PHPCompatibility/PHPCompatibilityWP.git",
-                "reference": "d77eda96cc8fd4a458d13f5e4a430fa14ddf9412"
+                "reference": "b337549d3e771ee7ba9fc11f1c661f16b56cfc4d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/PHPCompatibility/PHPCompatibilityWP/zipball/d77eda96cc8fd4a458d13f5e4a430fa14ddf9412",
-                "reference": "d77eda96cc8fd4a458d13f5e4a430fa14ddf9412",
+                "url": "https://api.github.com/repos/PHPCompatibility/PHPCompatibilityWP/zipball/b337549d3e771ee7ba9fc11f1c661f16b56cfc4d",
+                "reference": "b337549d3e771ee7ba9fc11f1c661f16b56cfc4d",
                 "shasum": ""
             },
             "require": {
@@ -1296,7 +1296,7 @@
                     "type": "thanks_dev"
                 }
             ],
-            "time": "2026-12-06T03:43:54+00:00"
+            "time": "2026-12-21T04:36:12+00:00"
         },
         {
             "name": "phpcsstandards/phpcsextra",
@@ -3825,16 +3825,16 @@
         },
         {
             "name": "symfony/string",
-            "version": "v5.4.47",
+            "version": "v5.4.59",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/string.git",
-                "reference": "136ca7d72f72b599f2631aca474a4f8e26719799"
+                "reference": "f5266c4b64a048d78ef724d5dc4be0e92ca2a89f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/string/zipball/136ca7d72f72b599f2631aca474a4f8e26719799",
-                "reference": "136ca7d72f72b599f2631aca474a4f8e26719799",
+                "url": "https://api.github.com/repos/symfony/string/zipball/f5266c4b64a048d78ef724d5dc4be0e92ca2a89f",
+                "reference": "f5266c4b64a048d78ef724d5dc4be0e92ca2a89f",
                 "shasum": ""
             },
             "require": {
@@ -3891,7 +3891,7 @@
                 "utf8"
             ],
             "support": {
-                "source": "https://github.com/symfony/string/tree/v5.4.47"
+                "source": "https://github.com/symfony/string/tree/v5.4.59"
             },
             "funding": [
                 {
@@ -3903,11 +3903,15 @@
                     "type": "github"
                 },
                 {
+                    "url": "https://github.com/nicolas-grekas",
+                    "type": "github"
+                },
+                {
                     "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
                     "type": "tidelift"
                 }
             ],
-            "time": "2024-11-10T20:33:58+00:00"
+            "time": "2026-12-09T10:53:55+00:00"
         },
         {
             "name": "tareq1988/wp-php-cs-fixer",
@@ -4003,12 +4007,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/WordPress/WordPress-Coding-Standards.git",
-                "reference": "a36a4b4d41523198424277ccbca2aafe69bab897"
+                "reference": "6ece984aa26d0c0fadd9feaa064c4418bed6f9c3"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/WordPress/WordPress-Coding-Standards/zipball/a36a4b4d41523198424277ccbca2aafe69bab897",
-                "reference": "a36a4b4d41523198424277ccbca2aafe69bab897",
+                "url": "https://api.github.com/repos/WordPress/WordPress-Coding-Standards/zipball/6ece984aa26d0c0fadd9feaa064c4418bed6f9c3",
+                "reference": "6ece984aa26d0c0fadd9feaa064c4418bed6f9c3",
                 "shasum": ""
             },
             "require": {
@@ -4062,7 +4066,7 @@
                     "type": "custom"
                 }
             ],
-            "time": "2026-12-05T23:47:16+00:00"
+            "time": "2026-12-21T04:40:43+00:00"
         },
         {
             "name": "wp-phpunit/wp-phpunit",

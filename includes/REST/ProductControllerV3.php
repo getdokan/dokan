@@ -342,6 +342,13 @@ class ProductControllerV3 extends WC_REST_Products_Controller {
      * @return WC_Data|WP_Error
      */
     protected function prepare_object_for_database( $request, $creating = false ) {
+        // WooCommerce writes each image's title, alt text and source in the parent call, so other stores' images are screened first.
+        $invalid = $this->screen_other_stores_images( $request, $creating );
+
+        if ( is_wp_error( $invalid ) ) {
+            return $invalid;
+        }
+
         $product = parent::prepare_object_for_database( $request, $creating );
 
         if ( is_wp_error( $product ) ) {
@@ -358,6 +365,12 @@ class ProductControllerV3 extends WC_REST_Products_Controller {
         $this->enforce_publish_moderation( $product, $creating || isset( $request['status'] ) );
 
         $product = $this->apply_image_positions( $product, $request );
+
+        $invalid = $this->validate_required_featured_image( $request, $product, $creating );
+
+        if ( is_wp_error( $invalid ) ) {
+            return $invalid;
+        }
 
         /**
          * Filters a vendor product prepared for the database, before it is saved.
@@ -409,6 +422,50 @@ class ProductControllerV3 extends WC_REST_Products_Controller {
     }
 
     /**
+     * Refuse another store's image, unless the product already has it, and leave that image's own details alone.
+     *
+     * @since 5.3.11
+     *
+     * @param WP_REST_Request $request  Full details about the request.
+     * @param bool            $creating Whether a new product is being created.
+     *
+     * @return true|WP_Error
+     */
+    protected function screen_other_stores_images( $request, bool $creating ) {
+        $images = $request['images'];
+
+        if ( ! is_array( $images ) || empty( $images ) ) {
+            return true;
+        }
+
+        $product     = $creating ? false : wc_get_product( (int) $request['id'] );
+        $current_ids = $product ? array_map( 'absint', array_merge( [ $product->get_image_id() ], $product->get_gallery_image_ids() ) ) : [];
+
+        foreach ( $images as $index => $image ) {
+            $attachment_id = is_array( $image ) ? absint( $image['id'] ?? 0 ) : 0;
+
+            if ( ! $attachment_id || dokan_current_store_owns_image( $attachment_id ) ) {
+                continue;
+            }
+
+            if ( ! in_array( $attachment_id, $current_ids, true ) ) {
+                return new WP_Error(
+                    'dokan_rest_product_invalid_image_owner',
+                    /* translators: %s: attachment id */
+                    sprintf( __( '#%s is an invalid image ID.', 'dokan-lite' ), $attachment_id ),
+                    [ 'status' => 403 ]
+                );
+            }
+
+            unset( $images[ $index ]['name'], $images[ $index ]['alt'], $images[ $index ]['src'] );
+        }
+
+        $request->set_param( 'images', $images );
+
+        return true;
+    }
+
+    /**
      * Restore the vendor's featured/gallery split after WooCommerce has consumed `images`.
      *
      * WooCommerce takes the featured image from array index 0, and its v3 images schema has no
@@ -456,6 +513,52 @@ class ProductControllerV3 extends WC_REST_Products_Controller {
         $product->set_gallery_image_ids( $gallery );
 
         return $product;
+    }
+
+    /**
+     * Reject a product saved without a featured image while the form marks "Feature Image" as required.
+     *
+     * @since 5.3.10
+     *
+     * @param WP_REST_Request $request  Full details about the request.
+     * @param WC_Data         $product  Product assembled from the request, not yet saved.
+     * @param bool            $creating Whether a new product is being created.
+     *
+     * @return WP_Error|null Error when the required image is missing, null otherwise.
+     */
+    protected function validate_required_featured_image( $request, $product, bool $creating ) {
+        // Updates that leave the images alone, such as a bulk status change, keep whatever the product already has.
+        if ( ! $product instanceof WC_Product || ( ! $creating && null === $request->get_param( 'images' ) ) ) {
+            return null;
+        }
+
+        // Read the image this save sets: some product types, such as Simple Auctions, override get_image_id() to read the stored thumbnail.
+        $changes  = $product->get_changes();
+        $image_id = array_key_exists( 'image_id', $changes ) ? $changes['image_id'] : $product->get_image_id( 'edit' );
+
+        if ( absint( $image_id ) > 0 ) {
+            return null;
+        }
+
+        $product_type = $product->get_type();
+        $field        = FormSchema::get_field( dokan()->product_editor->get_schema(), Elements::FEATURED_IMAGE_ID );
+
+        if ( ! $field || ! FormSchema::is_required( $field, $product_type ) || ! FormSchema::is_visible( $field, $product_type ) ) {
+            return null;
+        }
+
+        $label = FormSchema::get_label( $field, $product_type );
+        $label = '' !== $label ? $label : __( 'Feature Image', 'dokan-lite' );
+
+        return new WP_Error(
+            'dokan_rest_product_image_required',
+            sprintf(
+                /* translators: %s: label of the featured image field. */
+                __( '%s is required. Please upload a featured image.', 'dokan-lite' ),
+                $label
+            ),
+            [ 'status' => 400 ]
+        );
     }
 
     /**

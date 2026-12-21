@@ -2,6 +2,8 @@
 
 use WeDevs\Dokan\ProductCategory\Helper;
 
+defined( 'ABSPATH' ) || exit;
+
 ?>
 <script type="text/html" id="tmpl-dokan-add-new-product">
     <div id="dokan-add-new-product-popup" class="white-popup dokan-add-new-product-popup">

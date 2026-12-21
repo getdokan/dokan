@@ -25,6 +25,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Hooks {
 
     /**
+     * Hooks WooCommerce uses to update coupon usage counts.
+     *
+     * @since 5.3.10
+     */
+    private const COUPON_USAGE_HOOKS = [
+        'woocommerce_order_status_pending',
+        'woocommerce_order_status_completed',
+        'woocommerce_order_status_processing',
+        'woocommerce_order_status_on-hold',
+        'woocommerce_order_status_cancelled',
+        'woocommerce_order_status_failed',
+        'woocommerce_trash_order',
+    ];
+
+    /**
      * Load automatically when class initiate
      *
      * @since 3.0.0
@@ -62,11 +77,79 @@ class Hooks {
 
         // prevent stock reduction for parent orders
         add_filter( 'woocommerce_can_reduce_order_stock', [ $this, 'prevent_stock_reduction_for_parent_order' ], 10, 2 );
+        // ...and restoration: the sub-orders took the stock, so they give it back.
+        add_filter( 'woocommerce_can_restore_order_stock', [ $this, 'prevent_stock_restoration_for_parent_order' ], 10, 2 );
+
+        // count a coupon use once per checkout, on the parent order
+        foreach ( self::COUPON_USAGE_HOOKS as $hook ) {
+            if ( remove_action( $hook, 'wc_update_coupon_usage_counts' ) ) {
+                add_action( $hook, [ $this, 'update_coupon_usage_counts' ] );
+            }
+        }
 
         add_action( 'woocommerce_reduce_order_item_stock', [ $this, 'sync_parent_order_item_stock' ], 10, 3 );
 
         // TODO: This is for backward compatibility. It renames dokan_commission_meta key to _dokan_commission_meta. Remove this after few versions.
         add_filter( 'woocommerce_order_item_get__dokan_commission_meta', [ $this, 'get_dokan_commission_meta' ], 10, 2 );
+
+        // WooCommerce's order editor AJAX checks edit_shop_orders alone, which every vendor holds, so vendors lose it for those requests.
+        add_filter( 'user_has_cap', [ $this, 'remove_order_editor_cap_from_vendors' ], 10, 3 );
+    }
+
+    /**
+     * Take edit_shop_orders away from vendors on WooCommerce's order editor AJAX, so WooCommerce refuses the request itself.
+     *
+     * @since 5.3.11
+     *
+     * @param array $allcaps The user's capabilities.
+     * @param array $caps    Primitive capabilities the check requires.
+     * @param array $args    The requested capability, the user id and any object id.
+     *
+     * @return array
+     */
+    public function remove_order_editor_cap_from_vendors( $allcaps, $caps, $args ) {
+        if ( 'edit_shop_orders' !== $args[0] || ! wp_doing_ajax() || ! empty( $allcaps['edit_others_shop_orders'] ) || ! empty( $allcaps['manage_woocommerce'] ) ) {
+            return $allcaps;
+        }
+
+        /**
+         * Filters the WooCommerce order editor AJAX actions vendors and their staff are refused on.
+         *
+         * @since 5.3.11
+         *
+         * @param string[] $order_editor_actions AJAX action names.
+         */
+        $order_editor_actions = apply_filters(
+            'dokan_order_editor_ajax_actions',
+            [
+                'woocommerce_grant_access_to_download',
+                'woocommerce_revoke_access_to_download',
+                'woocommerce_add_order_note',
+                'woocommerce_delete_order_note',
+                'woocommerce_load_order_items',
+                'woocommerce_save_order_items',
+                'woocommerce_calc_line_taxes',
+                'woocommerce_add_order_item',
+                'woocommerce_add_order_fee',
+                'woocommerce_add_order_shipping',
+                'woocommerce_add_order_tax',
+                'woocommerce_add_coupon_discount',
+                'woocommerce_remove_order_coupon',
+                'woocommerce_remove_order_item',
+                'woocommerce_remove_order_tax',
+                'woocommerce_refund_line_items',
+                'woocommerce_delete_refund',
+            ]
+        );
+
+        $action = isset( $_REQUEST['action'] ) ? sanitize_key( wp_unslash( $_REQUEST['action'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only reads which AJAX action runs; WooCommerce verifies its nonce.
+
+        // Vendors and their staff manage orders through Dokan's own ownership-checked handlers, never WooCommerce's order editor.
+        if ( in_array( $action, (array) $order_editor_actions, true ) ) {
+            $allcaps['edit_shop_orders'] = false;
+        }
+
+        return $allcaps;
     }
 
     /**
@@ -211,7 +294,7 @@ class Hooks {
         // Define the default whitelist of allowed status transitions
         $default_whitelist = [
             'wc-pending'    => [ 'any' ],
-            'wc-on-hold'    => [ 'wc-pending', 'wc-on-hold', 'wc-processing', 'wc-completed', 'wc-failed' ],
+            'wc-on-hold'    => [ 'wc-pending', 'wc-on-hold', 'wc-processing', 'wc-completed', 'wc-failed', 'wc-cancelled' ],
             'wc-processing' => [ 'wc-completed', 'wc-failed', 'wc-cancelled', 'wc-refunded' ],
             'wc-completed'  => [ 'wc-refunded' ],
             'wc-failed'     => [ 'wc-pending', 'wc-on-hold', 'wc-processing', 'wc-failed', 'wc-cancelled' ],
@@ -582,6 +665,48 @@ class Hooks {
         }
 
         return $can_reduce;
+    }
+
+    /**
+     * Prevent stock restoration for parent orders.
+     *
+     * A parent order never reduces stock, but WooCommerce still flags it as
+     * stock-reduced and its items carry the `_reduced_stock` synced from the
+     * sub-orders. Restoring on the parent would return the stock a second time
+     * when its cancelled sub-orders restore their own.
+     *
+     * @since 5.3.10
+     *
+     * @param bool     $can_restore Whether stock can be restored.
+     * @param WC_Order $order       The order object.
+     *
+     * @return bool False if this is a parent order, true otherwise.
+     */
+    public function prevent_stock_restoration_for_parent_order( $can_restore, $order ) {
+        if ( $order instanceof WC_Order && $order->get_meta( 'has_sub_order' ) ) {
+            return false;
+        }
+
+        return $can_restore;
+    }
+
+    /**
+     * Update coupon usage counts, skipping sub-orders whose use the parent order counts.
+     *
+     * @since 5.3.10
+     *
+     * @param int $order_id Order ID.
+     *
+     * @return void
+     */
+    public function update_coupon_usage_counts( $order_id ) {
+        $order = wc_get_order( $order_id );
+
+        if ( $order && 'yes' === $order->get_meta( Manager::COUPON_USAGE_ON_PARENT_META ) ) {
+            return;
+        }
+
+        wc_update_coupon_usage_counts( $order_id );
     }
 
     /**

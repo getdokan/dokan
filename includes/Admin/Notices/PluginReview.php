@@ -76,7 +76,7 @@ class PluginReview {
                 [
                     'type'   => 'primary',
                     'text'   => __( 'Yes, You Deserve It', 'dokan-lite' ),
-                    'action' => esc_url( 'https://wordpress.org/support/plugin/dokan-lite/reviews/?filter=5#new-post' ),
+                    'action' => esc_url( 'https://wordpress.org/support/plugin/dokan-lite/reviews/#new-post' ),
                     'target' => '_blank',
                 ],
                 [

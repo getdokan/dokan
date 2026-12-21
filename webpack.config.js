@@ -149,6 +149,12 @@ const updatedConfig = {
                 loader: 'vue-loader',
             },
             {
+                // plugin-ui wraps its own text in the 'plugin-ui' text domain; WordPress only extracts and loads 'dokan-lite', so swap it while bundling.
+                test: /node_modules[\\/]@wedevs[\\/]plugin-ui[\\/]dist[\\/]index\.js$/,
+                loader: '@wedevs/plugin-ui/textdomain-loader',
+                options: { textDomain: 'dokan-lite' },
+            },
+            {
                 test: /\.(less)$/i,
                 use: [
                     MiniCssExtractPlugin.loader,

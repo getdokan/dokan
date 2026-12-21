@@ -11,6 +11,8 @@
  * @var array $statuses
  */
 
+defined( 'ABSPATH' ) || exit;
+
 $allow_shipment      = dokan_get_option( 'enabled', 'dokan_shipping_status_setting', 'off' );
 $wc_shipping_enabled = get_option( 'woocommerce_calc_shipping' ) === 'yes' ? true : false;
 ?>

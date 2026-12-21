@@ -31,8 +31,8 @@ class OwnershipGate {
      * Dokan capability required per object type and write context.
      *
      * An absent entry is a write the vendor model never grants below Store Admin — there is
-     * deliberately no `shop_order`/`create`, because orders are created by checkout, never by
-     * a Vendor.
+     * deliberately no `shop_order`/`create` or `delete`, because orders are created by checkout
+     * and never deleted by a Vendor.
      *
      * @var array<string, array<string, string>>
      */
@@ -44,9 +44,8 @@ class OwnershipGate {
             'batch'  => 'dokan_edit_product',
         ],
         'shop_order' => [
-            'edit'   => 'dokan_manage_order',
-            'delete' => 'dokan_manage_order',
-            'batch'  => 'dokan_manage_order',
+            'edit'  => 'dokan_manage_order',
+            'batch' => 'dokan_manage_order',
         ],
     ];
 
@@ -64,8 +63,9 @@ class OwnershipGate {
             'list' => 'dokan_view_product_menu',
         ],
         'shop_order' => [
-            'item' => 'dokan_view_order',
-            'list' => 'dokan_view_order_menu',
+            'item'    => 'dokan_view_order',
+            'list'    => 'dokan_view_order_menu',
+            'earning' => 'dokan_view_sales_overview',
         ],
     ];
 
@@ -182,7 +182,7 @@ class OwnershipGate {
      * @since 5.0.15
      *
      * @param string $object_type Post type: `product` or `shop_order`.
-     * @param string $view        `item` for a single record, `list` for a collection.
+     * @param string $view        `item` for a single record, `list` for a collection, `earning` for an order's earning split.
      *
      * @return bool
      */
@@ -202,7 +202,7 @@ class OwnershipGate {
          *
          * @param string $capability  Required capability, or an empty string for none.
          * @param string $object_type Post type being read.
-         * @param string $view        `item` for a single record, `list` for a collection.
+         * @param string $view        `item` for a single record, `list` for a collection, `earning` for an order's earning split.
          */
         $capability = (string) apply_filters(
             'dokan_ability_read_capability',
@@ -212,6 +212,22 @@ class OwnershipGate {
         );
 
         return '' === $capability || current_user_can( $capability );
+    }
+
+    /**
+     * Whether a refusal still needs explaining: a bare `false` on one of the named abilities,
+     * given to a Vendor or Vendor Staff in an Ability Context.
+     *
+     * @since 5.3.10
+     *
+     * @param mixed  $result         The permission decided so far.
+     * @param string $ability_name   The ability being checked.
+     * @param string $ability_prefix The abilities the caller explains, e.g. `woocommerce/order`.
+     *
+     * @return bool
+     */
+    public static function is_bare_vendor_refusal( $result, string $ability_name, string $ability_prefix ): bool {
+        return false === $result && 0 === strpos( $ability_name, $ability_prefix ) && RequestContext::is_vendor_ability_context();
     }
 
     /**

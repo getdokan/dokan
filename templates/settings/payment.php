@@ -6,6 +6,9 @@
  *
  * @package dokan
  */
+
+defined( 'ABSPATH' ) || exit;
+
 $has_methods = false;
 
 do_action( 'dokan_payment_settings_before_form', $current_user, $profile_info ); ?>

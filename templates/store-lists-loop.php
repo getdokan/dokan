@@ -23,6 +23,8 @@
  * @var array $args    Optional card display overrides, see the defaults below.
  */
 
+defined( 'ABSPATH' ) || exit;
+
 // Only the store listing block passes these; every other caller gets the full card.
 $card = wp_parse_args(
     isset( $args ) ? $args : [],

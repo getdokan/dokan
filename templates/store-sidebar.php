@@ -1,4 +1,6 @@
-<?php use WeDevs\Dokan\Utilities\MapUtil; ?>
+<?php use WeDevs\Dokan\Utilities\MapUtil;
+
+defined( 'ABSPATH' ) || exit; ?>
 <div id="dokan-secondary" class="dokan-store-sidebar" role="complementary">
     <?php if ( dokan_get_option( 'enable_theme_store_sidebar', 'dokan_appearance', 'off' ) === 'off' ) { ?>
 

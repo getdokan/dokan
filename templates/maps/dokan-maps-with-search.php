@@ -2,6 +2,8 @@
 
 use WeDevs\Dokan\Utilities\MapUtil;
 
+defined( 'ABSPATH' ) || exit;
+
 $source = dokan_get_option( 'map_api_source', 'dokan_appearance', 'google_maps' );
 
 if ( 'mapbox' === $source ) {

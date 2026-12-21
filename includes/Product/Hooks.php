@@ -32,6 +32,9 @@ class Hooks {
         add_action( 'woocommerce_new_product', [ $this, 'update_category_data_for_new_and_update_product' ], 10, 1 );
         add_action( 'woocommerce_update_product', [ $this, 'update_category_data_for_new_and_update_product' ], 10, 1 );
         add_filter( 'dokan_post_status', [ $this, 'set_product_status' ], 1, 2 );
+        // Keeps the priority it had in Dokan Pro, so it still has the last word over the callbacks at 1 and 2.
+        add_filter( 'dokan_post_status', [ $this, 'offer_publish_status' ], 3, 2 );
+        add_filter( 'dokan_get_default_product_status', [ $this, 'apply_product_status_setting' ], 10, 1 );
         add_action( 'dokan_new_product_added', [ $this, 'set_new_product_email_status' ], 1, 1 );
 
         // Add WooCommerce product brands support.
@@ -79,6 +82,9 @@ class Hooks {
         add_action( 'wp_ajax_woocommerce_add_variation', [ $this, 'block_variation_ajax_on_foreign_products' ], 1 );
         add_action( 'wp_ajax_woocommerce_link_all_variations', [ $this, 'block_variation_ajax_on_foreign_products' ], 1 );
         add_action( 'wp_ajax_woocommerce_remove_variations', [ $this, 'block_variation_ajax_on_foreign_products' ], 1 );
+
+        // WooCommerce's product search lists private products to anyone with read_private_products, which every vendor holds.
+        add_filter( 'woocommerce_json_search_found_products', [ $this, 'hide_other_stores_unpublished_products' ] );
     }
 
     /**
@@ -105,6 +111,33 @@ class Hooks {
                 wp_die( -1 );
             }
         }
+    }
+
+    /**
+     * Keep another store's unpublished products out of WooCommerce's product search.
+     *
+     * @since 5.3.11
+     *
+     * @param array $products Found products, as product ID => formatted name.
+     *
+     * @return array
+     */
+    public function hide_other_stores_unpublished_products( $products ) {
+        if ( ! is_array( $products ) || current_user_can( 'manage_woocommerce' ) ) {
+            return $products;
+        }
+
+        return array_filter(
+            $products,
+            function ( $product_id ) {
+                $parent_id = wp_get_post_parent_id( $product_id );
+                $parent_id = $parent_id ? $parent_id : $product_id;
+
+                // A store sees all of its own products; anyone else sees only what is live on the storefront.
+                return dokan_is_product_author( $parent_id ) || ( 'publish' === get_post_status( $product_id ) && 'publish' === get_post_status( $parent_id ) );
+            },
+            ARRAY_FILTER_USE_KEY
+        );
     }
 
     /**
@@ -577,6 +610,57 @@ class Hooks {
         }
 
         return $all_statuses;
+    }
+
+    /**
+     * Offer "Published" to a vendor whose products go live without review.
+     *
+     * @since 5.3.10 Moved from Dokan Pro.
+     *
+     * @param array $all_statuses Statuses the vendor can pick, as status => label.
+     * @param int   $product_id   Product ID.
+     *
+     * @return array
+     */
+    public function offer_publish_status( $all_statuses, $product_id ) {
+        $product = wc_get_product( $product_id );
+
+        if ( ! $product ) {
+            return $all_statuses;
+        }
+
+        $vendor_id = dokan_get_vendor_by_product( $product_id, true );
+
+        if ( 'publish' !== dokan_get_default_product_status( $vendor_id ) ) {
+            return $all_statuses;
+        }
+
+        $all_statuses['publish'] = dokan_get_post_status( 'publish' );
+
+        // A product that is waiting for review can stay there; any other one has no use for that status.
+        if ( 'pending' !== $product->get_status() ) {
+            unset( $all_statuses['pending'] );
+        }
+
+        return $all_statuses;
+    }
+
+    /**
+     * Apply the store-wide Product Status setting to the default status of a vendor's product.
+     *
+     * @since 5.3.10 Moved from Dokan Pro.
+     *
+     * @param string $status Default product status so far.
+     *
+     * @return string
+     */
+    public function apply_product_status_setting( $status ) {
+        // Direct Publishing already publishes; every other vendor follows the store-wide setting.
+        if ( 'publish' === $status ) {
+            return $status;
+        }
+
+        return dokan_get_option( 'product_status', 'dokan_selling', 'pending' );
     }
 
     /**

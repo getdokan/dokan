@@ -7,6 +7,8 @@
  *                  [dokan-vendor-onboarding-registration] shortcode.
  */
 
+defined( 'ABSPATH' ) || exit;
+
 if ( function_exists( 'wc_print_notices' ) ) {
     wc_print_notices();
 }
