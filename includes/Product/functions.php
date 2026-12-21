@@ -54,15 +54,12 @@ function dokan_save_product( $args ) {
     }
 
     // A vendor's live status comes from the marketplace's review rule, never from the request.
-    $requested_status = ! empty( $data['post_status'] ) ? sanitize_text_field( $data['post_status'] ) : '';
+    $post_status = ! empty( $data['post_status'] ) ? sanitize_text_field( $data['post_status'] ) : '';
 
-    if ( '' === $requested_status ) {
+    if ( '' === $post_status ) {
         $post_status = dokan_get_default_product_status();
-    } elseif ( in_array( $requested_status, [ 'publish', 'future' ], true ) && ! current_user_can( 'manage_woocommerce' ) ) {
-        $vendor_id   = dokan_get_current_user_id();
-        $post_status = dokan_is_seller_enabled( $vendor_id ) ? dokan_get_default_product_status( $vendor_id ) : 'pending';
-    } else {
-        $post_status = $requested_status;
+    } elseif ( in_array( $post_status, [ 'publish', 'future' ], true ) && ! current_user_can( 'manage_woocommerce' ) ) {
+        $post_status = dokan_is_seller_enabled( dokan_get_current_user_id() ) ? dokan_get_default_product_status() : 'pending';
     }
 
     $post_arr = [
@@ -391,7 +388,7 @@ function dokan_get_product_visibility_options() {
 function dokan_search_seller_products( $term, $user_ids = false, $type = '', $include_variations = false ) {
     global $wpdb;
 
-    // A vendor searches only their own store; a Store Admin searches every store.
+    // Only a Store Admin may search other vendors' stores.
     if ( ! current_user_can( 'manage_woocommerce' ) ) {
         $user_ids = [ dokan_get_current_user_id() ];
     }
@@ -445,21 +442,18 @@ function dokan_search_seller_products( $term, $user_ids = false, $type = '', $in
         // phpcs:enable
     );
 
-    if ( is_numeric( $term ) ) {
-        $post_id = absint( $term );
+    // A direct ID lookup follows the same store scope as the text search.
+    if ( is_numeric( $term ) && ( empty( $user_ids ) || in_array( (int) get_post_field( 'post_author', absint( $term ) ), array_map( 'absint', (array) $user_ids ), true ) ) ) {
+        $post_id   = absint( $term );
+        $post_type = get_post_type( $post_id );
 
-        // A direct ID lookup follows the same store scope as the text search.
-        if ( empty( $user_ids ) || in_array( (int) get_post_field( 'post_author', $post_id ), array_map( 'absint', (array) $user_ids ), true ) ) {
-            $post_type = get_post_type( $post_id );
-
-            if ( 'product_variation' === $post_type && $include_variations ) {
-                $product_ids[] = $post_id;
-            } elseif ( 'product' === $post_type ) {
-                $product_ids[] = $post_id;
-            }
-
-            $product_ids[] = wp_get_post_parent_id( $post_id );
+        if ( 'product_variation' === $post_type && $include_variations ) {
+            $product_ids[] = $post_id;
+        } elseif ( 'product' === $post_type ) {
+            $product_ids[] = $post_id;
         }
+
+        $product_ids[] = wp_get_post_parent_id( $post_id );
     }
 
     return wp_parse_id_list( $product_ids );
@@ -475,7 +469,6 @@ function dokan_search_seller_products( $term, $user_ids = false, $type = '', $in
  * @return bool
  */
 function dokan_products_array_filter_editable( $product ) {
-    // Only a vendor gets a product, and only from their own store; a Store Admin gets every store's products.
     return $product
         && is_a( $product, 'WC_Product' )
         && current_user_can( 'dokandar' )

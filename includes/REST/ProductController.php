@@ -1849,10 +1849,10 @@ class ProductController extends DokanRESTController {
 
             foreach ( $images as $image ) {
                 $attachment_id = isset( $image['id'] ) ? absint( $image['id'] ) : 0;
-                $owns_image    = 0 === $attachment_id || $this->current_store_owns_image( $attachment_id );
+                $foreign_image = $attachment_id && ! $this->current_store_owns_image( $attachment_id );
 
                 // A vendor keeps the images their product already has, but adds only their own store's images.
-                if ( ! $owns_image && ! in_array( $attachment_id, $current_ids, true ) ) {
+                if ( $foreign_image && ! in_array( $attachment_id, $current_ids, true ) ) {
                     /* translators: %s: attachment id */
                     throw new WC_REST_Exception( 'dokan_rest_product_invalid_image_owner', sprintf( esc_html__( '#%s is an invalid image ID.', 'dokan-lite' ), esc_html( $attachment_id ) ), 403 );
                 }
@@ -1884,7 +1884,7 @@ class ProductController extends DokanRESTController {
                 }
 
                 // Another user's image keeps its own title, alt text and source.
-                if ( ! $owns_image ) {
+                if ( $foreign_image ) {
                     continue;
                 }
 
@@ -1932,11 +1932,10 @@ class ProductController extends DokanRESTController {
             return true;
         }
 
-        // An image uploaded by Vendor Staff belongs to their Vendor's store.
         $author = (int) get_post_field( 'post_author', $attachment_id );
-        $store  = user_can( $author, 'vendor_staff' ) ? (int) get_user_meta( $author, '_vendor_id', true ) : $author;
 
-        return $store === dokan_get_current_user_id();
+        // A Vendor Staff upload belongs to their Vendor's store; an image with no uploader belongs to no store.
+        return $author > 0 && VendorUtil::get_vendor_id_for_user( $author ) === dokan_get_current_user_id();
     }
 
     /**
