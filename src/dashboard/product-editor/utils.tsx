@@ -118,8 +118,9 @@ function isEmptyDeep( val: any, seen?: WeakSet< object > ): boolean {
  * An extension whose blank value is meaningful should send a scalar — `{}` and `[ '' ]` read as empty.
  *
  * Backs both the `required` validation and the `empty`/`not_empty` dependency
- * comparisons. The one exception is a required image field: isFieldValueEmpty()
- * also reads an image with no attachment id as empty.
+ * comparisons. The exceptions are in isFieldValueEmpty(): a required image field
+ * with no attachment id, and a required attribute field with no named attribute
+ * that has values, both read as empty.
  *
  * @since 5.0.16
  *
@@ -130,7 +131,8 @@ export function isEmpty( val: any ): boolean {
 }
 
 /**
- * True if a field's value carries nothing, reading an image with no attachment id as empty.
+ * True if a field's value carries nothing, reading an image with no attachment id,
+ * or an attribute list with no named attribute that has values, as empty.
  *
  * @since 5.3.10
  *
@@ -141,6 +143,18 @@ export function isFieldValueEmpty( field: FormItem, val: any ): boolean {
     // The server sends a missing image as `{ id: 0, url: '' }`, which isEmpty() reads as filled.
     if ( field.variant === 'image' ) {
         return ! ( Number( val?.id ?? val ) > 0 );
+    }
+
+    // A new attribute row carries `visible`, `position` and other scalars before the vendor picks a value,
+    // and WooCommerce drops an attribute with no values on save, so only a named row with values counts.
+    if ( field.variant === 'attribute' ) {
+        return ! (
+            Array.isArray( val ) &&
+            val.some(
+                ( attr ) =>
+                    ! isEmpty( attr?.name ) && ! isEmpty( attr?.options )
+            )
+        );
     }
 
     return isEmpty( val );
