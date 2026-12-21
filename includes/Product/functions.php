@@ -53,7 +53,7 @@ function dokan_save_product( $args ) {
         return $error;
     }
 
-    // A vendor can't skip the moderation gate by posting a live status: clamp publish/future to what the vendor is entitled to (trusted vendors still go live); admins keep full control.
+    // A vendor's live status comes from the marketplace's review rule, never from the request.
     $requested_status = ! empty( $data['post_status'] ) ? sanitize_text_field( $data['post_status'] ) : '';
 
     if ( '' === $requested_status ) {
@@ -379,17 +379,19 @@ function dokan_get_product_visibility_options() {
 /**
  * Search product data for a term and users ids and return only ids.
  *
- * @param string $term
- * @param string $user_ids
- * @param string $type               of product
- * @param bool   $include_variations in search or not
+ * @since DOKAN_SINCE Everyone below a Store Admin is limited to their own store.
+ *
+ * @param string          $term
+ * @param int|int[]|false $user_ids           Vendors to search in; honoured for a Store Admin only.
+ * @param string          $type               of product
+ * @param bool            $include_variations in search or not
  *
  * @return array of ids
  */
 function dokan_search_seller_products( $term, $user_ids = false, $type = '', $include_variations = false ) {
     global $wpdb;
 
-    // Vendors may only search their own products; admins (manage_woocommerce) search across all vendors.
+    // A vendor searches only their own store; a Store Admin searches every store.
     if ( ! current_user_can( 'manage_woocommerce' ) ) {
         $user_ids = [ dokan_get_current_user_id() ];
     }
@@ -446,7 +448,7 @@ function dokan_search_seller_products( $term, $user_ids = false, $type = '', $in
     if ( is_numeric( $term ) ) {
         $post_id = absint( $term );
 
-        // Honour the same author scope for a direct ID lookup, so a vendor can't pull another vendor's product by its ID.
+        // A direct ID lookup follows the same store scope as the text search.
         if ( empty( $user_ids ) || in_array( (int) get_post_field( 'post_author', $post_id ), array_map( 'absint', (array) $user_ids ), true ) ) {
             $post_type = get_post_type( $post_id );
 
@@ -473,9 +475,10 @@ function dokan_search_seller_products( $term, $user_ids = false, $type = '', $in
  * @return bool
  */
 function dokan_products_array_filter_editable( $product ) {
-    // `dokandar` is a role cap that ignores the product ID, so require real authorship to drop another vendor's products (even ones reached by numeric ID); admins keep the role check.
+    // Only a vendor gets a product, and only from their own store; a Store Admin gets every store's products.
     return $product
         && is_a( $product, 'WC_Product' )
+        && current_user_can( 'dokandar' )
         && ( current_user_can( 'manage_woocommerce' ) || dokan_is_product_author( $product->get_id() ) );
 }
 

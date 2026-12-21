@@ -1844,20 +1844,17 @@ class ProductController extends DokanRESTController {
         $images = is_array( $images ) ? array_filter( $images ) : [];
 
         if ( ! empty( $images ) ) {
-            $gallery = [];
+            $gallery     = [];
+            $current_ids = array_map( 'absint', array_merge( [ $product->get_image_id() ], $product->get_gallery_image_ids() ) );
 
             foreach ( $images as $image ) {
                 $attachment_id = isset( $image['id'] ) ? absint( $image['id'] ) : 0;
+                $owns_image    = 0 === $attachment_id || $this->current_store_owns_image( $attachment_id );
 
-                // A vendor may only reuse an attachment from their own store, else they could hijack another user's image title/alt/source; admins exempt, and staff resolve to their vendor.
-                if ( $attachment_id && ! current_user_can( 'manage_woocommerce' ) ) {
-                    $image_author = (int) get_post_field( 'post_author', $attachment_id );
-                    $image_store  = user_can( $image_author, 'vendor_staff' ) ? (int) get_user_meta( $image_author, '_vendor_id', true ) : $image_author;
-
-                    if ( $image_store !== dokan_get_current_user_id() ) {
-                        /* translators: %s: attachment id */
-                        throw new WC_REST_Exception( 'dokan_rest_product_invalid_image_owner', sprintf( esc_html__( '#%s is an invalid image ID.', 'dokan-lite' ), esc_html( $attachment_id ) ), 403 );
-                    }
+                // A vendor keeps the images their product already has, but adds only their own store's images.
+                if ( ! $owns_image && ! in_array( $attachment_id, $current_ids, true ) ) {
+                    /* translators: %s: attachment id */
+                    throw new WC_REST_Exception( 'dokan_rest_product_invalid_image_owner', sprintf( esc_html__( '#%s is an invalid image ID.', 'dokan-lite' ), esc_html( $attachment_id ) ), 403 );
                 }
 
                 if ( 0 === $attachment_id && isset( $image['src'] ) ) {
@@ -1884,6 +1881,11 @@ class ProductController extends DokanRESTController {
                     $product->set_image_id( $attachment_id );
                 } else {
                     $gallery[] = $attachment_id;
+                }
+
+                // Another user's image keeps its own title, alt text and source.
+                if ( ! $owns_image ) {
+                    continue;
                 }
 
                 // Set the image alt if present.
@@ -1914,6 +1916,27 @@ class ProductController extends DokanRESTController {
         }
 
         return $product;
+    }
+
+    /**
+     * Whether an image belongs to the current user's store.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param int $attachment_id Attachment ID.
+     *
+     * @return bool
+     */
+    protected function current_store_owns_image( int $attachment_id ): bool {
+        if ( current_user_can( 'manage_woocommerce' ) ) {
+            return true;
+        }
+
+        // An image uploaded by Vendor Staff belongs to their Vendor's store.
+        $author = (int) get_post_field( 'post_author', $attachment_id );
+        $store  = user_can( $author, 'vendor_staff' ) ? (int) get_user_meta( $author, '_vendor_id', true ) : $author;
+
+        return $store === dokan_get_current_user_id();
     }
 
     /**
