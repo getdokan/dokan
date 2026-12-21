@@ -112,8 +112,12 @@ class Hooks {
                 break;
 
             case 'wp_ajax_woocommerce_revoke_access_to_download':
-                // The posted order_id is not trusted; resolve the order from the permission itself.
-                $order_ids[] = $this->get_download_permission_order_id( absint( $request['permission_id'] ?? 0 ) );
+                // The posted order_id is not trusted; resolve the order from the permission itself, and an unknown permission (which throws) is not the vendor's.
+                try {
+                    $order_ids[] = ( new \WC_Customer_Download( absint( $request['permission_id'] ?? 0 ) ) )->get_order_id();
+                } catch ( \Exception $e ) {
+                    $order_ids[] = 0;
+                }
                 break;
 
             case 'wp_ajax_woocommerce_add_order_note':
@@ -141,7 +145,6 @@ class Hooks {
 
             default:
                 // WooCommerce saves and removes the posted item rows by their own ids, so each row's order is checked along with the posted one.
-                $rows = [];
                 parse_str( is_string( $request['items'] ?? null ) ? $request['items'] : '', $rows );
                 $row_ids   = array_merge( (array) ( $rows['order_item_id'] ?? [] ), (array) ( $rows['shipping_method_id'] ?? [] ), (array) ( $request['order_item_ids'] ?? [] ) );
                 $order_ids = array_merge( [ absint( $request['order_id'] ?? 0 ) ], array_map( 'wc_get_order_id_by_order_item_id', array_map( 'absint', $row_ids ) ) );
@@ -159,28 +162,6 @@ class Hooks {
             if ( ! dokan_is_product_author( $product_id ) ) {
                 wp_die( -1 );
             }
-        }
-    }
-
-    /**
-     * Resolve the order id of a download permission, or 0 when it does not exist.
-     *
-     * @since DOKAN_SINCE
-     *
-     * @param int $permission_id
-     *
-     * @return int
-     */
-    protected function get_download_permission_order_id( $permission_id ) {
-        if ( ! $permission_id ) {
-            return 0;
-        }
-
-        try {
-            // WC_Customer_Download throws on an unknown id; an unknown permission is simply not the vendor's.
-            return ( new \WC_Customer_Download( $permission_id ) )->get_order_id();
-        } catch ( \Exception $e ) {
-            return 0;
         }
     }
 

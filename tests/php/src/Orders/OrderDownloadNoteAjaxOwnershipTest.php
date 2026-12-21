@@ -76,13 +76,7 @@ class OrderDownloadNoteAjaxOwnershipTest extends DokanTestCase {
      * A download-permission row on the given order and product.
      */
     protected function create_permission( int $order_id, int $product_id ): int {
-        $permission = new \WC_Customer_Download();
-        $permission->set_order_id( $order_id );
-        $permission->set_product_id( $product_id );
-        $permission->set_download_id( wp_generate_uuid4() );
-        $permission->set_user_email( 'customer@example.test' );
-
-        return $permission->save();
+        return wc_downloadable_file_permission( wp_generate_uuid4(), $product_id, wc_get_order( $order_id ) );
     }
 
     public function test_a_vendor_cannot_grant_on_a_foreign_order_or_for_a_foreign_product(): void {
@@ -92,16 +86,16 @@ class OrderDownloadNoteAjaxOwnershipTest extends DokanTestCase {
         $action          = 'wp_ajax_woocommerce_grant_access_to_download';
 
         // Another vendor cannot grant on this order at all.
-        $this->assertTrue( $this->is_denied( $this->seller_id2, $action, [ 'order_id' => $owner_order, 'product_ids' => [ $owner_product ], 'loop' => 0 ] ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+        $this->assertTrue( $this->is_denied( $this->seller_id2, $action, [ 'order_id' => $owner_order, 'product_ids' => [ $owner_product ] ] ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 
         // Nor with a product of their own.
-        $this->assertTrue( $this->is_denied( $this->seller_id2, $action, [ 'order_id' => $owner_order, 'product_ids' => [ $foreign_product ], 'loop' => 0 ] ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+        $this->assertTrue( $this->is_denied( $this->seller_id2, $action, [ 'order_id' => $owner_order, 'product_ids' => [ $foreign_product ] ] ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 
         // The owner cannot slip a foreign product into their own order.
-        $this->assertTrue( $this->is_denied( $this->seller_id1, $action, [ 'order_id' => $owner_order, 'product_ids' => [ $owner_product, $foreign_product ], 'loop' => 0 ] ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+        $this->assertTrue( $this->is_denied( $this->seller_id1, $action, [ 'order_id' => $owner_order, 'product_ids' => [ $owner_product, $foreign_product ] ] ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 
         // The owner may grant their own product on their own order.
-        $this->assertFalse( $this->is_denied( $this->seller_id1, $action, [ 'order_id' => $owner_order, 'product_ids' => [ $owner_product ], 'loop' => 0 ] ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+        $this->assertFalse( $this->is_denied( $this->seller_id1, $action, [ 'order_id' => $owner_order, 'product_ids' => [ $owner_product ] ] ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
     }
 
     public function test_a_vendor_cannot_revoke_a_foreign_permission(): void {
@@ -113,20 +107,20 @@ class OrderDownloadNoteAjaxOwnershipTest extends DokanTestCase {
         $action        = 'wp_ajax_woocommerce_revoke_access_to_download';
 
         // The posted order_id is the attacker's own; the guard must resolve ownership from the permission.
-        $this->assertTrue( $this->is_denied( $this->seller_id1, $action, [ 'permission_id' => $foreign_perm, 'order_id' => $owner_order, 'product_id' => $owner_product, 'download_id' => 'x' ] ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+        $this->assertTrue( $this->is_denied( $this->seller_id1, $action, [ 'permission_id' => $foreign_perm, 'order_id' => $owner_order ] ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 
-        $this->assertFalse( $this->is_denied( $this->seller_id1, $action, [ 'permission_id' => $owner_perm, 'order_id' => $owner_order, 'product_id' => $owner_product, 'download_id' => 'x' ] ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+        $this->assertFalse( $this->is_denied( $this->seller_id1, $action, [ 'permission_id' => $owner_perm, 'order_id' => $owner_order ] ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 
         // A permission id that has no row must be denied, not fatal (WC_Customer_Download throws on it).
-        $this->assertTrue( $this->is_denied( $this->seller_id1, $action, [ 'permission_id' => 999999, 'order_id' => $owner_order, 'product_id' => $owner_product, 'download_id' => 'x' ] ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+        $this->assertTrue( $this->is_denied( $this->seller_id1, $action, [ 'permission_id' => 999999, 'order_id' => $owner_order ] ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
     }
 
     public function test_a_vendor_cannot_add_a_note_to_a_foreign_order(): void {
         $owner_order = $this->create_single_vendor_order( $this->seller_id1 );
         $action      = 'wp_ajax_woocommerce_add_order_note';
 
-        $this->assertTrue( $this->is_denied( $this->seller_id2, $action, [ 'post_id' => $owner_order, 'note' => 'x', 'note_type' => 'private' ] ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
-        $this->assertFalse( $this->is_denied( $this->seller_id1, $action, [ 'post_id' => $owner_order, 'note' => 'x', 'note_type' => 'private' ] ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+        $this->assertTrue( $this->is_denied( $this->seller_id2, $action, [ 'post_id' => $owner_order ] ) );
+        $this->assertFalse( $this->is_denied( $this->seller_id1, $action, [ 'post_id' => $owner_order ] ) );
     }
 
     public function test_a_vendor_cannot_delete_a_foreign_note_or_any_other_comment(): void {
@@ -148,8 +142,8 @@ class OrderDownloadNoteAjaxOwnershipTest extends DokanTestCase {
         $admin_id      = $this->factory()->user->create( [ 'role' => 'administrator' ] );
         $staff_id      = $this->create_vendor_staff( $this->seller_id1 );
         $grant         = 'wp_ajax_woocommerce_grant_access_to_download';
-        $own_payload   = [ 'order_id' => $owner_order, 'product_ids' => [ $owner_product ], 'loop' => 0 ]; // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
-        $foreign       = [ 'order_id' => $foreign_order, 'product_ids' => [], 'loop' => 0 ]; // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+        $own_payload   = [ 'order_id' => $owner_order, 'product_ids' => [ $owner_product ] ]; // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+        $foreign       = [ 'order_id' => $foreign_order, 'product_ids' => [] ]; // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 
         // A store admin bypasses the guard, even on another vendor's order.
         $this->assertFalse( $this->is_denied( $admin_id, $grant, $foreign ) );
@@ -245,10 +239,5 @@ class OrderDownloadNoteAjaxOwnershipTest extends DokanTestCase {
         foreach ( $actions as $action ) {
             $this->assertSame( 1, has_action( 'wp_ajax_woocommerce_' . $action, [ dokan()->order_controller->hooks, 'block_order_ajax_on_foreign_orders' ] ), $action );
         }
-    }
-
-    public function tear_down() {
-        wp_set_current_user( 0 );
-        parent::tear_down();
     }
 }
