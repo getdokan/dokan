@@ -105,7 +105,7 @@ class Hooks implements Hookable {
         }
 
         $variation = get_post( $variation_id );
-        $vendor_id = $variation && $variation->post_parent ? (int) get_post_field( 'post_author', $variation->post_parent ) : 0;
+        $vendor_id = $variation && $variation->post_parent ? (int) dokan_get_vendor_by_product( $variation->post_parent, true ) : 0;
 
         if ( ! $vendor_id || $vendor_id === (int) $variation->post_author ) {
             return;
@@ -216,9 +216,8 @@ class Hooks implements Hookable {
      * @return void
      */
     public function enqueue_scripts() {
-        global $wp;
-
-        if ( ! dokan_is_seller_dashboard() || ! isset( $wp->query_vars['products'] ) || ! dokan_is_variable_product_handled_by_lite() ) {
+        // Attribute rows are printed by the product form, its "?edit=1" page and the forms of other product types, such as booking.
+        if ( ! ( dokan_is_seller_dashboard() || dokan_is_product_edit_page() ) || ! dokan_is_variable_product_handled_by_lite() ) {
             return;
         }
 

@@ -42,7 +42,7 @@ The same marketplace later activates Dokan Pro. The variation rows gain weight, 
 ## Edge cases
 
 - **An older Dokan Pro.** With a Dokan Pro that still ships variable products, Lite's section, AJAX handlers, script and REST routes all stand down; the site behaves as before the move.
-- **A newer Dokan Pro with an older Lite.** Neither plugin runs the feature, so Dokan Pro shows an "update Dokan Lite" notice. Saving a product still keeps its attributes and variations; only the screens to edit them are missing until Lite is updated.
+- **A newer Dokan Pro with an older Lite.** That Lite has no `dokan_is_variable_product_handled_by_lite()`, so Dokan Pro keeps running its own copy of variable products, now deprecated, and shows an "update Dokan Lite" notice. Once Lite is updated, Dokan Pro runs none of that copy.
 - **Other admin-created types.** A grouped or external product the Store Admin creates in WP Admin keeps that type until the Vendor saves it in the legacy editor, which writes back the posted `product_type` (`lite:includes/Dashboard/Templates/Products.php::handle_product_update()`).
 
 ## Why
