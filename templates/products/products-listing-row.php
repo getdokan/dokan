@@ -263,7 +263,7 @@ $edit_url = dokan_edit_product_url( $post->ID );
          * @param string     $product_type
          * @param WC_Product $product
          */
-        echo wp_kses_post( apply_filters( 'dokan_product_listing_product_type', $product_type, $product ) );
+        echo apply_filters( 'dokan_product_listing_product_type', $product_type, $product ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The icon markup is built with escaped values above.
 
         /**
          * Fire an action to add extra content after product type column in product listing table

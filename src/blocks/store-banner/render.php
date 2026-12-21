@@ -64,7 +64,7 @@ if ( empty( $banner_url ) ) {
 
     printf(
         '<div %1$s><div class="wp-block-dokan-store-banner__placeholder" style="height:%2$dpx">%3$s</div></div>',
-        wp_kses_data( get_block_wrapper_attributes() ),
+        get_block_wrapper_attributes(), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_block_wrapper_attributes() returns escaped attributes.
         (int) $height,
         esc_html__( 'Store banner', 'dokan-lite' )
     );
@@ -132,7 +132,7 @@ if ( '' !== $dokan_overlay_color ) {
 
 printf(
     '<figure %1$s>%2$s%3$s</figure>',
-    wp_kses_data( get_block_wrapper_attributes( [ 'class' => '' !== $dokan_overlay ? 'has-overlay' : '' ] ) ),
+    get_block_wrapper_attributes( [ 'class' => '' !== $dokan_overlay ? 'has-overlay' : '' ] ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_block_wrapper_attributes() returns escaped attributes.
     $image, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above.
     $dokan_overlay // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above.
 );

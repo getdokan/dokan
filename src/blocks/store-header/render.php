@@ -97,6 +97,6 @@ if ( '' === trim( $header ) ) {
 
 printf(
     '<div %1$s>%2$s</div>',
-    wp_kses_data( get_block_wrapper_attributes( [ 'class' => 'is-header-' . $layout ] ) ),
+    get_block_wrapper_attributes( [ 'class' => 'is-header-' . $layout ] ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_block_wrapper_attributes() returns escaped attributes.
     $header // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered by the block renderer.
 );

@@ -105,7 +105,7 @@ if ( 'terms_and_conditions' === $current_tab ) {
 
     printf(
         '<div %1$s><div id="store-toc-wrapper"><div id="store-toc">%2$s</div></div></div>',
-        wp_kses_data( $dokan_tab_wrapper( 'store-toc-wrap' ) ),
+        $dokan_tab_wrapper( 'store-toc-wrap' ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_block_wrapper_attributes() returns escaped attributes.
         $dokan_toc_body // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above.
     );
 
@@ -137,7 +137,7 @@ if ( '' !== $current_tab && 'products' !== $current_tab ) {
     if ( '' !== trim( $tab_body ) ) {
         printf(
             '<div %1$s>%2$s</div>',
-            wp_kses_data( $dokan_tab_wrapper() ),
+            $dokan_tab_wrapper(), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_block_wrapper_attributes() returns escaped attributes.
             $tab_body // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped template parts by the listeners.
         );
 
@@ -278,7 +278,7 @@ $dokan_products = ob_get_clean();
 
 printf(
     '<div %1$s>%2$s%3$s</div>',
-    wp_kses_data( $dokan_tab_wrapper() ),
+    $dokan_tab_wrapper(), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_block_wrapper_attributes() returns escaped attributes.
     $dokan_before_products, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped template parts by the listeners.
     $dokan_products // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped WooCommerce template parts.
 );

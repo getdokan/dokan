@@ -72,7 +72,7 @@ if ( ! $vendor->get_id() ) {
     if ( 'on' !== dokan_get_option( 'store_open_close', 'dokan_appearance', 'on' ) ) {
         printf(
             '<div %1$s><p class="dokan-info">%2$s</p></div>',
-            wp_kses_data( get_block_wrapper_attributes( [ 'class' => 'is-editor-placeholder' ] ) ),
+            get_block_wrapper_attributes( [ 'class' => 'is-editor-placeholder' ] ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_block_wrapper_attributes() returns escaped attributes.
             esc_html__( 'Opening hours are off in Dokan settings. This block won\'t show.', 'dokan-lite' )
         );
 
@@ -94,7 +94,7 @@ if ( ! $vendor->get_id() ) {
 
     printf(
         '<div %1$s><aside class="widget dokan-store-widget dokan-store-open-close">%2$s%3$s</aside></div>',
-        wp_kses_data( get_block_wrapper_attributes() ),
+        get_block_wrapper_attributes(), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_block_wrapper_attributes() returns escaped attributes.
         '' !== $widget_title ? '<h3 class="widget-title">' . esc_html( $widget_title ) . '</h3>' : '',
         ob_get_clean() // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by the template part.
     );
@@ -127,6 +127,6 @@ if ( '' === trim( $widget_output ) ) {
 
 printf(
     '<div %1$s>%2$s</div>',
-    wp_kses_data( get_block_wrapper_attributes() ),
+    get_block_wrapper_attributes(), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_block_wrapper_attributes() returns escaped attributes.
     $widget_output // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped widget templates.
 );
