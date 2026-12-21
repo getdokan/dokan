@@ -1,4 +1,5 @@
 <?php
+defined( 'ABSPATH' ) || exit;
 global $woocommerce;
 
 if ( $user_orders ) {

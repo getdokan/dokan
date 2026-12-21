@@ -237,11 +237,13 @@ if ( in_array( $attributes['iconSize'], [ 'small', 'large' ], true ) ) {
 
 printf(
     '<ul %1$s>%2$s</ul>',
-    get_block_wrapper_attributes(
-        [
-            'class' => implode( ' ', $dokan_info_classes ),
-            'style' => Styles::custom_properties( [ '--dokan-info-icon-color' => Styles::color( $attributes['iconColor'] ) ] ),
-        ]
+    wp_kses_data(
+        get_block_wrapper_attributes(
+            [
+                'class' => implode( ' ', $dokan_info_classes ),
+                'style' => Styles::custom_properties( [ '--dokan-info-icon-color' => Styles::color( $attributes['iconColor'] ) ] ),
+            ]
+        )
     ),
     $items // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each item is escaped as it is built.
 );

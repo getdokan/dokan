@@ -1,4 +1,5 @@
-<?php if ( ! empty( $search_query ) ) : ?>
+<?php defined( 'ABSPATH' ) || exit;
+if ( ! empty( $search_query ) ) : ?>
     <h2>
         <?php
         echo wp_kses_post(

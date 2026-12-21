@@ -76,7 +76,7 @@ if ( ! did_action( 'dokan_store_header_after_store_name' ) ) {
     );
 }
 
-printf( '<%1$s %2$s>', esc_html( $heading_tag ), get_block_wrapper_attributes() );
+printf( '<%1$s %2$s>', esc_html( $heading_tag ), wp_kses_data( get_block_wrapper_attributes() ) );
 
 if ( ! empty( $attributes['isLink'] ) ) {
     printf(

@@ -4,6 +4,8 @@ use WeDevs\Dokan\Utilities\ReportUtil;
 use WeDevs\Dokan\Dashboard\Templates\Dashboard;
 use WeDevs\Dokan\Admin\Dashboard\LegacySwitcher;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Sort navigation menu items by position
  *

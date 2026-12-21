@@ -94,6 +94,6 @@ if ( ! empty( $attributes['isLink'] ) ) {
 
 printf(
     '<div %1$s>%2$s</div>',
-    get_block_wrapper_attributes( [ 'class' => 'is-shape-' . $shape ] ),
+    wp_kses_data( get_block_wrapper_attributes( [ 'class' => 'is-shape-' . $shape ] ) ),
     $image // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above.
 );

@@ -4,6 +4,8 @@
  *
  * @var $trn_date array
  */
+
+defined( 'ABSPATH' ) || exit;
 $localized_date = dokan_format_date( $trn_date['from'] ) . ' - ' . dokan_format_date( $trn_date['to'] );
 ?>
 <form method="post" action="" id="reverse-withdrawal-filter-form" class="dokan-form-inline">

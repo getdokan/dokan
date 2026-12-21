@@ -6,6 +6,8 @@
  *
  * @package dokan
  */
+
+defined( 'ABSPATH' ) || exit;
 ?>
 
 <div class="dokan-page-help">

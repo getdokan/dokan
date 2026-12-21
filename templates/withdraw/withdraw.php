@@ -1,4 +1,5 @@
-<?php do_action( 'dokan_dashboard_wrap_start' ); ?>
+<?php defined( 'ABSPATH' ) || exit;
+do_action( 'dokan_dashboard_wrap_start' ); ?>
 
 <div class="dokan-dashboard-wrap">
 

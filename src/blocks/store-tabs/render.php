@@ -121,11 +121,13 @@ $buttons = did_action( 'dokan_after_store_tabs' ) ? '' : $resolver->render_in_st
 
 printf(
     '<nav %1$s><ul class="dokan-modules-button">%2$s</ul><ul class="dokan-store-tab-list">%3$s</ul></nav>',
-    get_block_wrapper_attributes(
-        [
-            'class' => 'dokan-store-tabs',
-            'style' => Styles::custom_properties( [ '--dokan-tab-active-color' => Styles::color( $attributes['activeColor'] ) ] ),
-        ]
+    wp_kses_data(
+        get_block_wrapper_attributes(
+            [
+                'class' => 'dokan-store-tabs',
+                'style' => Styles::custom_properties( [ '--dokan-tab-active-color' => Styles::color( $attributes['activeColor'] ) ] ),
+            ]
+        )
     ),
     $buttons, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped template parts by the listeners.
     $items // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each item is escaped as it is built.

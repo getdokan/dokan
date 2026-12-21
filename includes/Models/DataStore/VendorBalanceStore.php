@@ -84,10 +84,8 @@ class VendorBalanceStore extends BaseDataStore {
 
 		$query_statement = $this->get_query_statement();
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$earnings = $wpdb->get_var(
-			$query_statement
-		);
+		// Every clause above is prepared or esc_sql()-quoted when it is added.
+		$earnings = $wpdb->get_var( $query_statement ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
 		return floatval( $earnings );
 	}

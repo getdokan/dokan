@@ -7,6 +7,8 @@
  * @package dokan
  */
 
+defined( 'ABSPATH' ) || exit;
+
 $img_kses = apply_filters(
     'dokan_product_image_attributes', [
         'img' => [

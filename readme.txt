@@ -3,7 +3,7 @@ Contributors: tareq1988, dokaninc, wedevs, nizamuddinbabu
 Donate Link: https://dokan.co/wordpress/pricing/
 Tags: WooCommerce multivendor marketplace, multi seller, multi vendor, multivendor, multivendor marketplace
 Requires at least: 7.0
-Tested up to: 7.1
+Tested up to: 7.2
 WC requires at least: 8.5.0
 WC tested up to: 11.0.1
 Requires PHP: 7.4

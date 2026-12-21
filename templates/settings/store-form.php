@@ -5,6 +5,8 @@
  * @since 2.4
  */
 
+defined( 'ABSPATH' ) || exit;
+
 $gravatar_id  = ! empty( $profile_info['gravatar'] ) ? $profile_info['gravatar'] : 0;
 $gravatar_url = $gravatar_id ? wp_get_attachment_url( $gravatar_id ) : $default_avatar_url;
 $banner_id    = ! empty( $profile_info['banner'] ) ? $profile_info['banner'] : 0;

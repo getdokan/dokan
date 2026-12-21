@@ -10,6 +10,8 @@ use \WP_Query;
  *
  * @since 3.6.2
  */
+
+defined( 'ABSPATH' ) || exit;
 if ( ! class_exists( 'WC_Product_Importer', false ) ) {
     include_once WC_ABSPATH . 'includes/import/abstract-wc-product-importer.php';
 }

@@ -1,3 +1,4 @@
+<?php defined( 'ABSPATH' ) || exit; ?>
 <label class="dokan-w3 control-label"></label>
 <div class="dokan-w6" style="width: auto">
     <?php

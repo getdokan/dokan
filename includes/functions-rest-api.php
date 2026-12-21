@@ -1,4 +1,5 @@
 <?php
+defined( 'ABSPATH' ) || exit;
 if ( ! function_exists( 'dokan_rest_validate_store_id' ) ) {
     /**
      * This method will verify store id, will be used only with rest api validate callback

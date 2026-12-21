@@ -14,6 +14,8 @@
  * @var array  $args Optional text overrides from the store contact form block; empty keeps today's wording.
  */
 
+defined( 'ABSPATH' ) || exit;
+
 $form_text = wp_parse_args(
     isset( $args ) ? $args : [],
     [

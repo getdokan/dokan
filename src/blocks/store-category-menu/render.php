@@ -70,7 +70,7 @@ if ( ! $vendor->get_id() ) {
 
     printf(
         '<div %1$s><aside class="widget dokan-store-widget dokan-store-menu">%2$s<div class="store-cat-stack-dokan cat-drop-stack"><ul>%3$s</ul></div></aside></div>',
-        get_block_wrapper_attributes(),
+        wp_kses_data( get_block_wrapper_attributes() ),
         '' !== $widget_title ? '<h3 class="widget-title">' . esc_html( $widget_title ) . '</h3>' : '',
         wp_kses_post( $dokan_walker->walk( $vendor->get_store_categories(), 0, [] ) )
     );
@@ -100,6 +100,6 @@ if ( '' === trim( $widget_output ) ) {
 
 printf(
     '<div %1$s>%2$s</div>',
-    get_block_wrapper_attributes(),
+    wp_kses_data( get_block_wrapper_attributes() ),
     $widget_output // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped widget templates.
 );

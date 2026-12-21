@@ -2,6 +2,8 @@
 /**
  * @since 3.5.1
  */
+
+defined( 'ABSPATH' ) || exit;
 ?>
 <?php do_action( 'dokan_dashboard_wrap_start' ); ?>
 

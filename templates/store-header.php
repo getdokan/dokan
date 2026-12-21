@@ -1,4 +1,5 @@
 <?php
+defined( 'ABSPATH' ) || exit;
 $store_user    = dokan()->vendor->get( get_query_var( 'author' ) );
 $store_info    = $store_user->get_shop_info();
 $social_info   = $store_user->get_social_profiles();

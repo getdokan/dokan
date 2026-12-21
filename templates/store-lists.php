@@ -1,4 +1,5 @@
 <?php
+defined( 'ABSPATH' ) || exit;
 global $post;
 
 $pagination_base = empty( $post ) ? '' : str_replace( $post->ID, '%#%', esc_url( get_pagenum_link( $post->ID ) ) );

@@ -9,6 +9,8 @@
  * @package dokan
  */
 
+defined( 'ABSPATH' ) || exit;
+
 if ( $withdraw_requests ) :
     ?>
     <table class="dokan-table dokan-table-striped">

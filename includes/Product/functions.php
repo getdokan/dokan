@@ -7,6 +7,8 @@
 
 use WeDevs\Dokan\ProductCategory\Helper;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Dokan insert new product
  *

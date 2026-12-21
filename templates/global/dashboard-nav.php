@@ -1,4 +1,5 @@
 <?php
+defined( 'ABSPATH' ) || exit;
 $home_url     = home_url();
 $active_class = ' class="active"'
 ?>

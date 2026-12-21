@@ -1,4 +1,5 @@
 <?php
+defined( 'ABSPATH' ) || exit;
 global $woocommerce, $wpdb;
 
 if ( ! dokan_is_seller_has_order( dokan_get_current_user_id(), $order_id ) ) {

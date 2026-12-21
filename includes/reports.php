@@ -2,6 +2,8 @@
 
 use WeDevs\Dokan\Cache;
 
+defined( 'ABSPATH' ) || exit;
+
 if ( ! function_exists( 'dokan_get_order_report_data' ) ) :
 	/**
 	 * Generate SQL query and fetch the report data based on the arguments passed
@@ -232,7 +234,7 @@ if ( ! function_exists( 'dokan_get_order_report_data' ) ) :
 			$result = apply_filters( 'dokan_reports_get_order_report_data', $wpdb->$query_type( $query ), $data );
 
 			if ( $filter_range ) {
-				if ( $end_date == date( 'Y-m-d', current_time( 'timestamp' ) ) ) {
+				if ( $end_date == current_time( 'Y-m-d' ) ) {
 					$expiration = 60 * 60 * 1; // 1 hour
 				} else {
 					$expiration = 60 * 60 * 24; // 24 hour

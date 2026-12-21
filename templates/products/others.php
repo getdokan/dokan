@@ -1,4 +1,5 @@
 <?php
+defined( 'ABSPATH' ) || exit;
 $post_statuses = dokan_get_available_post_status( $post->ID );
 ?>
 
