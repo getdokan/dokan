@@ -6,6 +6,7 @@
  */
 
 defined( 'ABSPATH' ) || exit;
+
 $args = isset( $args ) ? $args : [];
 $width = $args['width'] ?? 20;
 $height = $args['height'] ?? 20;

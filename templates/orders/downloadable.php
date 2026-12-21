@@ -1,5 +1,6 @@
 <?php
 defined( 'ABSPATH' ) || exit;
+
 global $wpdb;
 ?>
 <div class="order_download_permissions wc-metaboxes-wrapper">

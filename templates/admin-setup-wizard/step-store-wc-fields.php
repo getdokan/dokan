@@ -1,5 +1,6 @@
 <?php
 defined( 'ABSPATH' ) || exit;
+
 $address        = WC()->countries->get_base_address();
 $address_2      = WC()->countries->get_base_address_2();
 $city           = WC()->countries->get_base_city();

@@ -15,6 +15,7 @@
  * @var string $product_status Product status
  */
 
+defined( 'ABSPATH' ) || exit;
 
 /**
  * Filter the product image attributes
@@ -23,8 +24,6 @@
  *
  * @param array $img_kses Image attributes
  */
-
-defined( 'ABSPATH' ) || exit;
 $img_kses = apply_filters(
     'dokan_product_image_attributes',
     [

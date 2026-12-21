@@ -5,13 +5,13 @@ namespace WeDevs\Dokan\DummyData;
 use \WP_Error;
 use \WP_Query;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Include dependencies.
  *
  * @since 3.6.2
  */
-
-defined( 'ABSPATH' ) || exit;
 if ( ! class_exists( 'WC_Product_Importer', false ) ) {
     include_once WC_ABSPATH . 'includes/import/abstract-wc-product-importer.php';
 }
