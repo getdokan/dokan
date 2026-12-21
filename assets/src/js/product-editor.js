@@ -338,7 +338,8 @@
         },
 
         loadSelect2() {
-            $( '.dokan-select2' ).select2( {
+            // Enhance select fields only.
+            $( 'select.dokan-select2' ).select2( {
                 language: {
                     noResults() {
                         return dokan.i18n_no_result_found;
