@@ -73,10 +73,22 @@ class Hooks {
         add_action( 'wp_ajax_woocommerce_revoke_access_to_download', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
         add_action( 'wp_ajax_woocommerce_add_order_note', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
         add_action( 'wp_ajax_woocommerce_delete_order_note', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
+        add_action( 'wp_ajax_woocommerce_load_order_items', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
+        add_action( 'wp_ajax_woocommerce_save_order_items', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
+        add_action( 'wp_ajax_woocommerce_calc_line_taxes', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
+        add_action( 'wp_ajax_woocommerce_add_order_item', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
+        add_action( 'wp_ajax_woocommerce_add_order_fee', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
+        add_action( 'wp_ajax_woocommerce_add_order_shipping', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
+        add_action( 'wp_ajax_woocommerce_add_order_tax', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
+        add_action( 'wp_ajax_woocommerce_add_coupon_discount', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
+        add_action( 'wp_ajax_woocommerce_remove_order_coupon', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
+        add_action( 'wp_ajax_woocommerce_remove_order_item', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
+        add_action( 'wp_ajax_woocommerce_remove_order_tax', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
+        add_action( 'wp_ajax_woocommerce_delete_refund', [ $this, 'block_order_ajax_on_foreign_orders' ], 1 );
     }
 
     /**
-     * Stop WooCommerce's download-permission and order-note AJAX when it targets another vendor's order.
+     * Stop WooCommerce's order AJAX when it targets another vendor's order.
      *
      * @since DOKAN_SINCE
      *
@@ -89,33 +101,56 @@ class Hooks {
         }
 
         $request     = wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce verifies its nonce right after this.
-        $order_id    = 0;
+        $order_ids   = [];
         $product_ids = [];
 
         switch ( current_action() ) {
             case 'wp_ajax_woocommerce_grant_access_to_download':
-                $order_id    = absint( $request['order_id'] ?? 0 );
+                $order_ids[] = absint( $request['order_id'] ?? 0 );
                 $product_ids = array_filter( array_map( 'absint', (array) ( $request['product_ids'] ?? [] ) ) );
                 break;
 
             case 'wp_ajax_woocommerce_revoke_access_to_download':
                 // The posted order_id is not trusted; resolve the order from the permission itself.
-                $order_id = $this->get_download_permission_order_id( absint( $request['permission_id'] ?? 0 ) );
+                $order_ids[] = $this->get_download_permission_order_id( absint( $request['permission_id'] ?? 0 ) );
                 break;
 
             case 'wp_ajax_woocommerce_add_order_note':
-                $order_id = absint( $request['post_id'] ?? 0 );
+                $order_ids[] = absint( $request['post_id'] ?? 0 );
                 break;
 
             case 'wp_ajax_woocommerce_delete_order_note':
                 // Resolve the order from the note; a bare note_id would otherwise delete any comment.
-                $note     = get_comment( absint( $request['note_id'] ?? 0 ) );
-                $order_id = ( $note && 'order_note' === $note->comment_type ) ? (int) $note->comment_post_ID : 0;
+                $note        = get_comment( absint( $request['note_id'] ?? 0 ) );
+                $order_ids[] = ( $note && 'order_note' === $note->comment_type ) ? (int) $note->comment_post_ID : 0;
+                break;
+
+            case 'wp_ajax_woocommerce_delete_refund':
+                // A refund is deleted by its own id, so the order it belongs to is the one checked.
+                foreach ( (array) ( $request['refund_id'] ?? 0 ) as $refund_id ) {
+                    $refund      = wc_get_order( absint( $refund_id ) );
+                    $order_ids[] = $refund instanceof \WC_Order_Refund ? $refund->get_parent_id() : 0;
+                }
+                break;
+
+            case 'wp_ajax_woocommerce_remove_order_tax':
+                // The tax row is deleted by its own id, whichever order is posted with it.
+                $order_ids = [ absint( $request['order_id'] ?? 0 ), wc_get_order_id_by_order_item_id( absint( $request['rate_id'] ?? 0 ) ) ];
+                break;
+
+            default:
+                // WooCommerce saves the posted item rows by their own ids, so each row's order is checked along with the posted one.
+                $rows = [];
+                parse_str( is_string( $request['items'] ?? null ) ? $request['items'] : '', $rows );
+                $row_ids   = array_merge( (array) ( $rows['order_item_id'] ?? [] ), (array) ( $rows['shipping_method_id'] ?? [] ) );
+                $order_ids = array_merge( [ absint( $request['order_id'] ?? 0 ) ], array_map( 'wc_get_order_id_by_order_item_id', array_map( 'absint', $row_ids ) ) );
                 break;
         }
 
-        if ( ! $order_id || ! dokan_is_seller_has_order( dokan_get_current_user_id(), $order_id ) ) {
-            wp_die( -1 );
+        foreach ( array_unique( $order_ids ) as $order_id ) {
+            if ( ! $order_id || ! dokan_is_seller_has_order( dokan_get_current_user_id(), $order_id ) ) {
+                wp_die( -1 );
+            }
         }
 
         // Granting must only ever expose the vendor's own downloadable files.
