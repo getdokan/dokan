@@ -3,7 +3,6 @@
 namespace WeDevs\Dokan\Test\Orders;
 
 use WeDevs\Dokan\Test\DokanTestCase;
-use WPAjaxDieStopException;
 
 /**
  * Vendors must not reach WooCommerce's order editor AJAX.
@@ -17,69 +16,71 @@ use WPAjaxDieStopException;
 class WooCommerceOrderEditorAjaxTest extends DokanTestCase {
 
     /**
-     * Whether the guard stops a request from the given user.
+     * WooCommerce's order editor AJAX actions.
      */
-    protected function is_denied( int $user_id ): bool {
-        wp_set_current_user( $user_id );
+    const ORDER_EDITOR_ACTIONS = [
+        'woocommerce_grant_access_to_download',
+        'woocommerce_revoke_access_to_download',
+        'woocommerce_add_order_note',
+        'woocommerce_delete_order_note',
+        'woocommerce_load_order_items',
+        'woocommerce_save_order_items',
+        'woocommerce_calc_line_taxes',
+        'woocommerce_add_order_item',
+        'woocommerce_add_order_fee',
+        'woocommerce_add_order_shipping',
+        'woocommerce_add_order_tax',
+        'woocommerce_add_coupon_discount',
+        'woocommerce_remove_order_coupon',
+        'woocommerce_remove_order_item',
+        'woocommerce_remove_order_tax',
+        'woocommerce_refund_line_items',
+        'woocommerce_delete_refund',
+    ];
 
-        $die = static function () {
-            return static function () {
-                throw new WPAjaxDieStopException( 'denied' );
-            };
-        };
-        add_filter( 'wp_die_handler', $die );
-        add_filter( 'wp_die_ajax_handler', $die );
+    /**
+     * Whether the user holds edit_shop_orders while the given action is requested.
+     */
+    protected function can_edit_orders( int $user_id, string $action, bool $ajax = true ): bool {
+        wp_set_current_user( $user_id );
+        $_REQUEST['action'] = $action;
+
+        if ( $ajax ) {
+            add_filter( 'wp_doing_ajax', '__return_true' );
+        }
 
         try {
-            dokan()->order_controller->hooks->block_vendor_order_editor_ajax();
-
-            return false;
-        } catch ( WPAjaxDieStopException $e ) {
-            return true;
+            return current_user_can( 'edit_shop_orders' );
         } finally {
-            remove_filter( 'wp_die_handler', $die );
-            remove_filter( 'wp_die_ajax_handler', $die );
+            remove_filter( 'wp_doing_ajax', '__return_true' );
+            unset( $_REQUEST['action'] );
         }
     }
 
-    public function test_vendors_and_their_staff_are_refused(): void {
-        $this->assertTrue( $this->is_denied( $this->seller_id1 ) );
-        $this->assertTrue( $this->is_denied( $this->create_vendor_staff( $this->seller_id1 ) ) );
+    public function test_vendors_and_their_staff_lose_the_capability_on_every_order_editor_action(): void {
+        $staff_id = $this->create_vendor_staff( $this->seller_id1 );
+        get_userdata( $staff_id )->add_cap( 'edit_shop_orders' ); // Dokan Pro grants staff this capability.
+
+        foreach ( self::ORDER_EDITOR_ACTIONS as $action ) {
+            $this->assertFalse( $this->can_edit_orders( $this->seller_id1, $action ), $action );
+            $this->assertFalse( $this->can_edit_orders( $staff_id, $action ), $action );
+        }
     }
 
-    public function test_store_admins_pass(): void {
+    public function test_vendors_keep_the_capability_everywhere_else(): void {
+        // WooCommerce's customer search on the vendor's Create Booking page checks the same capability.
+        $this->assertTrue( $this->can_edit_orders( $this->seller_id1, 'woocommerce_json_search_customers' ) );
+        $this->assertTrue( $this->can_edit_orders( $this->seller_id1, 'woocommerce_add_order_note', false ) );
+    }
+
+    public function test_store_admins_keep_the_capability(): void {
         // WooCommerce opens the order screen for manage_woocommerce even without edit_others_shop_orders.
-        $manager_id = $this->factory()->user->create( [ 'role' => 'subscriber' ] );
-        get_userdata( $manager_id )->add_cap( 'manage_woocommerce' );
+        $manager = get_userdata( $this->factory()->user->create( [ 'role' => 'subscriber' ] ) );
+        $manager->add_cap( 'manage_woocommerce' );
+        $manager->add_cap( 'edit_shop_orders' );
 
-        $this->assertFalse( $this->is_denied( $this->factory()->user->create( [ 'role' => 'administrator' ] ) ) );
-        $this->assertFalse( $this->is_denied( $this->factory()->user->create( [ 'role' => 'shop_manager' ] ) ) );
-        $this->assertFalse( $this->is_denied( $manager_id ) );
-    }
-
-    public function test_the_guard_runs_before_woocommerce_on_every_order_editor_action(): void {
-        $actions = [
-            'grant_access_to_download',
-            'revoke_access_to_download',
-            'add_order_note',
-            'delete_order_note',
-            'load_order_items',
-            'save_order_items',
-            'calc_line_taxes',
-            'add_order_item',
-            'add_order_fee',
-            'add_order_shipping',
-            'add_order_tax',
-            'add_coupon_discount',
-            'remove_order_coupon',
-            'remove_order_item',
-            'remove_order_tax',
-            'refund_line_items',
-            'delete_refund',
-        ];
-
-        foreach ( $actions as $action ) {
-            $this->assertSame( 1, has_action( 'wp_ajax_woocommerce_' . $action, [ dokan()->order_controller->hooks, 'block_vendor_order_editor_ajax' ] ), $action );
+        foreach ( [ $this->factory()->user->create( [ 'role' => 'administrator' ] ), $this->factory()->user->create( [ 'role' => 'shop_manager' ] ), $manager->ID ] as $user_id ) {
+            $this->assertTrue( $this->can_edit_orders( $user_id, 'woocommerce_add_order_note' ) );
         }
     }
 }

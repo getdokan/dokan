@@ -68,38 +68,54 @@ class Hooks {
         // TODO: This is for backward compatibility. It renames dokan_commission_meta key to _dokan_commission_meta. Remove this after few versions.
         add_filter( 'woocommerce_order_item_get__dokan_commission_meta', [ $this, 'get_dokan_commission_meta' ], 10, 2 );
 
-        // WooCommerce's order editor AJAX checks edit_shop_orders alone, which every vendor holds, so vendors are stopped before its handlers run.
-        add_action( 'wp_ajax_woocommerce_grant_access_to_download', [ $this, 'block_vendor_order_editor_ajax' ], 1 );
-        add_action( 'wp_ajax_woocommerce_revoke_access_to_download', [ $this, 'block_vendor_order_editor_ajax' ], 1 );
-        add_action( 'wp_ajax_woocommerce_add_order_note', [ $this, 'block_vendor_order_editor_ajax' ], 1 );
-        add_action( 'wp_ajax_woocommerce_delete_order_note', [ $this, 'block_vendor_order_editor_ajax' ], 1 );
-        add_action( 'wp_ajax_woocommerce_load_order_items', [ $this, 'block_vendor_order_editor_ajax' ], 1 );
-        add_action( 'wp_ajax_woocommerce_save_order_items', [ $this, 'block_vendor_order_editor_ajax' ], 1 );
-        add_action( 'wp_ajax_woocommerce_calc_line_taxes', [ $this, 'block_vendor_order_editor_ajax' ], 1 );
-        add_action( 'wp_ajax_woocommerce_add_order_item', [ $this, 'block_vendor_order_editor_ajax' ], 1 );
-        add_action( 'wp_ajax_woocommerce_add_order_fee', [ $this, 'block_vendor_order_editor_ajax' ], 1 );
-        add_action( 'wp_ajax_woocommerce_add_order_shipping', [ $this, 'block_vendor_order_editor_ajax' ], 1 );
-        add_action( 'wp_ajax_woocommerce_add_order_tax', [ $this, 'block_vendor_order_editor_ajax' ], 1 );
-        add_action( 'wp_ajax_woocommerce_add_coupon_discount', [ $this, 'block_vendor_order_editor_ajax' ], 1 );
-        add_action( 'wp_ajax_woocommerce_remove_order_coupon', [ $this, 'block_vendor_order_editor_ajax' ], 1 );
-        add_action( 'wp_ajax_woocommerce_remove_order_item', [ $this, 'block_vendor_order_editor_ajax' ], 1 );
-        add_action( 'wp_ajax_woocommerce_remove_order_tax', [ $this, 'block_vendor_order_editor_ajax' ], 1 );
-        add_action( 'wp_ajax_woocommerce_refund_line_items', [ $this, 'block_vendor_order_editor_ajax' ], 1 );
-        add_action( 'wp_ajax_woocommerce_delete_refund', [ $this, 'block_vendor_order_editor_ajax' ], 1 );
+        // WooCommerce's order editor AJAX checks edit_shop_orders alone, which every vendor holds, so vendors lose it for those requests.
+        add_filter( 'user_has_cap', [ $this, 'remove_order_editor_cap_from_vendors' ], 10, 3 );
     }
 
     /**
-     * Keep WooCommerce's order editor AJAX to the users who may manage any order.
+     * Take edit_shop_orders away from vendors on WooCommerce's order editor AJAX, so WooCommerce refuses the request itself.
      *
      * @since DOKAN_SINCE
      *
-     * @return void
+     * @param array $allcaps The user's capabilities.
+     * @param array $caps    Primitive capabilities the check requires.
+     * @param array $args    The requested capability, the user id and any object id.
+     *
+     * @return array
      */
-    public function block_vendor_order_editor_ajax() {
-        // Vendors and their staff manage orders through Dokan's own ownership-checked handlers, never WooCommerce's order editor.
-        if ( ! current_user_can( 'edit_others_shop_orders' ) && ! current_user_can( 'manage_woocommerce' ) ) {
-            wp_die( -1 );
+    public function remove_order_editor_cap_from_vendors( $allcaps, $caps, $args ) {
+        if ( 'edit_shop_orders' !== $args[0] || ! wp_doing_ajax() || ! empty( $allcaps['edit_others_shop_orders'] ) || ! empty( $allcaps['manage_woocommerce'] ) ) {
+            return $allcaps;
         }
+
+        $order_editor_actions = [
+            'woocommerce_grant_access_to_download',
+            'woocommerce_revoke_access_to_download',
+            'woocommerce_add_order_note',
+            'woocommerce_delete_order_note',
+            'woocommerce_load_order_items',
+            'woocommerce_save_order_items',
+            'woocommerce_calc_line_taxes',
+            'woocommerce_add_order_item',
+            'woocommerce_add_order_fee',
+            'woocommerce_add_order_shipping',
+            'woocommerce_add_order_tax',
+            'woocommerce_add_coupon_discount',
+            'woocommerce_remove_order_coupon',
+            'woocommerce_remove_order_item',
+            'woocommerce_remove_order_tax',
+            'woocommerce_refund_line_items',
+            'woocommerce_delete_refund',
+        ];
+
+        $action = isset( $_REQUEST['action'] ) ? sanitize_key( wp_unslash( $_REQUEST['action'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only reads which AJAX action runs; WooCommerce verifies its nonce.
+
+        // Vendors and their staff manage orders through Dokan's own ownership-checked handlers, never WooCommerce's order editor.
+        if ( in_array( $action, $order_editor_actions, true ) ) {
+            $allcaps['edit_shop_orders'] = false;
+        }
+
+        return $allcaps;
     }
 
     /**
