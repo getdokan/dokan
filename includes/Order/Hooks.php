@@ -25,6 +25,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Hooks {
 
     /**
+     * Hooks WooCommerce uses to update coupon usage counts.
+     *
+     * @since 5.3.10
+     */
+    private const COUPON_USAGE_HOOKS = [
+        'woocommerce_order_status_pending',
+        'woocommerce_order_status_completed',
+        'woocommerce_order_status_processing',
+        'woocommerce_order_status_on-hold',
+        'woocommerce_order_status_cancelled',
+        'woocommerce_order_status_failed',
+        'woocommerce_trash_order',
+    ];
+
+    /**
      * Load automatically when class initiate
      *
      * @since 3.0.0
@@ -62,6 +77,15 @@ class Hooks {
 
         // prevent stock reduction for parent orders
         add_filter( 'woocommerce_can_reduce_order_stock', [ $this, 'prevent_stock_reduction_for_parent_order' ], 10, 2 );
+        // ...and restoration: the sub-orders took the stock, so they give it back.
+        add_filter( 'woocommerce_can_restore_order_stock', [ $this, 'prevent_stock_restoration_for_parent_order' ], 10, 2 );
+
+        // count a coupon use once per checkout, on the parent order
+        foreach ( self::COUPON_USAGE_HOOKS as $hook ) {
+            if ( remove_action( $hook, 'wc_update_coupon_usage_counts' ) ) {
+                add_action( $hook, [ $this, 'update_coupon_usage_counts' ] );
+            }
+        }
 
         add_action( 'woocommerce_reduce_order_item_stock', [ $this, 'sync_parent_order_item_stock' ], 10, 3 );
 
@@ -211,7 +235,7 @@ class Hooks {
         // Define the default whitelist of allowed status transitions
         $default_whitelist = [
             'wc-pending'    => [ 'any' ],
-            'wc-on-hold'    => [ 'wc-pending', 'wc-on-hold', 'wc-processing', 'wc-completed', 'wc-failed' ],
+            'wc-on-hold'    => [ 'wc-pending', 'wc-on-hold', 'wc-processing', 'wc-completed', 'wc-failed', 'wc-cancelled' ],
             'wc-processing' => [ 'wc-completed', 'wc-failed', 'wc-cancelled', 'wc-refunded' ],
             'wc-completed'  => [ 'wc-refunded' ],
             'wc-failed'     => [ 'wc-pending', 'wc-on-hold', 'wc-processing', 'wc-failed', 'wc-cancelled' ],
@@ -582,6 +606,48 @@ class Hooks {
         }
 
         return $can_reduce;
+    }
+
+    /**
+     * Prevent stock restoration for parent orders.
+     *
+     * A parent order never reduces stock, but WooCommerce still flags it as
+     * stock-reduced and its items carry the `_reduced_stock` synced from the
+     * sub-orders. Restoring on the parent would return the stock a second time
+     * when its cancelled sub-orders restore their own.
+     *
+     * @since 5.3.10
+     *
+     * @param bool     $can_restore Whether stock can be restored.
+     * @param WC_Order $order       The order object.
+     *
+     * @return bool False if this is a parent order, true otherwise.
+     */
+    public function prevent_stock_restoration_for_parent_order( $can_restore, $order ) {
+        if ( $order instanceof WC_Order && $order->get_meta( 'has_sub_order' ) ) {
+            return false;
+        }
+
+        return $can_restore;
+    }
+
+    /**
+     * Update coupon usage counts, skipping sub-orders whose use the parent order counts.
+     *
+     * @since 5.3.10
+     *
+     * @param int $order_id Order ID.
+     *
+     * @return void
+     */
+    public function update_coupon_usage_counts( $order_id ) {
+        $order = wc_get_order( $order_id );
+
+        if ( $order && 'yes' === $order->get_meta( Manager::COUPON_USAGE_ON_PARENT_META ) ) {
+            return;
+        }
+
+        wc_update_coupon_usage_counts( $order_id );
     }
 
     /**

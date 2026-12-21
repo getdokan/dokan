@@ -690,6 +690,29 @@ class Settings {
                     'type'    => 'switcher',
                     'default' => 'off',
                 ],
+                'product_status'             => [
+                    'name'    => 'product_status',
+                    'label'   => __( 'Product Status', 'dokan-lite' ),
+                    'desc'    => __( 'The status of a product when a vendor creates or updates it.', 'dokan-lite' ),
+                    'type'    => 'radio',
+                    'default' => 'pending',
+                    'tooltip' => __( 'The status of a product when a vendor creates or updates it.', 'dokan-lite' ),
+                    'options' => [
+                        'publish' => __( 'Published', 'dokan-lite' ),
+                        'pending' => __( 'Pending Review', 'dokan-lite' ),
+                    ],
+                ],
+                'product_category_style'     => [
+                    'name'    => 'product_category_style',
+                    'label'   => __( 'Product Category Selection', 'dokan-lite' ),
+                    'desc'    => __( 'Select a category type for products', 'dokan-lite' ),
+                    'type'    => 'radio',
+                    'default' => 'single',
+                    'options' => [
+                        'single'   => __( 'Single', 'dokan-lite' ),
+                        'multiple' => __( 'Multiple', 'dokan-lite' ),
+                    ],
+                ],
             ]
         );
 
