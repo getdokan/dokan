@@ -82,6 +82,9 @@ class Hooks {
         add_action( 'wp_ajax_woocommerce_add_variation', [ $this, 'block_variation_ajax_on_foreign_products' ], 1 );
         add_action( 'wp_ajax_woocommerce_link_all_variations', [ $this, 'block_variation_ajax_on_foreign_products' ], 1 );
         add_action( 'wp_ajax_woocommerce_remove_variations', [ $this, 'block_variation_ajax_on_foreign_products' ], 1 );
+
+        // WooCommerce's product search lists private products to anyone with read_private_products, which every vendor holds.
+        add_filter( 'woocommerce_json_search_found_products', [ $this, 'hide_other_stores_unpublished_products' ] );
     }
 
     /**
@@ -108,6 +111,33 @@ class Hooks {
                 wp_die( -1 );
             }
         }
+    }
+
+    /**
+     * Keep another store's unpublished products out of WooCommerce's product search.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param array $products Found products, as product ID => formatted name.
+     *
+     * @return array
+     */
+    public function hide_other_stores_unpublished_products( $products ) {
+        if ( ! is_array( $products ) || current_user_can( 'manage_woocommerce' ) ) {
+            return $products;
+        }
+
+        return array_filter(
+            $products,
+            function ( $product_id ) {
+                $parent_id = wp_get_post_parent_id( $product_id );
+                $parent_id = $parent_id ? $parent_id : $product_id;
+
+                // A store sees all of its own products; anyone else sees only what is live on the storefront.
+                return dokan_is_product_author( $parent_id ) || ( 'publish' === get_post_status( $product_id ) && 'publish' === get_post_status( $parent_id ) );
+            },
+            ARRAY_FILTER_USE_KEY
+        );
     }
 
     /**
