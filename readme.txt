@@ -7,7 +7,7 @@ Tested up to: 7.2
 WC requires at least: 8.5.0
 WC tested up to: 11.0.1
 Requires PHP: 7.4
-Stable tag: 5.3.10
+Stable tag: 5.3.11
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -379,6 +379,14 @@ A. Please report security bugs found in the source code of the plugin through th
 
 == Changelog ==
 
+= v5.3.11 ( Dec 21, 2026 ) =
+- **fix:** Prevented vendors from finding other vendors' private and draft products, including their names and SKUs, through product search.
+- **fix:** Prevented vendors from publishing a product from the Add New Product popup without the review the admin requires, and from adding products there while their selling is turned off.
+- **fix:** Prevented vendors from adding other vendors' images to their own products or changing those images' title or alt text.
+- **fix:** Prevented vendors and vendor staff from using WooCommerce's admin order screen to change order notes, download permissions and order items, including on other vendors' orders.
+- **fix:** Fixed most of the errors WordPress.org's Plugin Check tool reports by blocking direct access to plugin files and escaping more output.
+- **fix:** Vendors can no longer save a product without an attribute that has a name and values in the new vendor dashboard when the Product Form Manager marks Attributes as required.
+
 = v5.3.10 ( Dec 17, 2026 ) =
 - **new:** Added a Dokan MCP server that, once the admin turns it on, lets admins, vendors and vendor staff connect an AI assistant such as Claude Code or Cursor to work with their store's products and orders.
 - **new:** Vendors can now create and revoke the application password for their AI assistant from a new AI Assistant tab in Store settings on the new vendor dashboard.
@@ -421,10 +429,5 @@ A. Please report security bugs found in the source code of the plugin through th
 - **fix:** Searching the admin settings now finds the option you search for, showing only the matching settings instead of every field on the page.
 - **fix:** Store listing cards and vendor avatars now keep their layout on themes that don't use border-box sizing, such as Astra.
 - **fix:** The store listing grid and list buttons now show the active view, and each listing on a page responds only to its own controls.
-
-= v5.3.6 ( Nov 23, 2026 ) =
-- **update:** The Black Friday page in the Dokan admin now shows the current Black Friday deals, including the Enterprise Bundle, Black Friday prices for the Lifetime and Annual plans, and a live countdown.
-- **fix:** Vendor dashboard menu links that are set to open in a new tab, such as wePOS, now do so from the new dashboard sidebar, including its collapsed menu.
-- **fix:** The product variations pagination in the vendor product editor now shows the missing "of" between the page numbers.
 
 [See changelog for all versions](https://github.com/getdokan/dokan/blob/develop/CHANGELOG.md).

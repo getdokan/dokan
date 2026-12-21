@@ -4,6 +4,38 @@
  */
 $changelog = [
     [
+        'version'  => 'Version 5.3.11',
+        'released' => '2026-12-21',
+        'changes'  => [
+            'Fix' => [
+                [
+                    'title'       => 'Prevented vendors from finding other vendors\' private and draft products, including their names and SKUs, through product search.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Prevented vendors from publishing a product from the Add New Product popup without the review the admin requires, and from adding products there while their selling is turned off.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Prevented vendors from adding other vendors\' images to their own products or changing those images\' title or alt text.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Prevented vendors and vendor staff from using WooCommerce\'s admin order screen to change order notes, download permissions and order items, including on other vendors\' orders.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Fixed most of the errors WordPress.org\'s Plugin Check tool reports by blocking direct access to plugin files and escaping more output.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Vendors can no longer save a product without an attribute that has a name and values in the new vendor dashboard when the Product Form Manager marks Attributes as required.',
+                    'description' => '',
+                ],
+            ],
+        ],
+    ],
+    [
         'version'  => 'Version 5.3.10',
         'released' => '2026-12-17',
         'changes'  => [

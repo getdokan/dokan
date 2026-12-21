@@ -116,7 +116,7 @@ class Hooks {
     /**
      * Keep another store's unpublished products out of WooCommerce's product search.
      *
-     * @since DOKAN_SINCE
+     * @since 5.3.11
      *
      * @param array $products Found products, as product ID => formatted name.
      *
