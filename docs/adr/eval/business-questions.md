@@ -842,7 +842,7 @@ Sizes with their own price and stock: yes. Their own weight and tax class: no.
 **Code citations:**
 
 - `lite:includes/Product/VariableProduct/Hooks.php::add_variable_product_type()`
-- `lite:includes/Product/functions.php::dokan_is_variable_product_handled_by_lite()`
+- `lite:includes/Utilities/ProductUtil.php::is_variable_product_handled_by_free()`
 - `lite:includes/Product/VariableProduct/VariationSaver.php::keep_fields_missing_from_request()`
 - `lite:includes/REST/ProductAttributeController.php::create_attribute_term_permissions_check()`
 

@@ -49,7 +49,7 @@ class ProductVariationController extends ProductController {
             $this->namespace, '/' . $this->rest_base, array(
                 'args' => array(
                     'product_id' => array(
-                        'description' => __( 'Unique identifier for the variable product.', 'dokan-lite' ),
+                        'description' => esc_html__( 'Unique identifier for the variable product.', 'dokan-lite' ),
                         'type'        => 'integer',
                     ),
                 ),
@@ -72,11 +72,11 @@ class ProductVariationController extends ProductController {
             $this->namespace, '/' . $this->rest_base . '/(?P<id>[\d]+)', array(
                 'args' => array(
                     'product_id' => array(
-                        'description' => __( 'Unique identifier for the variable product.', 'dokan-lite' ),
+                        'description' => esc_html__( 'Unique identifier for the variable product.', 'dokan-lite' ),
                         'type'        => 'integer',
                     ),
                     'id' => array(
-                        'description' => __( 'Unique identifier for the variation.', 'dokan-lite' ),
+                        'description' => esc_html__( 'Unique identifier for the variation.', 'dokan-lite' ),
                         'type'        => 'integer',
                     ),
                 ),
@@ -105,7 +105,7 @@ class ProductVariationController extends ProductController {
             $this->namespace, '/' . $this->rest_base . '/batch', array(
                 'args'   => array(
                     'product_id' => array(
-                        'description' => __( 'Product ID for which variations will be managed.', 'dokan-lite' ),
+                        'description' => esc_html__( 'Product ID for which variations will be managed.', 'dokan-lite' ),
                         'type'        => 'integer',
                     ),
                 ),
@@ -124,7 +124,7 @@ class ProductVariationController extends ProductController {
     /**
      * Get a collection of posts.
      *
-     * @since 3.11.3
+     * @since DOKAN_SINCE
      *
      * @param WP_REST_Request $request Full details about the request.
      * @return WP_Error|WP_REST_Response
@@ -212,7 +212,7 @@ class ProductVariationController extends ProductController {
     /**
      * Prepare objects query.
      *
-     * @since  3.11.3
+     * @since  DOKAN_SINCE
      *
      * @param  WP_REST_Request $request Full details about the request.
      * @return array
@@ -247,7 +247,7 @@ class ProductVariationController extends ProductController {
         if ( isset( $url_params['product_id'] ) && absint( $url_params['product_id'] ) !== $product_id ) {
             return new WP_Error(
                 'dokan_rest_invalid_product_id',
-                __( 'Invalid product ID.', 'dokan-lite' ),
+                esc_html__( 'Invalid product ID.', 'dokan-lite' ),
                 [ 'status' => 400 ]
             );
         }
@@ -256,7 +256,7 @@ class ProductVariationController extends ProductController {
         if ( $variation_id && (int) wp_get_post_parent_id( $variation_id ) !== $product_id ) {
             return new WP_Error(
                 "dokan_rest_{$this->post_type}_invalid_id",
-                __( 'Invalid ID.', 'dokan-lite' ),
+                esc_html__( 'Invalid ID.', 'dokan-lite' ),
                 [ 'status' => 404 ]
             );
         }
@@ -268,7 +268,7 @@ class ProductVariationController extends ProductController {
 
         return new WP_Error(
             'dokan_rest_cannot_edit',
-            __( 'Sorry, you are not allowed to manage variations of this product.', 'dokan-lite' ),
+            esc_html__( 'Sorry, you are not allowed to manage variations of this product.', 'dokan-lite' ),
             [ 'status' => rest_authorization_required_code() ]
         );
     }
@@ -278,7 +278,7 @@ class ProductVariationController extends ProductController {
      *
      * @param WP_REST_Request $request
      *
-     * @since 2.8.0
+     * @since DOKAN_SINCE
      *
      * @return bool|WP_Error
      */
@@ -289,7 +289,7 @@ class ProductVariationController extends ProductController {
         if ( ! $variable_product ) {
             return new WP_Error(
                 'invalid_product_id',
-                __( 'Invalid product id to create variations.', 'dokan-lite' ),
+                esc_html__( 'Invalid product id to create variations.', 'dokan-lite' ),
                 [ 'status' => 404 ]
             );
         }
@@ -302,7 +302,7 @@ class ProductVariationController extends ProductController {
      *
      * @param WP_REST_Request $request
      *
-     * @since 2.8.0
+     * @since DOKAN_SINCE
      *
      * @return bool|WP_Error
      */
@@ -315,7 +315,7 @@ class ProductVariationController extends ProductController {
                     return new WP_Error(
                         'invalid_param',
                         /* translators: %d: decimal */
-                        sprintf( __( 'Param update[%d][regular_price] is not of type number or an empty value', 'dokan-lite' ), $key ),
+                        sprintf( esc_html__( 'Param update[%d][regular_price] is not of type number or an empty value', 'dokan-lite' ), $key ),
                         [
                             'status' => 400,
                         ]
@@ -330,7 +330,7 @@ class ProductVariationController extends ProductController {
     /**
      * Check if a given request has access to batch modification of items.
      *
-     * @since 3.7.13
+     * @since DOKAN_SINCE
      *
      * @param  WP_REST_Request $request Details about the request.
      *
@@ -622,7 +622,7 @@ class ProductVariationController extends ProductController {
     /**
      * Prepare objects query.
      *
-     * @since  3.0.0
+     * @since  DOKAN_SINCE
      * @param  WP_REST_Request $request Full details about the request.
      * @return array
      */
@@ -652,7 +652,7 @@ class ProductVariationController extends ProductController {
 
         if ( ! $object || 0 === $object->get_id() ) {
             return new WP_Error(
-                "dokan_rest_{$this->post_type}_invalid_id", __( 'Invalid ID.', 'dokan-lite' ), array(
+                "dokan_rest_{$this->post_type}_invalid_id", esc_html__( 'Invalid ID.', 'dokan-lite' ), array(
                     'status' => 404,
                 )
             );
@@ -667,7 +667,7 @@ class ProductVariationController extends ProductController {
         if ( ! $result ) {
             return new WP_Error(
                 /* translators: %s: post type */
-                'dokan_rest_cannot_delete', sprintf( __( 'The %s cannot be deleted.', 'dokan-lite' ), $this->post_type ), array(
+                'dokan_rest_cannot_delete', sprintf( esc_html__( 'The %s cannot be deleted.', 'dokan-lite' ), $this->post_type ), array(
                     'status' => 500,
                 )
             );
@@ -722,126 +722,126 @@ class ProductVariationController extends ProductController {
             'type'       => 'object',
             'properties' => array(
                 'id'                    => array(
-                    'description' => __( 'Unique identifier for the resource.', 'dokan-lite' ),
+                    'description' => esc_html__( 'Unique identifier for the resource.', 'dokan-lite' ),
                     'type'        => 'integer',
                     'context'     => array( 'view', 'edit' ),
                     'readonly'    => true,
                 ),
                 'date_created'          => array(
-                    'description' => __( "The date the variation was created, in the site's timezone.", 'dokan-lite' ),
+                    'description' => esc_html__( 'The date the variation was created, in the timezone of the site.', 'dokan-lite' ),
                     'type'        => 'date-time',
                     'context'     => array( 'view', 'edit' ),
                     'readonly'    => true,
                 ),
                 'date_modified'         => array(
-                    'description' => __( "The date the variation was last modified, in the site's timezone.", 'dokan-lite' ),
+                    'description' => esc_html__( 'The date the variation was last modified, in the timezone of the site.', 'dokan-lite' ),
                     'type'        => 'date-time',
                     'context'     => array( 'view', 'edit' ),
                     'readonly'    => true,
                 ),
                 'description'           => array(
-                    'description' => __( 'Variation description.', 'dokan-lite' ),
+                    'description' => esc_html__( 'Variation description.', 'dokan-lite' ),
                     'type'        => 'string',
                     'context'     => array( 'view', 'edit' ),
                 ),
                 'permalink'             => array(
-                    'description' => __( 'Variation URL.', 'dokan-lite' ),
+                    'description' => esc_html__( 'Variation URL.', 'dokan-lite' ),
                     'type'        => 'string',
                     'format'      => 'uri',
                     'context'     => array( 'view', 'edit' ),
                     'readonly'    => true,
                 ),
                 'sku'                   => array(
-                    'description' => __( 'Unique identifier.', 'dokan-lite' ),
+                    'description' => esc_html__( 'Unique identifier.', 'dokan-lite' ),
                     'type'        => 'string',
                     'context'     => array( 'view', 'edit' ),
                 ),
                 'price'                 => array(
-                    'description' => __( 'Current variation price.', 'dokan-lite' ),
+                    'description' => esc_html__( 'Current variation price.', 'dokan-lite' ),
                     'type'        => 'number',
                     'context'     => array( 'view', 'edit' ),
                     'readonly'    => true,
                 ),
                 'regular_price'         => array(
-                    'description' => __( 'Variation regular price.', 'dokan-lite' ),
+                    'description' => esc_html__( 'Variation regular price.', 'dokan-lite' ),
                     'type'        => array( 'number', 'string' ),
                     'context'     => array( 'view', 'edit' ),
                 ),
                 'sale_price'            => array(
-                    'description' => __( 'Variation sale price.', 'dokan-lite' ),
+                    'description' => esc_html__( 'Variation sale price.', 'dokan-lite' ),
                     'type'        => 'number',
                     'context'     => array( 'view', 'edit' ),
                 ),
                 'date_on_sale_from'     => array(
-                    'description' => __( "Start date of sale price, in the site's timezone.", 'dokan-lite' ),
+                    'description' => esc_html__( 'Start date of sale price, in the timezone of the site.', 'dokan-lite' ),
                     'type'        => 'date-time',
                     'context'     => array( 'view', 'edit' ),
                 ),
                 'date_on_sale_from_gmt' => array(
-                    'description' => __( 'Start date of sale price, as GMT.', 'dokan-lite' ),
+                    'description' => esc_html__( 'Start date of sale price, as GMT.', 'dokan-lite' ),
                     'type'        => 'date-time',
                     'context'     => array( 'view', 'edit' ),
                 ),
                 'date_on_sale_to'       => array(
-                    'description' => __( "End date of sale price, in the site's timezone.", 'dokan-lite' ),
+                    'description' => esc_html__( 'End date of sale price, in the timezone of the site.', 'dokan-lite' ),
                     'type'        => 'date-time',
                     'context'     => array( 'view', 'edit' ),
                 ),
                 'date_on_sale_to_gmt'   => array(
-                    'description' => __( 'End date of sale price, as GMT.', 'dokan-lite' ),
+                    'description' => esc_html__( 'End date of sale price, as GMT.', 'dokan-lite' ),
                     'type'        => 'date-time',
                     'context'     => array( 'view', 'edit' ),
                 ),
                 'on_sale'               => array(
-                    'description' => __( 'Shows if the variation is on sale.', 'dokan-lite' ),
+                    'description' => esc_html__( 'Shows if the variation is on sale.', 'dokan-lite' ),
                     'type'        => 'boolean',
                     'context'     => array( 'view', 'edit' ),
                     'readonly'    => true,
                 ),
                 'visible'               => array(
-                    'description' => __( "Define if the variation is visible on the product's page.", 'dokan-lite' ),
+                    'description' => esc_html__( 'Define if the variation is visible on the product page.', 'dokan-lite' ),
                     'type'        => 'boolean',
                     'default'     => true,
                     'context'     => array( 'view', 'edit' ),
                 ),
                 'purchasable'           => array(
-                    'description' => __( 'Shows if the variation can be bought.', 'dokan-lite' ),
+                    'description' => esc_html__( 'Shows if the variation can be bought.', 'dokan-lite' ),
                     'type'        => 'boolean',
                     'context'     => array( 'view', 'edit' ),
                     'readonly'    => true,
                 ),
                 'virtual'               => array(
-                    'description' => __( 'If the variation is virtual.', 'dokan-lite' ),
+                    'description' => esc_html__( 'If the variation is virtual.', 'dokan-lite' ),
                     'type'        => 'boolean',
                     'default'     => false,
                     'context'     => array( 'view', 'edit' ),
                 ),
                 'downloadable'          => array(
-                    'description' => __( 'If the variation is downloadable.', 'dokan-lite' ),
+                    'description' => esc_html__( 'If the variation is downloadable.', 'dokan-lite' ),
                     'type'        => 'boolean',
                     'default'     => false,
                     'context'     => array( 'view', 'edit' ),
                 ),
                 'downloads'             => array(
-                    'description' => __( 'List of downloadable files.', 'dokan-lite' ),
+                    'description' => esc_html__( 'List of downloadable files.', 'dokan-lite' ),
                     'type'        => 'array',
                     'context'     => array( 'view', 'edit' ),
                     'items'       => array(
                         'type'       => 'object',
                         'properties' => array(
                             'id'   => array(
-                                'description' => __( 'File MD5 hash.', 'dokan-lite' ),
+                                'description' => esc_html__( 'File MD5 hash.', 'dokan-lite' ),
                                 'type'        => 'string',
                                 'context'     => array( 'view', 'edit' ),
                                 'readonly'    => true,
                             ),
                             'name' => array(
-                                'description' => __( 'File name.', 'dokan-lite' ),
+                                'description' => esc_html__( 'File name.', 'dokan-lite' ),
                                 'type'        => 'string',
                                 'context'     => array( 'view', 'edit' ),
                             ),
                             'file' => array(
-                                'description' => __( 'File URL.', 'dokan-lite' ),
+                                'description' => esc_html__( 'File URL.', 'dokan-lite' ),
                                 'type'        => 'string',
                                 'context'     => array( 'view', 'edit' ),
                             ),
@@ -849,183 +849,183 @@ class ProductVariationController extends ProductController {
                     ),
                 ),
                 'download_limit'        => array(
-                    'description' => __( 'Number of times downloadable files can be downloaded after purchase.', 'dokan-lite' ),
+                    'description' => esc_html__( 'Number of times downloadable files can be downloaded after purchase.', 'dokan-lite' ),
                     'type'        => 'integer',
                     'default'     => -1,
                     'context'     => array( 'view', 'edit' ),
                 ),
                 'download_expiry'       => array(
-                    'description' => __( 'Number of days until access to downloadable files expires.', 'dokan-lite' ),
+                    'description' => esc_html__( 'Number of days until access to downloadable files expires.', 'dokan-lite' ),
                     'type'        => 'integer',
                     'default'     => -1,
                     'context'     => array( 'view', 'edit' ),
                 ),
                 'tax_status'            => array(
-                    'description' => __( 'Tax status.', 'dokan-lite' ),
+                    'description' => esc_html__( 'Tax status.', 'dokan-lite' ),
                     'type'        => 'string',
                     'default'     => 'taxable',
                     'enum'        => array( 'taxable', 'shipping', 'none' ),
                     'context'     => array( 'view', 'edit' ),
                 ),
                 'tax_class'             => array(
-                    'description' => __( 'Tax class.', 'dokan-lite' ),
+                    'description' => esc_html__( 'Tax class.', 'dokan-lite' ),
                     'type'        => 'string',
                     'context'     => array( 'view', 'edit' ),
                 ),
                 'manage_stock'          => array(
-                    'description' => __( 'Stock management at variation level.', 'dokan-lite' ),
+                    'description' => esc_html__( 'Stock management at variation level.', 'dokan-lite' ),
                     'type'        => 'mixed',
                     'default'     => false,
                     'context'     => array( 'view', 'edit' ),
                 ),
                 'stock_quantity'        => array(
-                    'description' => __( 'Stock quantity.', 'dokan-lite' ),
+                    'description' => esc_html__( 'Stock quantity.', 'dokan-lite' ),
                     'type'        => 'integer',
                     'context'     => array( 'view', 'edit' ),
                 ),
                 'in_stock'              => array(
-                    'description' => __( 'Controls whether or not the variation is listed as "in stock" or "out of stock" on the frontend.', 'dokan-lite' ),
+                    'description' => esc_html__( 'Controls whether or not the variation is listed as in stock or out of stock on the frontend.', 'dokan-lite' ),
                     'type'        => 'boolean',
                     'default'     => true,
                     'context'     => array( 'view', 'edit' ),
                 ),
                 'backorders'            => array(
-                    'description' => __( 'If managing stock, this controls if backorders are allowed.', 'dokan-lite' ),
+                    'description' => esc_html__( 'If managing stock, this controls if backorders are allowed.', 'dokan-lite' ),
                     'type'        => 'string',
                     'default'     => 'no',
                     'enum'        => array( 'no', 'notify', 'yes' ),
                     'context'     => array( 'view', 'edit' ),
                 ),
                 'backorders_allowed'    => array(
-                    'description' => __( 'Shows if backorders are allowed.', 'dokan-lite' ),
+                    'description' => esc_html__( 'Shows if backorders are allowed.', 'dokan-lite' ),
                     'type'        => 'boolean',
                     'context'     => array( 'view', 'edit' ),
                     'readonly'    => true,
                 ),
                 'backordered'           => array(
-                    'description' => __( 'Shows if the variation is on backordered.', 'dokan-lite' ),
+                    'description' => esc_html__( 'Shows if the variation is on backordered.', 'dokan-lite' ),
                     'type'        => 'boolean',
                     'context'     => array( 'view', 'edit' ),
                     'readonly'    => true,
                 ),
                 'weight'                => array(
                     /* translators: %s: weight unit */
-                    'description' => sprintf( __( 'Variation weight (%s).', 'dokan-lite' ), $weight_unit ),
+                    'description' => sprintf( esc_html__( 'Variation weight (%s).', 'dokan-lite' ), $weight_unit ),
                     'type'        => 'string',
                     'context'     => array( 'view', 'edit' ),
                 ),
                 'dimensions'            => array(
-                    'description' => __( 'Variation dimensions.', 'dokan-lite' ),
+                    'description' => esc_html__( 'Variation dimensions.', 'dokan-lite' ),
                     'type'        => 'object',
                     'context'     => array( 'view', 'edit' ),
                     'properties'  => array(
                         'length' => array(
                             /* translators: %s: dimension unit */
-                            'description' => sprintf( __( 'Variation length (%s).', 'dokan-lite' ), $dimension_unit ),
+                            'description' => sprintf( esc_html__( 'Variation length (%s).', 'dokan-lite' ), $dimension_unit ),
                             'type'        => 'string',
                             'context'     => array( 'view', 'edit' ),
                         ),
                         'width'  => array(
                             /* translators: %s: dimension unit */
-                            'description' => sprintf( __( 'Variation width (%s).', 'dokan-lite' ), $dimension_unit ),
+                            'description' => sprintf( esc_html__( 'Variation width (%s).', 'dokan-lite' ), $dimension_unit ),
                             'type'        => 'string',
                             'context'     => array( 'view', 'edit' ),
                         ),
                         'height' => array(
                             /* translators: %s: dimension unit */
-                            'description' => sprintf( __( 'Variation height (%s).', 'dokan-lite' ), $dimension_unit ),
+                            'description' => sprintf( esc_html__( 'Variation height (%s).', 'dokan-lite' ), $dimension_unit ),
                             'type'        => 'string',
                             'context'     => array( 'view', 'edit' ),
                         ),
                     ),
                 ),
                 'shipping_class'        => array(
-                    'description' => __( 'Shipping class slug.', 'dokan-lite' ),
+                    'description' => esc_html__( 'Shipping class slug.', 'dokan-lite' ),
                     'type'        => 'string',
                     'context'     => array( 'view', 'edit' ),
                 ),
                 'shipping_class_id'     => array(
-                    'description' => __( 'Shipping class ID.', 'dokan-lite' ),
+                    'description' => esc_html__( 'Shipping class ID.', 'dokan-lite' ),
                     'type'        => 'string',
                     'context'     => array( 'view', 'edit' ),
                     'readonly'    => true,
                 ),
                 'image'                 => array(
-                    'description' => __( 'Variation image data.', 'dokan-lite' ),
+                    'description' => esc_html__( 'Variation image data.', 'dokan-lite' ),
                     'type'        => 'object',
                     'context'     => array( 'view', 'edit' ),
                     'properties'  => array(
                         'id'                => array(
-                            'description' => __( 'Image ID.', 'dokan-lite' ),
+                            'description' => esc_html__( 'Image ID.', 'dokan-lite' ),
                             'type'        => 'integer',
                             'context'     => array( 'view', 'edit' ),
                         ),
                         'date_created'      => array(
-                            'description' => __( "The date the image was created, in the site's timezone.", 'dokan-lite' ),
+                            'description' => esc_html__( 'The date the image was created, in the timezone of the site.', 'dokan-lite' ),
                             'type'        => 'date-time',
                             'context'     => array( 'view', 'edit' ),
                             'readonly'    => true,
                         ),
                         'date_created_gmt'  => array(
-                            'description' => __( 'The date the image was created, as GMT.', 'dokan-lite' ),
+                            'description' => esc_html__( 'The date the image was created, as GMT.', 'dokan-lite' ),
                             'type'        => 'date-time',
                             'context'     => array( 'view', 'edit' ),
                             'readonly'    => true,
                         ),
                         'date_modified'     => array(
-                            'description' => __( "The date the image was last modified, in the site's timezone.", 'dokan-lite' ),
+                            'description' => esc_html__( 'The date the image was last modified, in the timezone of the site.', 'dokan-lite' ),
                             'type'        => 'date-time',
                             'context'     => array( 'view', 'edit' ),
                             'readonly'    => true,
                         ),
                         'date_modified_gmt' => array(
-                            'description' => __( 'The date the image was last modified, as GMT.', 'dokan-lite' ),
+                            'description' => esc_html__( 'The date the image was last modified, as GMT.', 'dokan-lite' ),
                             'type'        => 'date-time',
                             'context'     => array( 'view', 'edit' ),
                             'readonly'    => true,
                         ),
                         'src'               => array(
-                            'description' => __( 'Image URL.', 'dokan-lite' ),
+                            'description' => esc_html__( 'Image URL.', 'dokan-lite' ),
                             'type'        => 'string',
                             'format'      => 'uri',
                             'context'     => array( 'view', 'edit' ),
                         ),
                         'name'              => array(
-                            'description' => __( 'Image name.', 'dokan-lite' ),
+                            'description' => esc_html__( 'Image name.', 'dokan-lite' ),
                             'type'        => 'string',
                             'context'     => array( 'view', 'edit' ),
                         ),
                         'alt'               => array(
-                            'description' => __( 'Image alternative text.', 'dokan-lite' ),
+                            'description' => esc_html__( 'Image alternative text.', 'dokan-lite' ),
                             'type'        => 'string',
                             'context'     => array( 'view', 'edit' ),
                         ),
                         'position'          => array(
-                            'description' => __( 'Image position. 0 means that the image is featured.', 'dokan-lite' ),
+                            'description' => esc_html__( 'Image position. 0 means that the image is featured.', 'dokan-lite' ),
                             'type'        => 'integer',
                             'context'     => array( 'view', 'edit' ),
                         ),
                     ),
                 ),
                 'attributes'            => array(
-                    'description' => __( 'List of attributes.', 'dokan-lite' ),
+                    'description' => esc_html__( 'List of attributes.', 'dokan-lite' ),
                     'type'        => 'array',
                     'context'     => array( 'view', 'edit' ),
                     'items'       => array(
                         'type'       => 'object',
                         'properties' => array(
                             'id'     => array(
-                                'description' => __( 'Attribute ID.', 'dokan-lite' ),
+                                'description' => esc_html__( 'Attribute ID.', 'dokan-lite' ),
                                 'type'        => 'integer',
                                 'context'     => array( 'view', 'edit' ),
                             ),
                             'name'   => array(
-                                'description' => __( 'Attribute name.', 'dokan-lite' ),
+                                'description' => esc_html__( 'Attribute name.', 'dokan-lite' ),
                                 'type'        => 'string',
                                 'context'     => array( 'view', 'edit' ),
                             ),
                             'option' => array(
-                                'description' => __( 'Selected attribute term name.', 'dokan-lite' ),
+                                'description' => esc_html__( 'Selected attribute term name.', 'dokan-lite' ),
                                 'type'        => 'string',
                                 'context'     => array( 'view', 'edit' ),
                             ),
@@ -1033,30 +1033,30 @@ class ProductVariationController extends ProductController {
                     ),
                 ),
                 'menu_order'            => array(
-                    'description' => __( 'Menu order, used to custom sort products.', 'dokan-lite' ),
+                    'description' => esc_html__( 'Menu order, used to custom sort products.', 'dokan-lite' ),
                     'type'        => 'integer',
                     'context'     => array( 'view', 'edit' ),
                 ),
                 'meta_data'             => array(
-                    'description' => __( 'Meta data.', 'dokan-lite' ),
+                    'description' => esc_html__( 'Meta data.', 'dokan-lite' ),
                     'type'        => 'array',
                     'context'     => array( 'view', 'edit' ),
                     'items'       => array(
                         'type'       => 'object',
                         'properties' => array(
                             'id'    => array(
-                                'description' => __( 'Meta ID.', 'dokan-lite' ),
+                                'description' => esc_html__( 'Meta ID.', 'dokan-lite' ),
                                 'type'        => 'integer',
                                 'context'     => array( 'view', 'edit' ),
                                 'readonly'    => true,
                             ),
                             'key'   => array(
-                                'description' => __( 'Meta key.', 'dokan-lite' ),
+                                'description' => esc_html__( 'Meta key.', 'dokan-lite' ),
                                 'type'        => 'string',
                                 'context'     => array( 'view', 'edit' ),
                             ),
                             'value' => array(
-                                'description' => __( 'Meta value.', 'dokan-lite' ),
+                                'description' => esc_html__( 'Meta value.', 'dokan-lite' ),
                                 'type'        => 'mixed',
                                 'context'     => array( 'view', 'edit' ),
                             ),
@@ -1075,7 +1075,7 @@ class ProductVariationController extends ProductController {
     * For now, we only support bulk update batch-items.
     * @todo: We can add create, delete support later.
     *
-    * @since 3.7.13
+    * @since DOKAN_SINCE
     *
     * @param WP_REST_Request $request Full details about the request.
     *
@@ -1142,7 +1142,7 @@ class ProductVariationController extends ProductController {
     /**
     * Check batch limit.
     *
-    * @since 3.7.13
+    * @since DOKAN_SINCE
     *
     * @param array $items Request items.
     *
@@ -1153,7 +1153,7 @@ class ProductVariationController extends ProductController {
 
         if ( ! empty( $items['update'] ) && count( $items['update'] ) > $limit ) {
             /* translators: %s: items limit */
-            return new WP_Error( 'dokan_rest_request_entity_too_large', sprintf( __( 'Unable to accept more than %s items for this request.', 'dokan-lite' ), $limit ), array( 'status' => 413 ) );
+            return new WP_Error( 'dokan_rest_request_entity_too_large', sprintf( esc_html__( 'Unable to accept more than %s items for this request.', 'dokan-lite' ), $limit ), array( 'status' => 413 ) );
         }
 
         return true;
@@ -1162,7 +1162,7 @@ class ProductVariationController extends ProductController {
     /**
     * Get the batch variations schema, conforming to JSON Schema.
     *
-    * @since 3.7.13
+    * @since DOKAN_SINCE
     *
     * @return array
     */
@@ -1173,7 +1173,7 @@ class ProductVariationController extends ProductController {
             'type'       => 'object',
             'properties' => array(
                 'update' => array(
-                    'description' => __( 'List of updated resources.', 'dokan-lite' ),
+                    'description' => esc_html__( 'List of updated resources.', 'dokan-lite' ),
                     'type'        => 'array',
                     'context'     => array( 'edit' ),
                     'items'       => array(

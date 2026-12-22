@@ -6,6 +6,7 @@ use WC_Admin_Meta_Boxes;
 use WC_Meta_Box_Product_Data;
 use WC_Product_Variable;
 use WeDevs\Dokan\Contracts\Hookable;
+use WeDevs\Dokan\Utilities\ProductUtil;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -26,7 +27,7 @@ class Ajax implements Hookable {
      * @return void
      */
     public function register_hooks(): void {
-        // Dokan Pro answers dokan_is_variable_product_handled_by_lite() on dokan_loaded.
+        // Dokan Pro answers ProductUtil::is_variable_product_handled_by_free() on dokan_loaded.
         add_action( 'dokan_loaded', [ $this, 'register_ajax_handlers' ], 20 );
     }
 
@@ -38,7 +39,7 @@ class Ajax implements Hookable {
      * @return void
      */
     public function register_ajax_handlers() {
-        if ( ! dokan_is_variable_product_handled_by_lite() ) {
+        if ( ! ProductUtil::is_variable_product_handled_by_free() ) {
             return;
         }
 
@@ -63,7 +64,7 @@ class Ajax implements Hookable {
         check_ajax_referer( 'dokan_reviews' );
 
         if ( ! current_user_can( 'dokandar' ) ) {
-            wp_send_json_error( __( 'You have no permission to do this action', 'dokan-lite' ), 403 );
+            wp_send_json_error( esc_html__( 'You have no permission to do this action', 'dokan-lite' ), 403 );
         }
 
         global $wc_product_attributes;
@@ -152,12 +153,12 @@ class Ajax implements Hookable {
 
                 if ( is_array( $attribute_values[ $i ] ?? '' ) ) {
                     // A list of values is a list of term slugs, kept as posted: cleaning strips the %xx of a non-Latin slug.
-                    $values = dokan_filter_new_attribute_values( $attribute_name, array_filter( $attribute_values[ $i ], 'is_string' ) );
+                    $values = ProductUtil::get_allowed_attribute_values( $attribute_name, array_filter( $attribute_values[ $i ], 'is_string' ) );
                 } else {
                     $term_names = array_map( 'wc_clean', explode( WC_DELIMITER, (string) ( $attribute_values[ $i ] ?? '' ) ) );
 
                     // A text attribute posts term names, and a name that is new becomes a term.
-                    foreach ( dokan_filter_new_attribute_values( $attribute_name, $term_names ) as $term_name ) {
+                    foreach ( ProductUtil::get_allowed_attribute_values( $attribute_name, $term_names ) as $term_name ) {
                         $term      = '' === $term_name ? false : get_term_by( 'name', $term_name, $attribute_name );
                         $term      = $term || '' === $term_name ? $term : wp_insert_term( $term_name, $attribute_name );
 
@@ -278,7 +279,7 @@ class Ajax implements Hookable {
             /**
              * Fires after a variation is added from the legacy product form.
              *
-             * @since 2.3
+             * @since DOKAN_SINCE
              *
              * @param int $variation_id Variation ID.
              */
@@ -313,7 +314,7 @@ class Ajax implements Hookable {
             /**
              * Fires after a variation is created from the product's attributes.
              *
-             * @since 2.3
+             * @since DOKAN_SINCE
              *
              * @param int $variation_id Variation ID.
              */
@@ -372,7 +373,7 @@ class Ajax implements Hookable {
         /**
          * Fires after the variation rows of a product are saved from the legacy product form.
          *
-         * @since 2.6
+         * @since DOKAN_SINCE
          *
          * @param int $product_id Product ID.
          */
@@ -440,7 +441,7 @@ class Ajax implements Hookable {
         /**
          * Filters whether a variation bulk action needs the product's variation IDs.
          *
-         * @since 2.6
+         * @since DOKAN_SINCE
          *
          * @param bool $need_children Whether to load the variation IDs.
          */
@@ -463,7 +464,7 @@ class Ajax implements Hookable {
             /**
              * Fires for a variation bulk action Dokan Lite does not run itself.
              *
-             * @since 2.6
+             * @since DOKAN_SINCE
              *
              * @param string $bulk_action Bulk action.
              * @param array  $data        Posted value of the action.
@@ -476,7 +477,7 @@ class Ajax implements Hookable {
         /**
          * Fires after a variation bulk action.
          *
-         * @since 2.6
+         * @since DOKAN_SINCE
          *
          * @param string $bulk_action Bulk action.
          * @param array  $data        Posted value of the action.

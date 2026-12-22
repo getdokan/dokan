@@ -6,6 +6,7 @@ use WeDevs\Dokan\Commission\Formula\Fixed;
 use WeDevs\Dokan\Commission\Settings\Product as ProductCommissionSettings;
 use WeDevs\Dokan\ProductCategory\Helper;
 use WC_Product;
+use WeDevs\Dokan\Utilities\ProductUtil;
 
 /**
  * Admin Hooks
@@ -181,7 +182,7 @@ class Hooks {
         foreach ( $attributes as $attribute ) {
             // WooCommerce turns a value it does not know into a new term when it saves the product.
             if ( $attribute instanceof \WC_Product_Attribute && $attribute->is_taxonomy() ) {
-                $attribute->set_options( dokan_filter_new_attribute_values( $attribute->get_name(), $attribute->get_options() ) );
+                $attribute->set_options( ProductUtil::get_allowed_attribute_values( $attribute->get_name(), $attribute->get_options() ) );
             }
         }
 

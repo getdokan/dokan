@@ -2,6 +2,7 @@ import { useToast } from '@getdokan/dokan-ui';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useCallback } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { decodeEntities } from '@wordpress/html-entities';
 // @ts-ignore
 import productEditorStore from '@dokan/stores/product-editor';
 import { VariationType } from '../types';
@@ -44,7 +45,7 @@ export function useVariations( productId: number ) {
                 toast( {
                     type: 'error',
                     title:
-                        error?.message ||
+                        decodeEntities( error?.message ?? '' ) ||
                         __( 'Error saving variation', 'dokan-lite' ),
                 } );
             }
@@ -76,7 +77,7 @@ export function useVariations( productId: number ) {
             toast( {
                 type: 'error',
                 title:
-                    error?.message ||
+                    decodeEntities( error?.message ?? '' ) ||
                     __( 'Error generating variations', 'dokan-lite' ),
             } );
         }
@@ -95,7 +96,7 @@ export function useVariations( productId: number ) {
             toast( {
                 type: 'error',
                 title:
-                    error?.message ||
+                    decodeEntities( error?.message ?? '' ) ||
                     __( 'Error adding variation', 'dokan-lite' ),
             } );
         }
@@ -133,7 +134,7 @@ export function useVariations( productId: number ) {
                 toast( {
                     type: 'error',
                     title:
-                        error?.message ||
+                        decodeEntities( error?.message ?? '' ) ||
                         __( 'Error removing variation', 'dokan-lite' ),
                 } );
             }
@@ -160,7 +161,7 @@ export function useVariations( productId: number ) {
                 toast( {
                     type: 'error',
                     title:
-                        error?.message ||
+                        decodeEntities( error?.message ?? '' ) ||
                         __( 'Error applying bulk action', 'dokan-lite' ),
                 } );
             }
@@ -177,7 +178,7 @@ export function useVariations( productId: number ) {
                 toast( {
                     type: 'error',
                     title:
-                        error?.message ||
+                        decodeEntities( error?.message ?? '' ) ||
                         __( 'Error fetching variations', 'dokan-lite' ),
                 } );
             }
@@ -202,7 +203,7 @@ export function useVariations( productId: number ) {
                 toast( {
                     type: 'error',
                     title:
-                        error?.message ||
+                        decodeEntities( error?.message ?? '' ) ||
                         __( 'Error reordering variations', 'dokan-lite' ),
                 } );
             }

@@ -57,7 +57,7 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
             [
                 'args'   => [
                     'product_id' => [
-                        'description' => __( 'Unique identifier for the variable product.', 'dokan-lite' ),
+                        'description' => esc_html__( 'Unique identifier for the variable product.', 'dokan-lite' ),
                         'type'        => 'integer',
                     ],
                 ],
@@ -84,11 +84,11 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
             [
                 'args'   => [
                     'product_id' => [
-                        'description' => __( 'Unique identifier for the variable product.', 'dokan-lite' ),
+                        'description' => esc_html__( 'Unique identifier for the variable product.', 'dokan-lite' ),
                         'type'        => 'integer',
                     ],
                     'id'         => [
-                        'description' => __( 'Unique identifier for the variation.', 'dokan-lite' ),
+                        'description' => esc_html__( 'Unique identifier for the variation.', 'dokan-lite' ),
                         'type'        => 'integer',
                     ],
                 ],
@@ -111,7 +111,7 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
                         'force' => [
                             'default'     => true,
                             'type'        => 'boolean',
-                            'description' => __( 'Whether to bypass trash and force deletion.', 'dokan-lite' ),
+                            'description' => esc_html__( 'Whether to bypass trash and force deletion.', 'dokan-lite' ),
                         ],
                     ],
                 ],
@@ -126,7 +126,7 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
             [
                 'args'   => [
                     'product_id' => [
-                        'description' => __( 'Unique identifier for the variable product.', 'dokan-lite' ),
+                        'description' => esc_html__( 'Unique identifier for the variable product.', 'dokan-lite' ),
                         'type'        => 'integer',
                     ],
                 ],
@@ -147,15 +147,15 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
             [
                 'args' => [
                     'product_id'     => [
-                        'description' => __( 'Unique identifier for the variable product.', 'dokan-lite' ),
+                        'description' => esc_html__( 'Unique identifier for the variable product.', 'dokan-lite' ),
                         'type'        => 'integer',
                     ],
                     'delete'         => [
-                        'description' => __( 'Deletes unused variations.', 'dokan-lite' ),
+                        'description' => esc_html__( 'Deletes unused variations.', 'dokan-lite' ),
                         'type'        => 'boolean',
                     ],
                     'default_values' => [
-                        'description' => __( 'Default values for generated variations.', 'dokan-lite' ),
+                        'description' => esc_html__( 'Default values for generated variations.', 'dokan-lite' ),
                         'type'        => 'object',
                     ],
                 ],
@@ -216,7 +216,7 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
         if ( ! $product_id || 'product' !== get_post_type( $product_id ) ) {
             return new WP_Error(
                 'dokan_rest_product_invalid_id',
-                __( 'Invalid product ID.', 'dokan-lite' ),
+                esc_html__( 'Invalid product ID.', 'dokan-lite' ),
                 [ 'status' => 404 ]
             );
         }
@@ -225,7 +225,7 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
         if ( ! current_user_can( 'manage_woocommerce' ) && ! ( current_user_can( 'dokandar' ) && current_user_can( 'dokan_edit_product' ) && dokan_is_product_author( $product_id ) ) ) {
             return new WP_Error(
                 'dokan_rest_cannot_manage_variation',
-                __( 'You do not have permission to manage this product\'s variations.', 'dokan-lite' ),
+                esc_html__( 'You do not have permission to manage the variations of this product.', 'dokan-lite' ),
                 [ 'status' => rest_authorization_required_code() ]
             );
         }
@@ -234,7 +234,7 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
         if ( ! $this->request_stays_within_product( $request, $product_id ) ) {
             return new WP_Error(
                 'dokan_rest_product_variation_invalid_id',
-                __( 'Invalid ID.', 'dokan-lite' ),
+                esc_html__( 'Invalid ID.', 'dokan-lite' ),
                 [ 'status' => 404 ]
             );
         }
@@ -287,7 +287,7 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
         return new WP_Error(
             'dokan_rest_product_invalid_image_owner',
             /* translators: %s: attachment id */
-            sprintf( __( '#%s is an invalid image ID.', 'dokan-lite' ), $attachment_id ),
+            sprintf( esc_html__( '#%s is an invalid image ID.', 'dokan-lite' ), $attachment_id ),
             [ 'status' => 403 ]
         );
     }

@@ -15,6 +15,7 @@ use WP_REST_Server;
 use WP_REST_Response;
 use WP_REST_Request;
 use WP_Error;
+use WeDevs\Dokan\Utilities\ProductUtil;
 
 class ProductControllerV3 extends WC_REST_Products_Controller {
 
@@ -800,9 +801,9 @@ class ProductControllerV3 extends WC_REST_Products_Controller {
             'products_url'           => dokan_get_navigation_url( 'products', true ),
         ];
 
-        if ( dokan_is_variable_product_handled_by_lite() ) {
-            $args['variation_form_layouts']    = FormSchema::get_variation_layouts();
-            $args['variation_handled_by_lite'] = true;
+        if ( ProductUtil::is_variable_product_handled_by_free() ) {
+            $args['variation_form_layouts']              = FormSchema::get_variation_layouts();
+            $args['is_variable_product_handled_by_free'] = true;
         }
 
         $data = apply_filters( 'dokan_product_editor_args', $args, $product_id, $product );

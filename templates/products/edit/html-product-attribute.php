@@ -58,7 +58,7 @@ defined( 'ABSPATH' ) || exit;
                         /**
                          * Filters the query for the terms a vendor can pick for a predefined attribute.
                          *
-                         * @since 2.5.3
+                         * @since DOKAN_SINCE
                          *
                          * @param array $args Term query arguments.
                          */
@@ -97,7 +97,7 @@ defined( 'ABSPATH' ) || exit;
                     </div>
                 <?php else : ?>
                     <?php // translators: %s: the delimiter between attribute values ?>
-                    <select name="attribute_values[<?php echo esc_attr( $i ); ?>][]" id="" multiple style="width:100%" class="dokan-select2" data-placeholder="<?php echo esc_attr( sprintf( __( 'Enter some text, or some attributes by "%s" separating values.', 'dokan-lite' ), WC_DELIMITER ) ); ?>" data-tags="true" data-allow-clear="true" data-token-separators="['|']">
+                    <select name="attribute_values[<?php echo esc_attr( $i ); ?>][]" id="" multiple style="width:100%" class="dokan-select2" data-placeholder="<?php printf( esc_attr__( 'Enter some text, or some attributes by "%s" separating values.', 'dokan-lite' ), esc_attr( WC_DELIMITER ) ); ?>" data-tags="true" data-allow-clear="true" data-token-separators="['|']">
                         <?php foreach ( (array) wp_get_post_terms( $thepostid, $taxonomy, [ 'fields' => 'names' ] ) as $term_name ) : ?>
                             <option value="<?php echo esc_attr( $term_name ); ?>" selected><?php echo esc_html( $term_name ); ?></option>
                         <?php endforeach; ?>
@@ -108,7 +108,7 @@ defined( 'ABSPATH' ) || exit;
                 /**
                  * Fires after the values of a predefined attribute.
                  *
-                 * @since 2.5.3
+                 * @since DOKAN_SINCE
                  *
                  * @param stdClass $attribute_taxonomy Attribute taxonomy data.
                  * @param int      $i                  Row index.
@@ -118,7 +118,7 @@ defined( 'ABSPATH' ) || exit;
 
             <?php else : ?>
                 <?php // translators: %s: the delimiter between attribute values ?>
-                <select name="attribute_values[<?php echo esc_attr( $i ); ?>][]" id="" multiple style="width:100%" class="dokan-select2" data-placeholder="<?php echo esc_attr( sprintf( __( 'Enter some text, or some attributes by "%s" separating values.', 'dokan-lite' ), WC_DELIMITER ) ); ?>" data-tags="true" data-allow-clear="true" data-token-separators="['|']">
+                <select name="attribute_values[<?php echo esc_attr( $i ); ?>][]" id="" multiple style="width:100%" class="dokan-select2" data-placeholder="<?php printf( esc_attr__( 'Enter some text, or some attributes by "%s" separating values.', 'dokan-lite' ), esc_attr( WC_DELIMITER ) ); ?>" data-tags="true" data-allow-clear="true" data-token-separators="['|']">
                     <?php if ( $attribute['value'] ) : ?>
                         <?php foreach ( explode( WC_DELIMITER, $attribute['value'] ) as $attribute_value ) : ?>
                             <option value="<?php echo esc_attr( $attribute_value ); ?>" selected><?php echo esc_html( $attribute_value ); ?></option>

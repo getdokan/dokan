@@ -1,4 +1,7 @@
 <?php
+
+use WeDevs\Dokan\Utilities\ProductUtil;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -146,12 +149,12 @@ function dokan_process_product_meta( int $post_id, array $data = [] ) {
 
                     // Select based attributes - Format values (posted values are slugs)
                     if ( is_array( $attribute_values[ $i ] ) ) {
-                        $values = dokan_filter_new_attribute_values( $attribute_names[ $i ], $attribute_values[ $i ] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+                        $values = ProductUtil::get_allowed_attribute_values( $attribute_names[ $i ], $attribute_values[ $i ] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 
                         // Text based attributes - Posted values are term names, wp_set_object_terms wants ids or slugs.
                     } else {
                         $values     = [];
-                        $raw_values = dokan_filter_new_attribute_values( $attribute_names[ $i ], explode( WC_DELIMITER, $attribute_values[ $i ] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+                        $raw_values = ProductUtil::get_allowed_attribute_values( $attribute_names[ $i ], explode( WC_DELIMITER, $attribute_values[ $i ] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 
                         foreach ( $raw_values as $value ) {
                             $term = get_term_by( 'name', $value, $attribute_names[ $i ] );

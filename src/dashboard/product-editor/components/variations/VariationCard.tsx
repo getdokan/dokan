@@ -4,6 +4,7 @@ import { DataForm, useFormValidity } from '@wedevs/plugin-ui';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { decodeEntities } from '@wordpress/html-entities';
 import { GripVertical } from 'lucide-react';
 // @ts-ignore
 import productEditorStore from '@dokan/stores/product-editor';
@@ -144,7 +145,7 @@ const VariationCard = ( {
             toast( {
                 type: 'error',
                 title:
-                    error?.message ||
+                    decodeEntities( error?.message ?? '' ) ||
                     __( 'Error fetching variations', 'dokan-lite' ),
             } );
         } finally {

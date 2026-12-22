@@ -96,7 +96,7 @@ $digital_mode = dokan_get_option( 'global_digital_mode', 'dokan_general', 'sell_
                     /**
                      * Fires after the checkboxes of a variation.
                      *
-                     * @since 2.6
+                     * @since DOKAN_SINCE
                      *
                      * @param int     $loop           Position of the variation in the list.
                      * @param array   $variation_data Variation data.
@@ -138,7 +138,7 @@ $digital_mode = dokan_get_option( 'global_digital_mode', 'dokan_general', 'sell_
                 /**
                  * Fires before the price fields of a variation.
                  *
-                 * @since 2.9.13
+                 * @since DOKAN_SINCE
                  *
                  * @param int     $loop           Position of the variation in the list.
                  * @param array   $variation_data Variation data.
@@ -148,12 +148,12 @@ $digital_mode = dokan_get_option( 'global_digital_mode', 'dokan_general', 'sell_
                 ?>
 
                 <div class="content-half-part hide_if_variable-subscription" style="padding-right: 16px;">
-                    <label><?php echo esc_html( __( 'Regular price', 'dokan-lite' ) . ' (' . get_woocommerce_currency_symbol() . ')' ); ?></label>
+                    <label><?php echo esc_html__( 'Regular price', 'dokan-lite' ) . ' (' . esc_html( get_woocommerce_currency_symbol() ) . ')'; ?></label>
                     <span class="vendor-earning">( <?php esc_html_e( ' You Earn : ', 'dokan-lite' ); ?><span class="vendor-price"><?php echo wp_kses_post( wc_price( dokan()->commission->get_earning_by_product( $variation->ID ), [ 'decimals' => wc_get_price_decimals() ] ) ); ?></span> )</span>
                     <input type="text" size="5" name="variable_regular_price[<?php echo esc_attr( $loop ); ?>]" value="<?php echo isset( $_regular_price ) ? esc_attr( $_regular_price ) : ''; ?>" class="dokan-product-variable wc_input_price dokan-form-control dokan-product-regular-price-variable" placeholder="<?php esc_attr_e( 'Variation price (required)', 'dokan-lite' ); ?>" />
                 </div>
                 <div class="content-half-part content-width-subscription">
-                    <label><?php echo esc_html( __( 'Sale price', 'dokan-lite' ) . ' (' . get_woocommerce_currency_symbol() . ')' ); ?> <a href="#" class="sale_schedule"><?php esc_html_e( 'Schedule', 'dokan-lite' ); ?></a><a href="#" class="cancel_sale_schedule" style="display:none"><?php esc_html_e( 'Cancel schedule', 'dokan-lite' ); ?></a></label>
+                    <label><?php echo esc_html__( 'Sale price', 'dokan-lite' ) . ' (' . esc_html( get_woocommerce_currency_symbol() ) . ')'; ?> <a href="#" class="sale_schedule"><?php esc_html_e( 'Schedule', 'dokan-lite' ); ?></a><a href="#" class="cancel_sale_schedule" style="display:none"><?php esc_html_e( 'Cancel schedule', 'dokan-lite' ); ?></a></label>
                     <input type="text" size="5" name="variable_sale_price[<?php echo esc_attr( $loop ); ?>]" value="<?php echo isset( $_sale_price ) ? esc_attr( $_sale_price ) : ''; ?>" class="wc_input_price dokan-form-control dokan-product-sales-price-variable" />
                 </div>
                 <div class="dokan-form-group dokan-clearfix product-edit-container">
@@ -177,7 +177,7 @@ $digital_mode = dokan_get_option( 'global_digital_mode', 'dokan_general', 'sell_
                 /**
                  * Fires after the price fields of a variation.
                  *
-                 * @since 2.6
+                 * @since DOKAN_SINCE
                  *
                  * @param int     $loop           Position of the variation in the list.
                  * @param array   $variation_data Variation data.
@@ -191,7 +191,7 @@ $digital_mode = dokan_get_option( 'global_digital_mode', 'dokan_general', 'sell_
             /**
              * Fires after the pricing section of a variation.
              *
-             * @since 2.6
+             * @since DOKAN_SINCE
              *
              * @param int     $loop           Position of the variation in the list.
              * @param array   $variation_data Variation data.
@@ -227,7 +227,7 @@ $digital_mode = dokan_get_option( 'global_digital_mode', 'dokan_general', 'sell_
                     /**
                      * Fires after the stock fields of a variation.
                      *
-                     * @since 2.6
+                     * @since DOKAN_SINCE
                      *
                      * @param int     $loop           Position of the variation in the list.
                      * @param array   $variation_data Variation data.
@@ -334,7 +334,7 @@ $digital_mode = dokan_get_option( 'global_digital_mode', 'dokan_general', 'sell_
                 /**
                  * Fires after the download fields of a variation.
                  *
-                 * @since 2.6
+                 * @since DOKAN_SINCE
                  *
                  * @param int     $loop           Position of the variation in the list.
                  * @param array   $variation_data Variation data.
@@ -349,7 +349,7 @@ $digital_mode = dokan_get_option( 'global_digital_mode', 'dokan_general', 'sell_
             /**
              * Fires after the last field of a variation.
              *
-             * @since 2.6
+             * @since DOKAN_SINCE
              *
              * @param int     $loop           Position of the variation in the list.
              * @param array   $variation_data Variation data.

@@ -275,7 +275,7 @@ const AttributesEdit = ( { data, field, onChange, validity }: any ) => {
                     'dokan_product_editor_after_attributes',
                     // A Dokan Pro that still ships its own variations sends no layouts and prints them through this filter.
                     // @ts-ignore
-                    window.dokanProductEditor?.variation_handled_by_lite &&
+                    window.dokanProductEditor?.is_variable_product_handled_by_free &&
                         productType.includes( 'variable' ) ? (
                         <VariationForm
                             productId={ data.id }

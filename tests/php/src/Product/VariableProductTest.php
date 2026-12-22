@@ -12,6 +12,7 @@ use WeDevs\Dokan\ProductEditor\Elements;
 use WeDevs\Dokan\ProductEditor\VariationPayloadResolver;
 use WeDevs\Dokan\Test\DokanTestCase;
 use WPDieException;
+use WeDevs\Dokan\Utilities\ProductUtil;
 
 /**
  * Variable products on the Vendor Dashboard, moved from Dokan Pro (getdokan/dokan-pro#6497).
@@ -58,24 +59,24 @@ class VariableProductTest extends DokanTestCase {
     }
 
     public function test_lite_handles_variable_products_unless_an_older_pro_does() {
-        $this->assertTrue( dokan_is_variable_product_handled_by_lite() );
+        $this->assertTrue( ProductUtil::is_variable_product_handled_by_free() );
         $this->assertArrayHasKey( 'variable', apply_filters( 'dokan_product_types', [ 'simple' => 'Simple' ] ) );
 
         // A Dokan Pro that still ships the feature is active and says nothing: Lite stands down and registers nothing.
         add_filter( 'dokan_is_pro_exists', '__return_true' );
 
-        $this->assertFalse( dokan_is_variable_product_handled_by_lite() );
+        $this->assertFalse( ProductUtil::is_variable_product_handled_by_free() );
 
         $hooks = new Hooks();
         $hooks->register_feature_hooks();
         $this->assertFalse( has_filter( 'dokan_product_types', [ $hooks, 'add_variable_product_type' ] ) );
 
         // A Dokan Pro that relies on Lite's copy hands the feature over.
-        add_filter( 'dokan_is_variable_product_handled_by_lite', '__return_true' );
+        add_filter( 'dokan_is_variable_product_handled_by_free', '__return_true' );
 
-        $this->assertTrue( dokan_is_variable_product_handled_by_lite() );
+        $this->assertTrue( ProductUtil::is_variable_product_handled_by_free() );
 
-        remove_filter( 'dokan_is_variable_product_handled_by_lite', '__return_true' );
+        remove_filter( 'dokan_is_variable_product_handled_by_free', '__return_true' );
         remove_filter( 'dokan_is_pro_exists', '__return_true' );
     }
 

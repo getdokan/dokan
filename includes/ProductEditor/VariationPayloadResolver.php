@@ -26,7 +26,7 @@ class VariationPayloadResolver extends PayloadResolver {
         /**
          * Filters the variation data sent to WooCommerce's REST API.
          *
-         * @since 5.0.0
+         * @since DOKAN_SINCE
          *
          * @param array $out  Data in WooCommerce REST shape.
          * @param array $data Request body.

@@ -42,7 +42,7 @@ function dokan_save_product( $args ) {
                 return new WP_Error( 'no-category', __( 'Please select a category', 'dokan-lite' ) );
             }
         } elseif ( ! isset( $data['product_cat'] ) && empty( $data['product_cat'] ) ) {
-            return new WP_Error( 'no-category', __( 'Please select at least one category', 'dokan-lite' ) );
+            return new WP_Error( 'no-category', esc_html__( 'Please select at least one category', 'dokan-lite' ) );
         }
     } elseif ( empty( $data['chosen_product_cat'] ) ) {
         return new WP_Error( 'no-category', __( 'Please select a category', 'dokan-lite' ) );
@@ -180,27 +180,6 @@ function dokan_save_product( $args ) {
     }
 
     return false;
-}
-
-/**
- * Whether Dokan Lite runs variable products on the Vendor Dashboard for this request.
- *
- * A Dokan Pro released before the feature moved to Lite still runs its own copy, so Lite stands down for it.
- * Only call this after `dokan_loaded`: Dokan Pro has not answered before that.
- *
- * @since DOKAN_SINCE
- *
- * @return bool
- */
-function dokan_is_variable_product_handled_by_lite(): bool {
-    /**
-     * Filters whether Dokan Lite runs variable products on the Vendor Dashboard.
-     *
-     * @since DOKAN_SINCE
-     *
-     * @param bool $handled_by_lite True when Dokan Pro is inactive; a Dokan Pro that relies on Lite's copy returns true.
-     */
-    return (bool) apply_filters( 'dokan_is_variable_product_handled_by_lite', ! dokan()->is_pro_exists() );
 }
 
 /**
@@ -508,37 +487,6 @@ function dokan_products_array_filter_editable( $product ) {
         && is_a( $product, 'WC_Product' )
         && current_user_can( 'dokandar' )
         && ( current_user_can( 'manage_woocommerce' ) || dokan_is_product_author( $product->get_id() ) );
-}
-
-/**
- * Keep the values of a predefined attribute that the current user may give a product.
- *
- * A text attribute takes typed values. Any other takes its existing values only, unless the user is a
- * Store Admin or "Add New Attribute Values" is on.
- *
- * @since DOKAN_SINCE
- *
- * @param string $taxonomy Attribute taxonomy.
- * @param array  $values   Term IDs, slugs or names.
- *
- * @return array
- */
-function dokan_filter_new_attribute_values( string $taxonomy, array $values ): array {
-    $attribute = wc_get_attribute( wc_attribute_taxonomy_id_by_name( $taxonomy ) );
-    $may_add   = current_user_can( 'manage_woocommerce' ) || ( dokan()->is_pro_exists() && 'on' === dokan_get_option( 'add_new_attribute', 'dokan_selling', 'off' ) );
-
-    if ( $may_add || ( $attribute && 'text' === $attribute->type ) ) {
-        return $values;
-    }
-
-    return array_values(
-        array_filter(
-            $values,
-            static function ( $value ) use ( $taxonomy ) {
-                return is_int( $value ) || ( is_string( $value ) && term_exists( $value, $taxonomy ) );
-            }
-        )
-    );
 }
 
 /**

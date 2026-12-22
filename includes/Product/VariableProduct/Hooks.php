@@ -5,6 +5,7 @@ namespace WeDevs\Dokan\Product\VariableProduct;
 use WeDevs\Dokan\Contracts\Hookable;
 use WeDevs\Dokan\REST\ProductVariationController;
 use WeDevs\Dokan\REST\ProductVariationControllerV2;
+use WeDevs\Dokan\Utilities\ProductUtil;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -25,7 +26,7 @@ class Hooks implements Hookable {
      * @return void
      */
     public function register_hooks(): void {
-        // Dokan Pro answers dokan_is_variable_product_handled_by_lite() on dokan_loaded.
+        // Dokan Pro answers ProductUtil::is_variable_product_handled_by_free() on dokan_loaded.
         add_action( 'dokan_loaded', [ $this, 'register_feature_hooks' ], 20 );
     }
 
@@ -37,7 +38,7 @@ class Hooks implements Hookable {
      * @return void
      */
     public function register_feature_hooks() {
-        if ( ! dokan_is_variable_product_handled_by_lite() ) {
+        if ( ! ProductUtil::is_variable_product_handled_by_free() ) {
             return;
         }
 
@@ -65,7 +66,7 @@ class Hooks implements Hookable {
      */
     public function add_variable_product_type( $product_types ) {
         if ( is_array( $product_types ) ) {
-            $product_types['variable'] = __( 'Variable', 'dokan-lite' );
+            $product_types['variable'] = esc_html__( 'Variable', 'dokan-lite' );
         }
 
         return $product_types;
@@ -135,7 +136,7 @@ class Hooks implements Hookable {
         /**
          * Fires after a variation saved in wp-admin was moved under its product's vendor.
          *
-         * @since 2.9.13
+         * @since DOKAN_SINCE
          *
          * @param \WC_Product|false $product   The variable product.
          * @param int               $vendor_id Vendor ID.

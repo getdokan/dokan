@@ -10,6 +10,7 @@ import {
 } from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
 import { __, sprintf } from '@wordpress/i18n';
+import { decodeEntities } from '@wordpress/html-entities';
 // @ts-ignore
 import productEditorStore from '@dokan/stores/product-editor';
 import { useVariations } from '../../hooks/useVariations';
@@ -213,7 +214,7 @@ const VariationForm = ( {
                 toast( {
                     type: 'error',
                     title:
-                        error?.message ||
+                        decodeEntities( error?.message ?? '' ) ||
                         __( 'Error saving product.', 'dokan-lite' ),
                 } );
             } finally {

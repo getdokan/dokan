@@ -4,6 +4,7 @@ namespace WeDevs\Dokan\ProductEditor;
 
 use WC_Product;
 use WeDevs\Dokan\ProductCategory\Helper as ProductCategoryHelper;
+use WeDevs\Dokan\Utilities\ProductUtil;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -413,7 +414,7 @@ class FormSchema {
             /**
              * Filters the fields of one item of the variation form layout.
              *
-             * @since 5.0.0
+             * @since DOKAN_SINCE
              *
              * @param array $children Field IDs.
              * @param array $item     The layout item.
@@ -425,7 +426,7 @@ class FormSchema {
         /**
          * Filters the layout of the variation form.
          *
-         * @since 5.0.0
+         * @since DOKAN_SINCE
          *
          * @param array $layouts Flat layout items, in the same format as `dokan_product_editor_layouts`.
          */
@@ -665,7 +666,7 @@ class FormSchema {
             }, $layouts
         );
 
-        if ( dokan_is_variable_product_handled_by_lite() ) {
+        if ( ProductUtil::is_variable_product_handled_by_free() ) {
             $layouts[] = [
                 'id'        => Elements::SECTION_ATTRIBUTES_AND_VARIATIONS,
                 'parent_id' => Elements::PRIMARY_COLUMN,
@@ -1219,12 +1220,12 @@ class FormSchema {
             $others_fields,
         );
 
-        if ( dokan_is_variable_product_handled_by_lite() ) {
+        if ( ProductUtil::is_variable_product_handled_by_free() ) {
             $items[] = [
                 'id'          => Elements::SECTION_ATTRIBUTES_AND_VARIATIONS,
-                'label'       => __( 'Attributes', 'dokan-lite' ),
+                'label'       => esc_html__( 'Attributes', 'dokan-lite' ),
                 'type'        => 'section',
-                'description' => __( 'Manage attributes and variations for this variable product.', 'dokan-lite' ),
+                'description' => esc_html__( 'Manage attributes and variations for this variable product.', 'dokan-lite' ),
                 'priority'    => 20,
             ];
 
@@ -1233,7 +1234,7 @@ class FormSchema {
                 'id'         => Elements::ATTRIBUTES,
                 'section_id' => Elements::SECTION_ATTRIBUTES_AND_VARIATIONS,
                 'type'       => 'field',
-                'label'      => __( 'Attributes', 'dokan-lite' ),
+                'label'      => esc_html__( 'Attributes', 'dokan-lite' ),
                 'variant'    => 'attribute',
                 'required'   => false,
                 'priority'   => 20,

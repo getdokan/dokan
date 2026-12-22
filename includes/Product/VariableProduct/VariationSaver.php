@@ -169,7 +169,7 @@ class VariationSaver {
                     update_post_meta( $variation_id, '_sku', $new_sku );
                 } else {
                     /* translators: %s: variation id */
-                    $woocommerce_errors[] = sprintf( __( '#%s &ndash; Variation SKU must be unique.', 'dokan-lite' ), $variation_id );
+                    $woocommerce_errors[] = sprintf( esc_html__( '#%s &ndash; Variation SKU must be unique.', 'dokan-lite' ), $variation_id );
                 }
             }
 
@@ -284,7 +284,7 @@ class VariationSaver {
             /**
              * Fires after a variation row of the legacy product form is saved.
              *
-             * @since 2.5.3
+             * @since DOKAN_SINCE
              *
              * @param int $variation_id Variation ID.
              * @param int $i            Position of the row in the request.

@@ -16,7 +16,7 @@ WooCommerce ships simple, variable, grouped and external/affiliate product types
 - **Variable products are run by Lite.** Attributes (predefined and custom) and variations work in both editors:
   - legacy editor: the "Attribute and Variation" section (`templates/products/product-variation.php`, `templates/products/edit/`), its AJAX (`lite:includes/Product/VariableProduct/Ajax.php`) and the rows posted with the form (`lite:includes/Product/VariableProduct/VariationSaver.php`);
   - React editor: the Attributes section and the variation form (`lite:includes/ProductEditor/FormSchema.php`, `src/dashboard/product-editor/components/variations/`), saved through `dokan/v2/products/<id>/variations` (`lite:includes/REST/ProductVariationControllerV2.php`); `dokan/v1/products/<id>/variations` is the public API (`lite:includes/REST/ProductVariationController.php`).
-- **One plugin runs the feature.** `dokan_is_variable_product_handled_by_lite()` (`lite:includes/Product/functions.php`) is true when Dokan Pro is inactive, or when Dokan Pro answers its filter with `true`. A Dokan Pro released before the move says nothing, so Lite stands down and that Pro keeps running its own copy; nothing is registered twice.
+- **One plugin runs the feature.** `ProductUtil::is_variable_product_handled_by_free()` (`lite:includes/Utilities/ProductUtil.php`) is true when Dokan Pro is inactive, or when Dokan Pro answers its filter with `true`. A Dokan Pro released before the move says nothing, so Lite stands down and that Pro keeps running its own copy; nothing is registered twice.
 - **A variation's own weight, dimensions, shipping class and tax class stay in Dokan Pro**, as on simple products. Lite fires `dokan_variation_options_shipping_tax` where those fields go and never empties them: a save from a form that does not show them leaves the stored values as they were.
 - **"Add New Attribute Values" stays a Dokan Pro setting.** Lite reads `dokan_selling.add_new_attribute` only while Dokan Pro is active, so a value Pro left behind does not let Vendors add terms to predefined attributes.
 - A Vendor, or their staff with `dokan_edit_product`, manages the variations of the Vendor's own products only; a variation is reached through its own product (ADR-0006). Store Admins manage any.
@@ -29,7 +29,7 @@ WooCommerce ships simple, variable, grouped and external/affiliate product types
 | Setting | Values | Default | Behaviour |
 |---|---|---|---|
 | Filter `dokan_product_types` | array `type => label` | `[ 'simple' => 'Simple', 'variable' => 'Variable' ]` | Every key becomes selectable in both editors. Add-ons extend the list here (grouped, external, subscription, auction types) or narrow it (a subscription pack). |
-| Filter `dokan_is_variable_product_handled_by_lite` | bool | `true` without Dokan Pro | Dokan Pro returns `true` once it relies on Lite's variable products. |
+| Filter `dokan_is_variable_product_handled_by_free` | bool | `true` without Dokan Pro | Dokan Pro returns `true` once it relies on Lite's variable products. |
 
 There is no admin setting in Dokan Lite to choose the allowed product types.
 
@@ -42,7 +42,7 @@ The same marketplace later activates Dokan Pro. The variation rows gain weight, 
 ## Edge cases
 
 - **An older Dokan Pro.** With a Dokan Pro that still ships variable products, Lite's section, AJAX handlers, script and REST routes all stand down; the site behaves as before the move.
-- **A newer Dokan Pro with an older Lite.** That Lite has no `dokan_is_variable_product_handled_by_lite()`, so Dokan Pro keeps running its own copy of variable products, now deprecated, and shows an "update Dokan Lite" notice. Once Lite is updated, Dokan Pro runs none of that copy.
+- **A newer Dokan Pro with an older Lite.** That Lite has no `ProductUtil::is_variable_product_handled_by_free()`, so Dokan Pro keeps running its own copy of variable products, now deprecated, and shows an "update Dokan Lite" notice. Once Lite is updated, Dokan Pro runs none of that copy.
 - **Other admin-created types.** A grouped or external product the Store Admin creates in WP Admin keeps that type until the Vendor saves it in the legacy editor, which writes back the posted `product_type` (`lite:includes/Dashboard/Templates/Products.php::handle_product_update()`).
 
 ## Why
