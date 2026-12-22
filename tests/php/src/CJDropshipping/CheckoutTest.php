@@ -186,6 +186,35 @@ class CheckoutTest extends DokanTestCase {
         $this->assertCount( 2, $this->requests[0]['reqDTOS'], 'Both warehouses quoted in one call' );
     }
 
+    public function test_admin_can_pick_the_cheapest_warehouse_instead_of_the_fastest() {
+        $this->stock(
+            'VA', [
+				'CN' => 100,
+				'US' => 10,
+			]
+        );
+
+        // Fastest (default): CN arrives by day 6, US by day 7.
+        $fastest = ( new Quote() )->get( $this->items( [ 'VA' => 1 ] ), 'MX', '01000' );
+        $this->assertSame( 'CN', $fastest['groups'][0]['warehouse'] );
+
+        // Cheapest: US at $4.20 beats CN at $6.64; the changed setting isn't served from the saved price.
+        update_option( Settings::OPTION, array_merge( (array) get_option( Settings::OPTION ), [ 'warehouse_choice' => 'cheapest' ] ) );
+        $cheapest = ( new Quote() )->get( $this->items( [ 'VA' => 1 ] ), 'MX', '01000' );
+        $this->assertSame( 'US', $cheapest['groups'][0]['warehouse'] );
+        $this->assertEquals( 4.20, $cheapest['price_usd'] );
+
+        // Same price: the faster one wins.
+        $this->routes['US'] = [ 6.64, '3-7' ];
+        $this->routes['CN'] = [ 6.64, '4-6' ];
+        $tie                = ( new Quote() )->get( $this->items( [ 'VA' => 2 ] ), 'MX', '01000' );
+        $this->assertSame( 'CN', $tie['groups'][0]['warehouse'] );
+
+        // Anything else stored counts as fastest.
+        update_option( Settings::OPTION, array_merge( (array) get_option( Settings::OPTION ), [ 'warehouse_choice' => 'nearest' ] ) );
+        $this->assertSame( 'fastest', Settings::warehouse_choice() );
+    }
+
     public function test_cart_no_single_warehouse_can_fill_is_split_and_summed() {
         $this->stock( 'VA', [ 'CN' => 100 ] );
         $this->stock( 'VB', [ 'US' => 100 ] );
@@ -219,7 +248,7 @@ class CheckoutTest extends DokanTestCase {
         $this->assertCount( 1, $this->requests );
 
         // Cache gone, CJ out of points: the last quote (under 24h) is used.
-        delete_transient( 'dokan_cj_quote_' . md5( wp_json_encode( [ 'MX', '1', [ 'single' => [ 'CN' ] ], false ] ) ) );
+        delete_transient( 'dokan_cj_quote_' . md5( wp_json_encode( [ 'MX', '1', [ 'VA' => 1 ], [ 'single' => [ 'CN' ] ], false, 'fastest' ] ) ) );
         $this->error_code = '16900500';
         $this->assertEquals( $first, ( new Quote() )->get( $this->items( [ 'VA' => 1 ] ), 'MX', '1' ) );
 
