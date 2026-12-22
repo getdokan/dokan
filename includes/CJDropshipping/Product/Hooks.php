@@ -81,16 +81,23 @@ class Hooks implements Hookable {
             return $response;
         }
 
-        $removed = false;
+        $removed  = false;
+        $loss_off = 0;
 
         foreach ( $this->links->for_parent( $product->get_id() ) as $link ) {
             $removed = $removed || (bool) get_post_meta( (int) $link['product_id'], '_dokan_cj_removed', true );
+
+            // A variation switched off for a loss; the parent stays on sale.
+            if ( (int) $link['product_id'] !== $product->get_id() && 'loss' === get_post_meta( (int) $link['product_id'], Drafts::DRAFT_REASON_META, true ) ) {
+                ++$loss_off;
+            }
         }
 
         $data             = $response->get_data();
         $data['dokan_cj'] = [
-            'removed'         => $removed,
-            'off_sale_reason' => (string) get_post_meta( $product->get_id(), Drafts::DRAFT_REASON_META, true ),
+            'removed'           => $removed,
+            'off_sale_reason'   => (string) get_post_meta( $product->get_id(), Drafts::DRAFT_REASON_META, true ),
+            'variations_off'    => $loss_off,
         ];
         $response->set_data( $data );
 
@@ -289,11 +296,17 @@ class Hooks implements Hookable {
             (int) $link['vendor_id'],
             'loss',
             (int) $link['parent_id'],
-            sprintf(
-                /* translators: %s: product name */
-                __( 'The price of "%s" leaves you nothing after commission and CJ\'s cost, so it was taken off sale. Raise the price, then publish it again.', 'dokan-lite' ),
-                $product->get_name()
-            )
+            $product->get_parent_id()
+                ? sprintf(
+                    /* translators: %s: variation name */
+                    __( 'The price of "%s" leaves you nothing after commission and CJ\'s cost, so this variation was switched off. Raise its price, then switch it back on.', 'dokan-lite' ),
+                    $product->get_name()
+                )
+                : sprintf(
+                    /* translators: %s: product name */
+                    __( 'The price of "%s" leaves you nothing after commission and CJ\'s cost, so it was taken off sale. Raise the price, then publish it again.', 'dokan-lite' ),
+                    $product->get_name()
+                )
         );
     }
 

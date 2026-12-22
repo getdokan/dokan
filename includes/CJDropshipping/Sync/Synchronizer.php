@@ -395,11 +395,17 @@ class Synchronizer implements Hookable {
             (int) $link['vendor_id'],
             'loss',
             $parent_id,
-            sprintf(
-                /* translators: %s: product name */
-                __( 'CJ raised its cost for "%s". At your price you would sell at a loss, so it was taken off sale. Raise the price, then publish it again.', 'dokan-lite' ),
-                $name
-            )
+            $product->get_parent_id()
+                ? sprintf(
+                    /* translators: %s: variation name */
+                    __( 'CJ raised its cost for "%s". At your price you would sell at a loss, so this variation was switched off. Raise its price, then switch it back on.', 'dokan-lite' ),
+                    $name
+                )
+                : sprintf(
+                    /* translators: %s: product name */
+                    __( 'CJ raised its cost for "%s". At your price you would sell at a loss, so it was taken off sale. Raise the price, then publish it again.', 'dokan-lite' ),
+                    $name
+                )
         );
     }
 
