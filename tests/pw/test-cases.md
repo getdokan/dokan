@@ -84,3 +84,26 @@ strategy in `test-cases/admin-dashboard-seeding-strategy.md`.
 ### Edge Cases
 
 - vendor: the store settings schema (`GET /dokan/v1/vendor-settings/store`) exposes the documented defaults — `store_name=''`, `phone=''`, `show_email='no'`, `enable_tnc='off'`. `@lite`
+
+## Feature: Vendor Setup Wizard (React)
+Slug: vendor-setup-wizard
+Type: e2e
+Plugin gate: lite
+Roles: vendor, guest
+Storage state: none (fresh vendor per worker via REST seed + UI login)
+REST seed: yes
+Status: build
+
+### Happy Paths
+- vendor sees the welcome screen with the Skip and Start Journey actions
+- vendor completes the wizard end to end: Store saves and advances to Payment, PayPal email saves, Ready leads to the dashboard; `dokan_profile_settings` holds every submitted field
+- vendor can skip the wizard from the welcome screen and land on the dashboard
+
+### Edge Cases
+- re-entering the store step after a save shows the previously saved values prefilled
+- the payment email can be added, changed and cleared, moving with Next, Back and a reload
+- a half-filled bank account is saved as typed (quotes included), since payment can be finished later
+
+### Negative Cases
+- a malformed PayPal email is rejected on Next with an inline error and the vendor stays on the payment step
+- a guest hitting the wizard URL never sees the wizard (request falls through to the normal site)

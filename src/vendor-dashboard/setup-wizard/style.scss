@@ -1,0 +1,192 @@
+@mixin hide-scrollbar {
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+// `dokan-vsw` is only on the React setup wizard page, so nothing here reaches other pages.
+body.dokan-vsw {
+    // plugin-ui's colour tokens; no Dokan page loads the stylesheet that has them.
+    :is(.pui-root, .dokan-layout) {
+        --background: oklch(100% 0 0);
+        --foreground: oklch(14.5% 0 0);
+        --card: oklch(100% 0 0);
+        --card-foreground: oklch(14.5% 0 0);
+        --popover: oklch(100% 0 0);
+        --popover-foreground: oklch(14.5% 0 0);
+        --primary-foreground: oklch(98.5% 0 0);
+        --secondary: oklch(97% 0 0);
+        --secondary-foreground: oklch(20.5% 0 0);
+        --muted: oklch(97% 0 0);
+        --muted-foreground: oklch(55.6% 0 0);
+        --accent: oklch(97% 0 0);
+        --accent-foreground: oklch(20.5% 0 0);
+        --destructive: oklch(57.7% 0.245 27.325);
+        --border: oklch(92.2% 0 0);
+        --input: oklch(92.2% 0 0);
+        --ring: oklch(70.8% 0 0);
+    }
+
+    .dokan-setup-wizard-step {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        min-height: 0;
+        text-align: start;
+        timeline-scope: --dokan-vsw-scroll;
+
+        // Follows Pro's Color Scheme Customizer.
+        --primary: var(--dokan-button-background-color, #7047eb);
+
+        h1,
+        h2,
+        p {
+            text-align: inherit;
+        }
+
+        // The page already draws the card.
+        [data-testid='settings-root'] {
+            flex: 1 1 auto;
+            border: 0 !important;
+            border-radius: 0 !important;
+            background: transparent !important;
+            min-height: 0 !important;
+            overflow: hidden !important;
+        }
+
+        // Only the form scrolls; the heading and footer stay in place.
+        [data-testid='settings-content'] {
+            flex: 1 1 auto !important;
+            overflow-y: auto !important;
+            padding: 0 32px !important;
+            @include hide-scrollbar;
+            overscroll-behavior: contain;
+            scroll-timeline: --dokan-vsw-scroll block;
+        }
+
+        [data-slot='scroll-area-scrollbar'] {
+            display: none !important;
+        }
+
+        [data-testid='settings-content'] > div {
+            height: auto !important;
+            min-height: 100%;
+            overflow: visible !important;
+        }
+
+        [data-testid^='settings-heading-'] {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: #fff;
+            padding: 32px 0 20px !important;
+            animation: dokan-vsw-heading-shadow linear both;
+            animation-timeline: --dokan-vsw-scroll;
+            animation-range: 0 56px;
+        }
+
+        [data-testid^='settings-heading-'] + div {
+            padding: 0 0 24px !important;
+        }
+
+        // The wizard footer has the save button.
+        [data-testid^='settings-save-'] {
+            display: none !important;
+        }
+
+        [data-testid='settings-section-verification_social'] {
+            border: 0 !important;
+            border-radius: 0 !important;
+            background: transparent !important;
+            margin-top: 12px !important;
+        }
+
+        a:focus,
+        button:focus,
+        input:focus,
+        select:focus,
+        textarea:focus {
+            box-shadow: none;
+            outline: none;
+        }
+
+        svg.lucide {
+            fill: none;
+        }
+    }
+
+    // The dropdowns open outside the step markup.
+    [data-slot='smart-select-content'],
+    [data-slot='smart-multi-select-content'] {
+        [data-slot='command-input'] {
+            border: 0 !important;
+            outline: none !important;
+            box-shadow: none !important;
+        }
+
+        &,
+        * {
+            @include hide-scrollbar;
+        }
+    }
+
+    [data-sonner-toast][data-type='error'] [data-icon] {
+        color: #dc2626;
+    }
+
+    [data-sonner-toast][data-type='success'] [data-icon] {
+        color: #16a34a;
+    }
+
+    .dokan-vsw-step-footer {
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin: 0;
+        padding: 16px 32px;
+        background: #fff;
+        border-top: 1px solid #f3f4f6;
+        border-radius: 0 0 6px 6px;
+        animation: dokan-vsw-footer-shadow linear both;
+        animation-timeline: --dokan-vsw-scroll;
+        animation-range: calc(100% - 56px) 100%;
+    }
+
+    .dokan-vsw-creating-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        background: #f1f1f4;
+        font-size: 15px;
+        font-weight: 600;
+        color: #1f2937;
+    }
+}
+
+@keyframes dokan-vsw-heading-shadow {
+    from {
+        box-shadow: 0 0 rgba(16, 24, 40, 0);
+    }
+
+    to {
+        box-shadow: 0 12px 14px -12px rgba(16, 24, 40, 0.14);
+    }
+}
+
+@keyframes dokan-vsw-footer-shadow {
+    from {
+        box-shadow: 0 -12px 14px -12px rgba(16, 24, 40, 0.14);
+    }
+
+    to {
+        box-shadow: 0 0 rgba(16, 24, 40, 0);
+    }
+}
