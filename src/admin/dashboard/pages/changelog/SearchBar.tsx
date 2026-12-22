@@ -64,6 +64,7 @@ const SearchBar = ({
             { /* Jump to version trigger button */ }
             <button
                 onClick={ () => setIsOpen( ! isOpen ) }
+                aria-expanded={ isOpen }
                 className="flex items-center gap-1 text-sm text-[#575757] hover:text-gray-900"
             >
                 { __( 'Jump to version', 'dokan-lite' ) }
@@ -106,6 +107,10 @@ const SearchBar = ({
                             { searchQuery && (
                                 <button
                                     onClick={ () => setSearchQuery( '' ) }
+                                    aria-label={ __(
+                                        'Clear search',
+                                        'dokan-lite'
+                                    ) }
                                     className="absolute right-3 top-[calc(50%-8px)] text-gray-400 hover:text-gray-600"
                                 >
                                     <X className="w-4 h-4" />
