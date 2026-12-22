@@ -161,6 +161,15 @@ class SettingsSchema implements Hookable {
                 'dependencies' => $enabled_only,
             ],
             [
+                'id'           => 'cj_shipping_money_note',
+                'type'         => 'field',
+                'variant'      => 'info',
+                'section_id'   => 'cj_catalog_section',
+                'title'        => __( 'Shipping money on CJ orders', 'dokan-lite' ),
+                'description'  => __( 'On orders with CJ items, the shipping the buyer pays goes to the vendor, who pays CJ\'s freight, whatever the Shipping Fee setting under Transaction → Fees says.', 'dokan-lite' ),
+                'dependencies' => $enabled_only,
+            ],
+            [
                 'id'            => 'cj_show_warehouse_country',
                 'type'          => 'field',
                 'variant'       => 'switch',

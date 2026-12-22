@@ -19,7 +19,7 @@ type Connection = {
         linked: number;
         limit: number;
     } | null;
-    points: { remaining?: number; total?: number };
+    points: { remaining?: number; total?: number; used_today?: number };
     points_left: number;
 };
 
@@ -174,14 +174,17 @@ export default function CJConnectionField( { element }: Props ) {
                     { 'connected' === state && (
                         <span className="text-muted-foreground">
                             { sprintf(
-                                /* translators: 1: points left, 2: daily points */
+                                /* translators: 1: points left, 2: daily points, 3: points used today */
                                 __(
-                                    'CJ points left today: %1$s of %2$s',
+                                    'CJ points left today: %1$s of %2$s (%3$s used today)',
                                     'dokan-lite'
                                 ),
                                 connection.points_left.toLocaleString(),
                                 (
                                     connection.points?.total ?? 50000
+                                ).toLocaleString(),
+                                (
+                                    connection.points?.used_today ?? 0
                                 ).toLocaleString()
                             ) }
                         </span>
