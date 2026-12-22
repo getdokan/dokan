@@ -33,6 +33,10 @@ const ImportForm = ( { product, status }: Props ) => {
         ( variant ) =>
             ! variant.imported_product_id && totalStock( variant ) > 0
     );
+    // Shown greyed out, so the vendor sees why a variant can't be picked.
+    const inStore = product.variants.filter(
+        ( variant ) => variant.imported_product_id
+    );
     const [ selected, setSelected ] = useState< string[] >(
         importable[ 0 ] ? [ importable[ 0 ].vid ] : []
     );
@@ -175,6 +179,18 @@ const ImportForm = ( { product, status }: Props ) => {
             ) }
 
             <div className="space-y-3">
+                { inStore.map( ( variant ) => (
+                    <div
+                        key={ variant.vid }
+                        className="flex items-center justify-between gap-2 rounded border border-gray-200 bg-gray-50 p-3 text-sm text-gray-500"
+                        data-testid="cj-variant-in-store"
+                    >
+                        <span>{ variant.key || variant.name }</span>
+                        <span className="text-xs font-medium">
+                            { __( 'Already in your store', 'dokan-lite' ) }
+                        </span>
+                    </div>
+                ) ) }
                 { importable.map( ( variant ) => {
                     const checked = selected.includes( variant.vid );
                     const result = earnings[ variant.vid ];
