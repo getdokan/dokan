@@ -1069,7 +1069,6 @@ jQuery( function ( $ ) {
                 data = {},
                 changes = 0,
                 value;
-            const variable_product = $( '.variable_product_wise_activation' );
 
             switch ( do_variation_action ) {
                 case 'add_variation':
@@ -1189,43 +1188,6 @@ jQuery( function ( $ ) {
                     }
                     break;
 
-                // This is for min max module
-                case 'variable_min_quantity':
-                case 'variable_max_quantity':
-                case 'variable_min_amount':
-                case 'variable_max_amount':
-                    const quantityAmountResult = await dokan_sweetalert(
-                        dokan.i18n_enter_a_value,
-                        {
-                            action: 'prompt',
-                            input: 'text',
-                        }
-                    );
-                    value = quantityAmountResult.value;
-                    if ( value == null || value === '' || value < 1 ) {
-                        variable_product.prop( 'checked', false );
-                        dokan_sweetalert(
-                            dokan.dokan_i18n_negative_value_not_approved,
-                            { icon: 'error' }
-                        );
-                        return false; // To avoid ajax call, return false.
-                    }
-
-                    $( '.' + do_variation_action ).val( value );
-                    variable_product.prop( 'checked', true );
-                    dokan_sweetalert( dokan.dokan_i18n_value_set_successfully, {
-                        icon: 'success',
-                    } );
-
-                    return false; // To avoid ajax call, return false.
-                // This is for min max module end.
-                case 'min_max_deactivate_for_all':
-                    variable_product.prop( 'checked', false );
-                    dokan_sweetalert(
-                        dokan.dokan_i18n_deactivated_successfully,
-                        { icon: 'success' }
-                    );
-                    return false; // To avoid ajax call, return false.
                 default:
                     $( 'select.variation-actions' ).trigger(
                         do_variation_action
@@ -1610,9 +1572,7 @@ jQuery( function ( $ ) {
          * @param {Object} event
          */
         set_image( event ) {
-            // A Dokan Pro that still binds this button on the body must not open a second media frame.
             event.preventDefault();
-            event.stopPropagation();
 
             const $button = $( this ),
                 $wrapper = $button.closest( '.upload_image' ),

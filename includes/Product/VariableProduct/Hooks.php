@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Variable products on the Vendor Dashboard.
  *
- * Every callback first asks dokan_is_variable_product_handled_by_lite(), so a Dokan Pro that still ships this feature keeps running its own copy alone.
+ * The hooks are registered only when Dokan Lite runs the feature, so a Dokan Pro that still ships it keeps running its own copy alone.
  *
  * @since DOKAN_SINCE
  */
@@ -25,6 +25,22 @@ class Hooks implements Hookable {
      * @return void
      */
     public function register_hooks(): void {
+        // Dokan Pro answers dokan_is_variable_product_handled_by_lite() on dokan_loaded.
+        add_action( 'dokan_loaded', [ $this, 'register_feature_hooks' ], 20 );
+    }
+
+    /**
+     * Register the hooks of the feature when Dokan Lite runs vendor variable products.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return void
+     */
+    public function register_feature_hooks() {
+        if ( ! dokan_is_variable_product_handled_by_lite() ) {
+            return;
+        }
+
         add_filter( 'dokan_product_types', [ $this, 'add_variable_product_type' ], 5 );
         add_filter( 'dokan_rest_api_class_map', [ $this, 'register_rest_controllers' ] );
         add_filter( 'woocommerce_ajax_admin_get_variations_args', [ $this, 'include_pending_variations' ] );
@@ -35,7 +51,7 @@ class Hooks implements Hookable {
         add_action( 'dokan_product_updated', [ $this, 'save_variations_from_product_form' ], 12, 2 );
         add_action( 'dokan_new_product_added', [ $this, 'keep_posted_product_type' ], 99 );
         add_action( 'dokan_product_updated', [ $this, 'keep_posted_product_type' ], 99 );
-        add_action( 'wp_enqueue_scripts', [ $this, 'enqueue_scripts' ], 20 );
+        add_action( 'dokan_product_edit_after_main', [ $this, 'enqueue_scripts' ] );
     }
 
     /**
@@ -48,7 +64,7 @@ class Hooks implements Hookable {
      * @return array
      */
     public function add_variable_product_type( $product_types ) {
-        if ( dokan_is_variable_product_handled_by_lite() && is_array( $product_types ) ) {
+        if ( is_array( $product_types ) ) {
             $product_types['variable'] = __( 'Variable', 'dokan-lite' );
         }
 
@@ -65,10 +81,8 @@ class Hooks implements Hookable {
      * @return array
      */
     public function register_rest_controllers( $class_map ) {
-        if ( dokan_is_variable_product_handled_by_lite() ) {
-            $class_map[ DOKAN_DIR . '/includes/REST/ProductVariationController.php' ]   = ProductVariationController::class;
-            $class_map[ DOKAN_DIR . '/includes/REST/ProductVariationControllerV2.php' ] = ProductVariationControllerV2::class;
-        }
+        $class_map[ DOKAN_DIR . '/includes/REST/ProductVariationController.php' ]   = ProductVariationController::class;
+        $class_map[ DOKAN_DIR . '/includes/REST/ProductVariationControllerV2.php' ] = ProductVariationControllerV2::class;
 
         return $class_map;
     }
@@ -83,7 +97,7 @@ class Hooks implements Hookable {
      * @return array
      */
     public function include_pending_variations( $args ) {
-        if ( dokan_is_variable_product_handled_by_lite() && isset( $args['post_status'] ) && is_array( $args['post_status'] ) && ! in_array( 'pending', $args['post_status'], true ) ) {
+        if ( isset( $args['post_status'] ) && is_array( $args['post_status'] ) && ! in_array( 'pending', $args['post_status'], true ) ) {
             $args['post_status'][] = 'pending';
         }
 
@@ -100,7 +114,7 @@ class Hooks implements Hookable {
      * @return void
      */
     public function set_variation_author_to_vendor( $variation_id ) {
-        if ( ! is_admin() || ! dokan_is_variable_product_handled_by_lite() ) {
+        if ( ! is_admin() ) {
             return;
         }
 
@@ -140,10 +154,6 @@ class Hooks implements Hookable {
      * @return void
      */
     public function render_attributes_and_variations( $post, $post_id ) {
-        if ( ! dokan_is_variable_product_handled_by_lite() ) {
-            return;
-        }
-
         dokan_get_template_part(
             'products/product-variation', '', [
                 'post_id'              => $post_id,
@@ -164,7 +174,7 @@ class Hooks implements Hookable {
      */
     public function save_variations_from_product_form( $product_id, $data = [] ) {
         // Only the legacy form posts its variation rows with the product; REST saves must not run them.
-        if ( ! dokan_is_variable_product_handled_by_lite() || ! isset( $_POST['dokan_update_product'] ) || 'variable' !== ( $data['product_type'] ?? '' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- The product form handler verified it.
+        if ( ! isset( $_POST['dokan_update_product'] ) || 'variable' !== ( $data['product_type'] ?? '' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- The product form handler verified it.
             return;
         }
 
@@ -182,7 +192,7 @@ class Hooks implements Hookable {
      */
     public function keep_posted_product_type( $product_id ) {
         // phpcs:disable WordPress.Security.NonceVerification.Missing -- The product form handler verified it.
-        if ( ! dokan_is_variable_product_handled_by_lite() || empty( $_POST['product_type'] ) ) {
+        if ( empty( $_POST['product_type'] ) ) {
             return;
         }
 
@@ -216,11 +226,6 @@ class Hooks implements Hookable {
      * @return void
      */
     public function enqueue_scripts() {
-        // Attribute rows are printed by the product form, its "?edit=1" page and the forms of other product types, such as booking.
-        if ( ! ( dokan_is_seller_dashboard() || dokan_is_product_edit_page() ) || ! dokan_is_variable_product_handled_by_lite() ) {
-            return;
-        }
-
         wp_enqueue_script( 'dokan-product-variation' );
     }
 }

@@ -22,15 +22,6 @@ defined( 'ABSPATH' ) || exit;
 class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller {
 
     /**
-     * Whether the rest_pre_dispatch filter has already been registered.
-     *
-     * @since DOKAN_SINCE
-     *
-     * @var bool
-     */
-    private static $filter_registered = false;
-
-    /**
      * Endpoint namespace.
      *
      * @since DOKAN_SINCE
@@ -47,10 +38,8 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
      * @return void
      */
     public function register_routes() {
-        if ( ! self::$filter_registered ) {
-            add_filter( 'rest_pre_dispatch', [ $this, 'resolve_variation_payload_before_validation' ], 1, 3 );
-            self::$filter_registered = true;
-        }
+        // A static callback is added only once, however often the routes are registered.
+        add_filter( 'rest_pre_dispatch', [ self::class, 'resolve_variation_payload_before_validation' ], 1, 3 );
 
         // Collection: GET (list) + POST (create).
         register_rest_route(
@@ -185,12 +174,9 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
      *
      * @return mixed Unchanged result so dispatch continues; request body is modified in place.
      */
-    public function resolve_variation_payload_before_validation( $result, $server, $request ) {
-        $route  = trim( $request->get_route(), '/' );
-        $prefix = trim( $this->namespace . '/products/\d+/variations', '/' );
-
+    public static function resolve_variation_payload_before_validation( $result, $server, $request ) {
         // Match create (dokan/v2/products/123/variations) or update (dokan/v2/products/123/variations/456).
-        if ( ! preg_match( '#^' . $prefix . '(/\d+)?$#', $route ) ) {
+        if ( ! preg_match( '#^dokan/v2/products/\d+/variations(/\d+)?$#', trim( $request->get_route(), '/' ) ) ) {
             return $result;
         }
 
@@ -280,10 +266,11 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
             return false;
         }
 
-        foreach ( array_filter( $variation_ids ) as $variation_id ) {
-            $variation = wc_get_product( $variation_id );
+        $variation_ids = array_filter( $variation_ids );
+        _prime_post_caches( $variation_ids, false, false );
 
-            if ( ! $variation || $variation->get_parent_id() !== $product_id ) {
+        foreach ( $variation_ids as $variation_id ) {
+            if ( 'product_variation' !== get_post_type( $variation_id ) || (int) wp_get_post_parent_id( $variation_id ) !== $product_id ) {
                 return false;
             }
         }
@@ -350,27 +337,19 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
             $options      = [];
             $selected     = null;
 
-            if ( $attribute->is_taxonomy() ) {
-                foreach ( $attribute->get_terms() as $term ) {
-                    $opt = [
-                        'value' => $term->slug,
-                        'label' => apply_filters( 'woocommerce_variation_option_name', $term->name, $term, $attribute->get_name(), $parent_product ),
-                    ];
-                    $options[] = $opt;
-                    if ( $selected_val === $opt['value'] ) {
-                        $selected = $opt;
-                    }
-                }
-            } else {
-                foreach ( $attribute->get_options() as $option ) {
-                    $opt = [
-                        'value' => $option,
-                        'label' => apply_filters( 'woocommerce_variation_option_name', $option, null, $attribute->get_name(), $parent_product ),
-                    ];
-                    $options[] = $opt;
-                    if ( $selected_val === $opt['value'] ) {
-                        $selected = $opt;
-                    }
+            $is_taxonomy = $attribute->is_taxonomy();
+
+            foreach ( $is_taxonomy ? (array) $attribute->get_terms() : $attribute->get_options() as $option ) {
+                $term = $is_taxonomy ? $option : null;
+                $opt  = [
+                    'value' => $term ? $term->slug : $option,
+                    'label' => apply_filters( 'woocommerce_variation_option_name', $term ? $term->name : $option, $term, $attribute->get_name(), $parent_product ),
+                ];
+
+                $options[] = $opt;
+
+                if ( $selected_val === $opt['value'] ) {
+                    $selected = $opt;
                 }
             }
 

@@ -122,17 +122,6 @@ class ProductVariationController extends ProductController {
     }
 
     /**
-     * Get object.
-     *
-     * @since  2.8.0
-     * @param  int $id Object ID | Object.
-     * @return WC_Product|null|false
-     */
-    public function get_object( $id ) {
-        return wc_get_product( $id );
-    }
-
-    /**
      * Get a collection of posts.
      *
      * @since 3.11.3
@@ -309,17 +298,8 @@ class ProductVariationController extends ProductController {
             return false;
         }
 
-        // A vendor may only batch-manage variations of a product they own (prevents cross-tenant _default_attributes write).
-        $product_id = absint( $request['product_id'] );
-        if ( ! $product_id || ! dokan_is_product_author( $product_id ) ) {
-            return new WP_Error(
-                'dokan_rest_cannot_edit',
-                __( 'Sorry, you are not allowed to edit variations of this product.', 'dokan-lite' ),
-                [ 'status' => rest_authorization_required_code() ]
-            );
-        }
-
-        return true;
+        // A vendor batch-manages the variations of a product of their own only.
+        return $this->get_variation_scope_error( $request ) ?? true;
     }
 
     /**
@@ -422,10 +402,8 @@ class ProductVariationController extends ProductController {
         // Thumbnail.
         if ( isset( $request['image'] ) ) {
             if ( is_array( $request['image'] ) ) {
-                $image = $request['image'];
-                if ( is_array( $image ) ) {
-                    $image['position'] = 0;
-                }
+                $image             = $request['image'];
+                $image['position'] = 0;
 
                 $variation = $this->set_product_images( $variation, array( $image ) ); // @phpstan-ignore-line
             } else {
@@ -623,7 +601,6 @@ class ProductVariationController extends ProductController {
         }
 
         $object = $this->get_object( (int) $request['id'] );
-        $result = false;
 
         if ( ! $object || 0 === $object->get_id() ) {
             return new WP_Error(
@@ -1076,24 +1053,10 @@ class ProductVariationController extends ProductController {
             return $limit;
         }
 
-        // Modify the request to append parent product id for batch request.
-        foreach ( array( 'update' ) as $batch_type ) {
-            if ( ! empty( $items[ $batch_type ] ) ) {
-                $prepared_items = [];
-                foreach ( $items[ $batch_type ] as $item ) {
-                    $prepared_items[] = is_array( $item ) ? array_merge(
-                        [
-                            'product_id' => $product_id,
-                        ], $item
-                    ) : $item;
-                }
-                $items[ $batch_type ] = $prepared_items;
-            }
-        }
-
-        // Process the requests.
+        // Process the requests; an item gets the route's product unless it names one.
         if ( ! empty( $items['update'] ) ) {
             foreach ( $items['update'] as $item ) {
+                $item = is_array( $item ) ? array_merge( [ 'product_id' => $product_id ], $item ) : $item;
 
                 // We are preparing and passing new rest request server here so that we can re-use the save functionality of extended classes/
                 $prepare_request = new WP_REST_Request();
@@ -1139,13 +1102,8 @@ class ProductVariationController extends ProductController {
     */
     protected function check_batch_limit( $items ) {
         $limit = apply_filters( 'dokan_rest_batch_items_limit', 100 );
-        $total = 0;
 
-        if ( ! empty( $items['update'] ) ) {
-            $total += count( $items['update'] );
-        }
-
-        if ( $total > $limit ) {
+        if ( ! empty( $items['update'] ) && count( $items['update'] ) > $limit ) {
             /* translators: %s: items limit */
             return new WP_Error( 'dokan_rest_request_entity_too_large', sprintf( __( 'Unable to accept more than %s items for this request.', 'dokan-lite' ), $limit ), array( 'status' => 413 ) );
         }

@@ -4,7 +4,6 @@ namespace WeDevs\Dokan\Product\VariableProduct;
 
 use WC_Meta_Box_Product_Data;
 use WC_Product_Variable;
-use WC_Tax;
 use WeDevs\Dokan\Contracts\Hookable;
 
 defined( 'ABSPATH' ) || exit;
@@ -12,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Attribute and variation AJAX of the legacy product form.
  *
- * A handler that returns without answering leaves the request to a Dokan Pro that still ships this feature.
+ * The handlers are registered only when Dokan Lite runs the feature, so a Dokan Pro that still ships it answers alone.
  *
  * @since DOKAN_SINCE Moved from Dokan Pro.
  */
@@ -26,6 +25,22 @@ class Ajax implements Hookable {
      * @return void
      */
     public function register_hooks(): void {
+        // Dokan Pro answers dokan_is_variable_product_handled_by_lite() on dokan_loaded.
+        add_action( 'dokan_loaded', [ $this, 'register_ajax_handlers' ], 20 );
+    }
+
+    /**
+     * Register the AJAX handlers when Dokan Lite runs vendor variable products.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return void
+     */
+    public function register_ajax_handlers() {
+        if ( ! dokan_is_variable_product_handled_by_lite() ) {
+            return;
+        }
+
         add_action( 'wp_ajax_dokan_get_pre_attribute', [ $this, 'get_attribute_row' ] );
         add_action( 'wp_ajax_dokan_save_attributes', [ $this, 'save_attributes' ] );
         add_action( 'wp_ajax_dokan_load_variations', [ $this, 'load_variations' ] );
@@ -44,10 +59,6 @@ class Ajax implements Hookable {
      * @return void
      */
     public function get_attribute_row() {
-        if ( ! dokan_is_variable_product_handled_by_lite() ) {
-            return;
-        }
-
         check_ajax_referer( 'dokan_reviews' );
 
         if ( ! current_user_can( 'dokandar' ) ) {
@@ -90,10 +101,6 @@ class Ajax implements Hookable {
      * @return void
      */
     public function save_attributes() {
-        if ( ! dokan_is_variable_product_handled_by_lite() ) {
-            return;
-        }
-
         check_ajax_referer( 'dokan_reviews' );
 
         $post_id = isset( $_POST['post_id'] ) ? absint( $_POST['post_id'] ) : 0;
@@ -181,10 +188,6 @@ class Ajax implements Hookable {
      * @return void
      */
     public function load_variations() {
-        if ( ! dokan_is_variable_product_handled_by_lite() ) {
-            return;
-        }
-
         check_ajax_referer( 'load-variations', 'security' );
 
         $product_id = isset( $_POST['product_id'] ) ? absint( $_POST['product_id'] ) : 0;
@@ -234,10 +237,6 @@ class Ajax implements Hookable {
      * @return void
      */
     public function add_variation() {
-        if ( ! dokan_is_variable_product_handled_by_lite() ) {
-            return;
-        }
-
         check_ajax_referer( 'add-variation', 'security' );
 
         $post_id = isset( $_POST['post_id'] ) ? absint( $_POST['post_id'] ) : 0;
@@ -287,10 +286,6 @@ class Ajax implements Hookable {
      * @return void
      */
     public function link_all_variations() {
-        if ( ! dokan_is_variable_product_handled_by_lite() ) {
-            return;
-        }
-
         check_ajax_referer( 'link-variations', 'security' );
 
         $post_id = isset( $_POST['post_id'] ) ? absint( $_POST['post_id'] ) : 0;
@@ -301,14 +296,8 @@ class Ajax implements Hookable {
 
         wc_set_time_limit( 0 );
 
-        // Read as a variable product: a vendor who just picked "Variable" has not saved the product type yet.
-        $product  = new WC_Product_Variable( $post_id );
-        $existing = $product->get_children();
-        $added    = $product->get_data_store()->create_all_product_variations( $product, defined( 'WC_MAX_LINKED_VARIATIONS' ) ? WC_MAX_LINKED_VARIATIONS : 50 );
-
-        wc_delete_product_transients( $post_id );
-
-        foreach ( array_diff( ( new WC_Product_Variable( $post_id ) )->get_children(), $existing ) as $variation_id ) {
+        // WooCommerce fires product_variation_linked for each variation it creates.
+        $relay = static function ( $variation_id ) {
             /**
              * Fires after a variation is created from the product's attributes.
              *
@@ -317,7 +306,16 @@ class Ajax implements Hookable {
              * @param int $variation_id Variation ID.
              */
             do_action( 'dokan_product_variation_linked', $variation_id );
-        }
+        };
+
+        add_action( 'product_variation_linked', $relay );
+
+        // Read as a variable product: a vendor who just picked "Variable" has not saved the product type yet.
+        $product = new WC_Product_Variable( $post_id );
+        $added   = $product->get_data_store()->create_all_product_variations( $product, defined( 'WC_MAX_LINKED_VARIATIONS' ) ? WC_MAX_LINKED_VARIATIONS : 50 );
+
+        remove_action( 'product_variation_linked', $relay );
+        wc_delete_product_transients( $post_id );
 
         echo absint( $added );
         wp_die();
@@ -331,10 +329,6 @@ class Ajax implements Hookable {
      * @return void
      */
     public function save_variations() {
-        if ( ! dokan_is_variable_product_handled_by_lite() ) {
-            return;
-        }
-
         check_ajax_referer( 'save-variations', 'security' );
 
         $product_id = isset( $_POST['product_id'] ) ? absint( $_POST['product_id'] ) : 0;
@@ -383,10 +377,6 @@ class Ajax implements Hookable {
      * @return void
      */
     public function remove_variations() {
-        if ( ! dokan_is_variable_product_handled_by_lite() ) {
-            return;
-        }
-
         check_ajax_referer( 'delete-variations', 'security' );
 
         foreach ( array_map( 'absint', (array) wp_unslash( $_POST['variation_ids'] ?? [] ) ) as $variation_id ) {
@@ -407,10 +397,6 @@ class Ajax implements Hookable {
      * @return void
      */
     public function bulk_edit_variations() {
-        if ( ! dokan_is_variable_product_handled_by_lite() ) {
-            return;
-        }
-
         check_ajax_referer( 'bulk-edit-variations', 'security' );
 
         $product_id  = isset( $_POST['product_id'] ) ? absint( $_POST['product_id'] ) : 0;
@@ -440,6 +426,9 @@ class Ajax implements Hookable {
                     'post_status'    => [ 'publish', 'private' ],
                 ]
             );
+
+            // Load the variations and their meta in two queries rather than two per variation.
+            _prime_post_caches( $variations, false, true );
         }
 
         if ( ! $this->run_bulk_action( $bulk_action, $variations, $data ) ) {
@@ -484,7 +473,7 @@ class Ajax implements Hookable {
      *
      * @return bool False when the action is not one of Dokan Lite's.
      */
-    private function run_bulk_action( string $bulk_action, array $variations, array $data ): bool {
+    protected function run_bulk_action( string $bulk_action, array $variations, array $data ): bool {
         global $wpdb;
 
         $toggles = [
@@ -556,7 +545,7 @@ class Ajax implements Hookable {
      *
      * @return void
      */
-    private function bulk_set_price( string $bulk_action, int $variation_id, array $data ) {
+    protected function bulk_set_price( string $bulk_action, int $variation_id, array $data ) {
         $regular_price = get_post_meta( $variation_id, '_regular_price', true );
         $sale_price    = get_post_meta( $variation_id, '_sale_price', true );
         $date_from     = get_post_meta( $variation_id, '_sale_price_dates_from', true );
@@ -603,7 +592,7 @@ class Ajax implements Hookable {
      *
      * @return bool
      */
-    private function can_edit_product( int $product_id ): bool {
+    protected function can_edit_product( int $product_id ): bool {
         if ( ! $product_id || 'product' !== get_post_type( $product_id ) ) {
             return false;
         }
@@ -621,30 +610,16 @@ class Ajax implements Hookable {
      *
      * @return array
      */
-    private function get_parent_data( int $product_id ): array {
-        $tax_class_options = [ '' => __( 'Standard', 'dokan-lite' ) ];
-
-        foreach ( WC_Tax::get_tax_classes() as $tax_class ) {
-            $tax_class_options[ sanitize_title( $tax_class ) ] = $tax_class;
-        }
-
+    protected function get_parent_data( int $product_id ): array {
         $parent_data = [
             'id'                   => $product_id,
             // Keep only array rows: the meta is vendor-writable, and anything else is not an attribute.
             'attributes'           => array_filter( (array) get_post_meta( $product_id, '_product_attributes', true ), 'is_array' ),
-            'tax_class_options'    => $tax_class_options,
+            'tax_class_options'    => wc_get_product_tax_class_options(),
             'sku'                  => get_post_meta( $product_id, '_sku', true ),
             'tax_class'            => get_post_meta( $product_id, '_tax_class', true ),
-            'backorder_options'    => [
-                'no'     => __( 'Do not allow', 'dokan-lite' ),
-                'notify' => __( 'Allow, but notify customer', 'dokan-lite' ),
-                'yes'    => __( 'Allow', 'dokan-lite' ),
-            ],
-            'stock_status_options' => [
-                'instock'     => __( 'In stock', 'dokan-lite' ),
-                'outofstock'  => __( 'Out of stock', 'dokan-lite' ),
-                'onbackorder' => __( 'On backorder', 'dokan-lite' ),
-            ],
+            'backorder_options'    => wc_get_product_backorder_options(),
+            'stock_status_options' => wc_get_product_stock_status_options(),
         ];
 
         foreach ( [ 'weight', 'length', 'width', 'height' ] as $dimension ) {
@@ -665,7 +640,7 @@ class Ajax implements Hookable {
      *
      * @return void
      */
-    private function render_variation_row( int $loop, $variation, array $parent_data ) {
+    protected function render_variation_row( int $loop, $variation, array $parent_data ) {
         $variation_id   = absint( $variation->ID );
         $variation_data = [];
         $fields         = [

@@ -52,8 +52,7 @@ defined( 'ABSPATH' ) || exit;
         <div class="content-half-part dokan-attribute-values">
             <label for="" class="form-label"><?php esc_html_e( 'Value(s)', 'dokan-lite' ); ?></label>
             <?php if ( $attribute['is_taxonomy'] ) : ?>
-                <?php $attribute_type = 'text' === $attribute_taxonomy->attribute_type ? 'text' : 'select'; ?>
-                <?php if ( 'select' === $attribute_type ) : ?>
+                <?php if ( 'text' !== $attribute_taxonomy->attribute_type ) : ?>
                     <select multiple="multiple" style="width:100%" data-placeholder="<?php esc_attr_e( 'Select terms', 'dokan-lite' ); ?>" class="dokan_attribute_values dokan-select2" name="attribute_values[<?php echo esc_attr( $i ); ?>][]">
                         <?php
                         /**
@@ -119,7 +118,7 @@ defined( 'ABSPATH' ) || exit;
 
             <?php else : ?>
                 <?php // translators: %s: the delimiter between attribute values ?>
-                <select name="attribute_values[<?php echo esc_attr( $i ); ?>][]" id="" multiple style="width:100%" class="dokan-select2" data-placeholder="<?php echo esc_attr( sprintf( __( 'Enter some text, or some attributes by "%s" separating values.', 'dokan-lite' ), WC_DELIMITER ) ); ?>" data-tags="true" data-allow-clear="true" data-token-separators="['|']" data-values="[ 'Red', 'Green' ]">
+                <select name="attribute_values[<?php echo esc_attr( $i ); ?>][]" id="" multiple style="width:100%" class="dokan-select2" data-placeholder="<?php echo esc_attr( sprintf( __( 'Enter some text, or some attributes by "%s" separating values.', 'dokan-lite' ), WC_DELIMITER ) ); ?>" data-tags="true" data-allow-clear="true" data-token-separators="['|']">
                     <?php if ( $attribute['value'] ) : ?>
                         <?php foreach ( explode( WC_DELIMITER, $attribute['value'] ) as $attribute_value ) : ?>
                             <option value="<?php echo esc_attr( $attribute_value ); ?>" selected><?php echo esc_html( $attribute_value ); ?></option>

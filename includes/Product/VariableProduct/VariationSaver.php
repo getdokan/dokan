@@ -23,8 +23,6 @@ class VariationSaver {
         'variable_length'           => 'get_length',
         'variable_width'            => 'get_width',
         'variable_height'           => 'get_height',
-        'variable_shipping_class'   => 'get_shipping_class_id',
-        'variable_tax_class'        => 'get_tax_class',
         'variable_global_unique_id' => 'get_global_unique_id',
     ];
 
@@ -37,17 +35,19 @@ class VariationSaver {
      */
     public static function keep_fields_missing_from_request() {
         // phpcs:disable WordPress.Security.NonceVerification.Missing -- The AJAX handler verified it.
-        $variation_ids = isset( $_POST['variable_post_id'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['variable_post_id'] ) ) : [];
+        $missing       = array_diff_key( self::HIDDEN_FIELDS, $_POST );
+        $variation_ids = $missing && isset( $_POST['variable_post_id'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['variable_post_id'] ) ) : [];
 
-        foreach ( self::HIDDEN_FIELDS as $field => $getter ) {
-            if ( isset( $_POST[ $field ] ) ) {
+        foreach ( $variation_ids as $i => $variation_id ) {
+            $variation = wc_get_product( $variation_id );
+
+            if ( ! $variation ) {
                 continue;
             }
 
-            foreach ( $variation_ids as $i => $variation_id ) {
-                $variation = wc_get_product( $variation_id );
-
-                if ( $variation && is_callable( [ $variation, $getter ] ) ) {
+            foreach ( $missing as $field => $getter ) {
+                // get_global_unique_id() exists from WooCommerce 9.1 only.
+                if ( is_callable( [ $variation, $getter ] ) ) {
                     $_POST[ $field ][ $i ] = wp_slash( (string) $variation->{$getter}( 'edit' ) );
                 }
             }
@@ -94,8 +94,10 @@ class VariationSaver {
                     continue;
                 }
 
-                do_action( 'woocommerce_create_product_variation', $variation_id, wc_get_product( $variation_id ) ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
-                do_action( 'dokan_create_product_variation', $variation_id, wc_get_product( $variation_id ) ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+                $variation = wc_get_product( $variation_id );
+
+                do_action( 'woocommerce_create_product_variation', $variation_id, $variation ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+                do_action( 'dokan_create_product_variation', $variation_id, $variation ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
             } else {
                 // A posted row is only saved when it is a variation of this product, whoever sent it.
                 if ( 'product_variation' !== get_post_type( $variation_id ) || $post_id !== (int) wp_get_post_parent_id( $variation_id ) ) {
@@ -118,8 +120,10 @@ class VariationSaver {
 
                 clean_post_cache( $variation_id );
 
-                do_action( 'woocommerce_update_product_variation', $variation_id, wc_get_product( $variation_id ) ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
-                do_action( 'dokan_update_product_variation', $variation_id, wc_get_product( $variation_id ) ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+                $variation = wc_get_product( $variation_id );
+
+                do_action( 'woocommerce_update_product_variation', $variation_id, $variation ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
+                do_action( 'dokan_update_product_variation', $variation_id, $variation ); // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment
             }
 
             // Unique SKU.

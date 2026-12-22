@@ -230,7 +230,7 @@ class FormSchema {
      *
      * @return array
      */
-    private function get_attributes_value( WC_Product $product ): array {
+    protected function get_attributes_value( WC_Product $product ): array {
         // A variation holds the values it picked, not attribute definitions.
         if ( $product->is_type( 'variation' ) ) {
             return [];
