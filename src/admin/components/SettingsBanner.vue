@@ -2,7 +2,7 @@
 <div id="dokan-settings-banner">
     <img :src="bannerImage" :alt="__( 'Dokan Settings Banner', 'dokan-lite' )">
     <div class="content">
-        <h1>{{ __( 'Looking for Coupons, Variable Products, SEO or Shipping?', 'dokan-lite' ) }}</h1>
+        <h1>{{ __( 'Looking for Coupons, SEO or Shipping?', 'dokan-lite' ) }}</h1>
         <p>{{ __( 'Unlock these awesome frontend features with Dokan PRO', 'dokan-lite' ) }}</p>
         <a target="_blank" rel="noopener noreferrer" class="button" :href="upgradeURL">{{ __( 'Upgrade to Pro', 'dokan-lite' ) }}</a>
         <router-link class="button custom-button" :to="{ name: 'VendorCapabilities' }">
