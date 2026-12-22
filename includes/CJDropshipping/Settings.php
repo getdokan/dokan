@@ -213,6 +213,17 @@ class Settings {
     }
 
     /**
+     * Which warehouse ships when several have the items: fastest or cheapest.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return string fastest or cheapest.
+     */
+    public static function warehouse_choice(): string {
+        return 'cheapest' === self::get( 'warehouse_choice', 'fastest' ) ? 'cheapest' : 'fastest';
+    }
+
+    /**
      * Whether the store currency changed since the CJ USD rate was saved.
      *
      * @since DOKAN_SINCE

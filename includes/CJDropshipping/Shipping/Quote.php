@@ -78,7 +78,7 @@ class Quote {
 
         ksort( $lines );
 
-        $key      = md5( wp_json_encode( [ $country, $zip, $lines, $plans, Settings::counts_warehouse_only() ] ) );
+        $key      = md5( wp_json_encode( [ $country, $zip, $lines, $plans, Settings::counts_warehouse_only(), Settings::warehouse_choice() ] ) );
         $cached   = get_transient( 'dokan_cj_quote_' . $key );
         $negative = get_transient( 'dokan_cj_quote_fail_' . $key );
 
@@ -209,9 +209,15 @@ class Quote {
                 return $this->item_error( 'dokan_cj_unreachable', $items );
             }
 
-            // Fastest warehouse; cheaper on a tie. An unknown delivery time is never the fastest.
-            $slowest = static fn( $route ) => $route['days'][1] > 0 ? $route['days'][1] : PHP_INT_MAX;
-            uasort( $options, static fn( $a, $b ) => [ $slowest( $a ), $a['price_usd'] ] <=> [ $slowest( $b ), $b['price_usd'] ] );
+            // Admin's choice: fastest (cheaper on a tie) or cheapest (faster on a tie). An unknown delivery time is never the fastest.
+            $slowest  = static fn( $route ) => $route['days'][1] > 0 ? $route['days'][1] : PHP_INT_MAX;
+            $cheapest = 'cheapest' === Settings::warehouse_choice();
+            uasort(
+                $options,
+                static fn( $a, $b ) => $cheapest
+                    ? [ $a['price_usd'], $slowest( $a ) ] <=> [ $b['price_usd'], $slowest( $b ) ]
+                    : [ $slowest( $a ), $a['price_usd'] ] <=> [ $slowest( $b ), $b['price_usd'] ]
+            );
             $warehouse = (string) array_key_first( $options );
             $chosen    = [ $warehouse => $groups[ $warehouse ] ];
         } else {
