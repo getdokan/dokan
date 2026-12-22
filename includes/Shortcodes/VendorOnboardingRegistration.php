@@ -4,6 +4,8 @@ namespace WeDevs\Dokan\Shortcodes;
 
 use WeDevs\Dokan\Abstracts\DokanShortcode;
 
+defined( 'ABSPATH' ) || exit;
+
 class VendorOnboardingRegistration extends DokanShortcode {
 
     protected $shortcode = 'dokan-vendor-onboarding-registration';

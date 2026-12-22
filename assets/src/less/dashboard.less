@@ -152,15 +152,27 @@ div.media-sidebar a.edit-attachment{
 
                 &.orders{
                     overflow:hidden;
+                    display: flex;
+                    flex-wrap: wrap;
+                    align-items: center;
 
-                    .content-half-part{
-                        width: 50%;
-                        padding: 0;
-                        float: left;
+                    .widget-title {
+                        flex: 0 0 100%;
                     }
 
-                    #order-stats {
-                        padding: 20px;
+                    // The chart sits beside the counts while both fit, and moves below them at full width on narrow widgets.
+                    .content-half-part{
+                        flex: 1 1 180px;
+                        min-width: 0;
+                        width: auto;
+                        padding: 0;
+                        float: none;
+
+                        // Same height as the count list, so the chart never grows past it.
+                        &:last-child {
+                            height: 180px;
+                            padding: 10px;
+                        }
                     }
                 }
 
@@ -182,6 +194,9 @@ div.media-sidebar a.edit-attachment{
                 }
 
                 .list-count {
+                    // Themes indent lists (e.g. Storefront's 3em), which pushes the counts out of line with the widget title.
+                    margin-left: 0;
+
                     a {
                         color: #6d6d6d;
                     }

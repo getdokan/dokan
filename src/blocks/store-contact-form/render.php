@@ -91,7 +91,7 @@ if ( 'on' !== dokan_get_option( 'contact_seller', 'dokan_general', 'on' ) ) {
     if ( $resolver->is_editor_preview() ) {
         printf(
             '<div %1$s><p class="dokan-info">%2$s</p></div>',
-            get_block_wrapper_attributes( [ 'class' => 'is-editor-placeholder' ] ),
+            get_block_wrapper_attributes( [ 'class' => 'is-editor-placeholder' ] ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_block_wrapper_attributes() returns escaped attributes.
             esc_html__( 'Contact form is off in Dokan settings. This block won\'t show.', 'dokan-lite' )
         );
     }
@@ -138,7 +138,7 @@ if ( ! $vendor->get_id() ) {
 
     printf(
         '<div %1$s><aside class="widget dokan-store-widget dokan-store-contact">%2$s%3$s</aside></div>',
-        $dokan_wrapper(),
+        $dokan_wrapper(), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_block_wrapper_attributes() returns escaped attributes.
         '' !== $widget_title ? '<h3 class="widget-title">' . esc_html( $widget_title ) . '</h3>' : '',
         ob_get_clean() // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by the template part.
     );
@@ -168,6 +168,6 @@ if ( '' === trim( $widget_output ) ) {
 
 printf(
     '<div %1$s>%2$s</div>',
-    $dokan_wrapper(),
+    $dokan_wrapper(), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_block_wrapper_attributes() returns escaped attributes.
     $widget_output // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped widget templates.
 );

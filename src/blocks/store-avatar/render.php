@@ -94,6 +94,6 @@ if ( ! empty( $attributes['isLink'] ) ) {
 
 printf(
     '<div %1$s>%2$s</div>',
-    get_block_wrapper_attributes( [ 'class' => 'is-shape-' . $shape ] ),
+    get_block_wrapper_attributes( [ 'class' => 'is-shape-' . $shape ] ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_block_wrapper_attributes() returns escaped attributes.
     $image // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above.
 );

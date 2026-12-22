@@ -121,6 +121,7 @@ $buttons = did_action( 'dokan_after_store_tabs' ) ? '' : $resolver->render_in_st
 
 printf(
     '<nav %1$s><ul class="dokan-modules-button">%2$s</ul><ul class="dokan-store-tab-list">%3$s</ul></nav>',
+    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_block_wrapper_attributes() returns escaped attributes.
     get_block_wrapper_attributes(
         [
             'class' => 'dokan-store-tabs',

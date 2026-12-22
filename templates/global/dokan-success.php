@@ -6,6 +6,8 @@
  *
  * @package dokan
  */
+
+defined( 'ABSPATH' ) || exit;
 ?>
 <div class="dokan-alert dokan-alert-success">
     <?php if ( $deleted ) : ?>

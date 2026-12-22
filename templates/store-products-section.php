@@ -8,6 +8,8 @@
  * @var string                      $section_title
  * @var \WeDevs\Dokan\Vendor\Vendor $vendor
  */
+
+defined( 'ABSPATH' ) || exit;
 ?>
 
 <?php do_action( "dokan_store_before_{$section_id}_product_section", $vendor ); ?>

@@ -1,3 +1,4 @@
+<?php defined( 'ABSPATH' ) || exit; ?>
 <!-- The Modal -->
 <div id="dokan-product-category-modal" class="dokan-product-category-modal">
 

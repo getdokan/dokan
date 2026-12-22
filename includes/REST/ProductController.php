@@ -1844,10 +1844,18 @@ class ProductController extends DokanRESTController {
         $images = is_array( $images ) ? array_filter( $images ) : [];
 
         if ( ! empty( $images ) ) {
-            $gallery = [];
+            $gallery     = [];
+            $current_ids = array_map( 'absint', array_merge( [ $product->get_image_id() ], $product->get_gallery_image_ids() ) );
 
             foreach ( $images as $image ) {
                 $attachment_id = isset( $image['id'] ) ? absint( $image['id'] ) : 0;
+                $foreign_image = $attachment_id && ! dokan_current_store_owns_image( $attachment_id );
+
+                // A vendor keeps the images their product already has, but adds only their own store's images.
+                if ( $foreign_image && ! in_array( $attachment_id, $current_ids, true ) ) {
+                    /* translators: %s: attachment id */
+                    throw new WC_REST_Exception( 'dokan_rest_product_invalid_image_owner', sprintf( esc_html__( '#%s is an invalid image ID.', 'dokan-lite' ), esc_html( $attachment_id ) ), 403 );
+                }
 
                 if ( 0 === $attachment_id && isset( $image['src'] ) ) {
                     $upload = wc_rest_upload_image_from_url( esc_url_raw( $image['src'] ) );
@@ -1873,6 +1881,11 @@ class ProductController extends DokanRESTController {
                     $product->set_image_id( $attachment_id );
                 } else {
                     $gallery[] = $attachment_id;
+                }
+
+                // Another user's image keeps its own title, alt text and source.
+                if ( $foreign_image ) {
+                    continue;
                 }
 
                 // Set the image alt if present.

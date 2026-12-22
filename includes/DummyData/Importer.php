@@ -5,6 +5,8 @@ namespace WeDevs\Dokan\DummyData;
 use \WP_Error;
 use \WP_Query;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Include dependencies.
  *

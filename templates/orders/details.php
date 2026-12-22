@@ -1,4 +1,6 @@
 <?php
+defined( 'ABSPATH' ) || exit;
+
 global $woocommerce, $wpdb;
 
 if ( ! dokan_is_seller_has_order( dokan_get_current_user_id(), $order_id ) ) {
@@ -282,7 +284,7 @@ $hide_customer_info = dokan_get_option( 'hide_customer_info', 'dokan_selling', '
                                 ?>
                                 <div class="alert alert-success customer-note">
                                     <strong><?php esc_html_e( 'Customer Note:', 'dokan-lite' ); ?></strong><br>
-                                    <?php echo wp_kses_post( $customer_note ); ?>
+                                    <?php echo nl2br( esc_html( $customer_note ) ); // Escape the buyer-supplied note; kept markup would feed the tooltip sink. ?>
                                 </div>
                             <?php } ?>
                         <?php } ?>

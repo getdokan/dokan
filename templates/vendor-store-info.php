@@ -10,6 +10,8 @@
  *
  * @package dokan
  */
+
+defined( 'ABSPATH' ) || exit;
 ?>
 
 <div class="dokan-vendor-info-wrap">

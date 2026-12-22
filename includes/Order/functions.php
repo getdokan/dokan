@@ -3,6 +3,8 @@
 use WeDevs\Dokan\Cache;
 use WeDevs\Dokan\Models\VendorBalance;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Dokan get seller amount from order total
  *

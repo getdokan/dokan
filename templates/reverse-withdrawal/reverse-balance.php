@@ -9,6 +9,8 @@
  * @var $billing_day    int
  * @var $due_period     int
  */
+
+defined( 'ABSPATH' ) || exit;
 ?>
 <div class="reverse-balance-section">
     <div class="reverse-balance">

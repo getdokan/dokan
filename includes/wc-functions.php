@@ -1,4 +1,5 @@
 <?php
+defined( 'ABSPATH' ) || exit;
 
 /**
  * Save the product data meta box.
@@ -68,6 +69,13 @@ function dokan_process_product_meta( int $post_id, array $data = [] ) {
 
     wp_set_post_terms( $post_id, $terms, 'product_visibility' );
     update_post_meta( $post_id, '_visibility', $data['_visibility'] );
+
+    // Clamp a negative price to empty so it is treated as no price.
+    foreach ( [ '_regular_price', '_sale_price' ] as $price_key ) {
+        if ( isset( $data[ $price_key ] ) && false !== strpos( (string) wc_format_decimal( $data[ $price_key ] ), '-' ) ) {
+            $data[ $price_key ] = '';
+        }
+    }
 
     // Update post meta
     if ( isset( $data['_regular_price'] ) ) {
@@ -474,8 +482,7 @@ function dokan_process_product_file_download_paths( int $product_id, int $variat
 
     if ( ! empty( $new_download_ids ) || ! empty( $removed_download_ids ) ) {
         // determine whether downloadable file access has been granted via the typical order completion, or via the admin ajax method
-        $permission_query = $wpdb->prepare( "SELECT * from {$wpdb->prefix}woocommerce_downloadable_product_permissions WHERE product_id = %d GROUP BY order_id", $product_id );
-        $existing_permissions = $wpdb->get_results( $permission_query ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        $existing_permissions = $wpdb->get_results( $wpdb->prepare( "SELECT * from {$wpdb->prefix}woocommerce_downloadable_product_permissions WHERE product_id = %d GROUP BY order_id", $product_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
         foreach ( $existing_permissions as $existing_permission ) {
             $order = wc_get_order( $existing_permission->order_id );

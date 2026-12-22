@@ -5,6 +5,8 @@
  * @since 2.4
  */
 
+defined( 'ABSPATH' ) || exit;
+
 $home_url         = untrailingslashit( home_url() );
 $custom_store_url = dokan_get_option( 'custom_store_url', 'dokan_general', 'store' );
 ?>

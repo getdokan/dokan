@@ -276,8 +276,16 @@ export class FseStorePagesPage {
                 const bar = document.querySelectorAll<HTMLElement>(sel.filterBar)[index];
                 if (!bar) return { barWidth: 0, overflowingChildren: ['filter bar not found'], horizontalScroll: false };
                 const barRect = bar.getBoundingClientRect();
+                // content clipped by an overflow:hidden ancestor inside the bar (e.g. Pro's Google Map tiles/panes) is not spill
+                const isClipped = (e: HTMLElement) => {
+                    for (let p = e.parentElement; p && p !== bar; p = p.parentElement) {
+                        if (getComputedStyle(p).overflowX !== 'visible') return true;
+                    }
+                    return false;
+                };
                 const overflowingChildren = Array.from(bar.querySelectorAll<HTMLElement>('*'))
                     .filter(e => {
+                        if (isClipped(e)) return false;
                         const r = e.getBoundingClientRect();
                         return r.width > 0 && (r.right > barRect.right + 1 || r.left < barRect.left - 1);
                     })

@@ -2,6 +2,8 @@
 
 use WeDevs\Dokan\Vendor\Vendor;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Injects seller name on cart and other areas
  *
@@ -229,6 +231,7 @@ function dokan_vendor_quick_edit_data( $column, $post_id ) {
         case 'admin_commission':
             $commission = dokan()->commission->get_earning_by_product( $post_id, 'admin' );
             $price = is_numeric( $commission ) ? wc_price( $commission ) : '';
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The commission view is wc_price() HTML.
             echo apply_filters( 'dokan_admin_products_list_line_item_commission_view', $price, $commission, $post_id );
 
             break;

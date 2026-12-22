@@ -2,6 +2,8 @@
 
 use WeDevs\Dokan\Utilities\OrderUtil;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Get help documents for admin
  *

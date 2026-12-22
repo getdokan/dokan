@@ -4,7 +4,7 @@ import { __experimentalInputControlPrefixWrapper as InputControlPrefixWrapper } 
 import { Info } from 'lucide-react';
 import { getFieldConfigFrom } from './index';
 import { FormItem } from '../types';
-import { isEmpty, resolveDependency } from '../utils';
+import { isFieldValueEmpty, resolveDependency } from '../utils';
 import { runSchemaValidations } from './validations';
 import { __ } from '@wordpress/i18n';
 import { decodeEntities } from '@wordpress/html-entities';
@@ -78,7 +78,7 @@ export const getFieldConfig = ( field: FormItem ) => {
                 if (
                     field.required &&
                     isVisible &&
-                    isEmpty( value?.[ field.id ] )
+                    isFieldValueEmpty( field, value?.[ field.id ] )
                 ) {
                     return __( 'Please fill out this field.', 'dokan-lite' );
                 }

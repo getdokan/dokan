@@ -9,6 +9,8 @@
  * @package dokan
  */
 
+defined( 'ABSPATH' ) || exit;
+
 if ( $withdraw_requests ) :
     ?>
     <div class="dokan-clearfix dokan-panel-inner-container">

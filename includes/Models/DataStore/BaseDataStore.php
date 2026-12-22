@@ -84,9 +84,7 @@ abstract class BaseDataStore extends SqlQuery implements DataStoreInterface {
             )
 		);
 
-		$raw_item = $wpdb->get_row(
-            $this->get_query_statement()
-		);
+		$raw_item = $wpdb->get_row( $this->get_query_statement() ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- The id clause is prepared; the rest are the model's own column and table names.
 
 		if ( ! $raw_item ) {
             $message = $this->get_hook_prefix() . ' : ' . __( 'Invalid entity item.', 'dokan-lite' );

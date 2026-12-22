@@ -1,3 +1,4 @@
+<?php defined( 'ABSPATH' ) || exit; ?>
 <?php if ( ! empty( $search_query ) ) : ?>
     <h2>
         <?php

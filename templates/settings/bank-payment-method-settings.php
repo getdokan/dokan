@@ -13,6 +13,8 @@
  * @var array  $fields_placeholders
  * @var array  $connected
  */
+
+defined( 'ABSPATH' ) || exit;
 ?>
 
 <div class="dokan-bank-settings-template">
