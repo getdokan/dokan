@@ -99,6 +99,7 @@ $icon_background = Styles::color( $attributes['iconBackgroundColor'] );
 
 printf(
     '<div %1$s><ul class="dokan-store-social-list">%2$s</ul></div>',
+    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_block_wrapper_attributes() returns escaped attributes.
     get_block_wrapper_attributes(
         [
             'class' => trim( ( empty( $attributes['showLabels'] ) ? 'has-icons-only' : '' ) . ( '' !== $icon_background ? ' has-icon-background' : '' ) ),

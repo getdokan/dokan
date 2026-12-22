@@ -6,6 +6,8 @@
  *
  * @package dokan
  */
+
+defined( 'ABSPATH' ) || exit;
 ?>
 <div class="dokan-message">
     <button type="button" class="dokan-close" data-dismiss="alert">&times;</button>

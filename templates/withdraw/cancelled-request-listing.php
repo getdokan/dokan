@@ -8,6 +8,8 @@
  *
  * @package dokan
  */
+
+defined( 'ABSPATH' ) || exit;
 ?>
 
 <table class="dokan-table dokan-table-striped">

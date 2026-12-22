@@ -2969,7 +2969,7 @@ class SettingsSchema {
                 'description'   => sprintf(
                     /* translators: 1: opening anchor tag, 2: closing anchor tag */
                     esc_html__( 'Cloudflare Turnstile credentials are required to enable captcha for supported forms. %1$sGet Help%2$s', 'dokan-lite' ),
-                    '<a href="https://developers.cloudflare.com/turnstile/" target="_blank" rel="noopener noreferrer">',
+                    '<a href="https://developers.cloudflare.com/turnstile/" target="_blank" rel="noopener noreferrer">', // phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- A documentation link, not an offloaded asset.
                     '</a>'
                 ),
                 'image_url'     => DOKAN_PLUGIN_ASSEST . '/images/cloudflare.png',
@@ -3067,7 +3067,7 @@ class SettingsSchema {
                 'show_icon'      => true,
                 'title'          => esc_html__( 'You can get your Site Key and Secret Key from your Cloudflare Turnstile dashboard.', 'dokan-lite' ),
                 'link_title'     => esc_html__( 'Turnstile Dashboard', 'dokan-lite' ),
-                'link_url'       => 'https://dash.cloudflare.com/?to=/:account/turnstile',
+                'link_url'       => 'https://dash.cloudflare.com/?to=/:account/turnstile', // phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- A dashboard link, not an offloaded asset.
             ],
             [
                 'id'             => 'turnstile_site_key',

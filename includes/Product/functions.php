@@ -6,6 +6,9 @@
  */
 
 use WeDevs\Dokan\ProductCategory\Helper;
+use WeDevs\Dokan\Utilities\VendorUtil;
+
+defined( 'ABSPATH' ) || exit;
 
 /**
  * Dokan insert new product
@@ -51,7 +54,14 @@ function dokan_save_product( $args ) {
         return $error;
     }
 
-    $post_status = ! empty( $data['post_status'] ) ? sanitize_text_field( $data['post_status'] ) : dokan_get_default_product_status();
+    // A vendor's live status comes from the marketplace's review rule, never from the request.
+    $post_status = ! empty( $data['post_status'] ) ? sanitize_text_field( $data['post_status'] ) : '';
+
+    if ( '' === $post_status ) {
+        $post_status = dokan_get_default_product_status();
+    } elseif ( in_array( $post_status, [ 'publish', 'future' ], true ) && ! current_user_can( 'manage_woocommerce' ) ) {
+        $post_status = dokan_is_seller_enabled( dokan_get_current_user_id() ) ? dokan_get_default_product_status() : 'pending';
+    }
 
     $post_arr = [
         'post_type'    => 'product',
@@ -99,6 +109,18 @@ function dokan_save_product( $args ) {
 
     if ( isset( $data['product_image_gallery'] ) ) {
         $post_data['gallery_image_ids'] = ! empty( $data['product_image_gallery'] ) ? array_filter( explode( ',', wc_clean( $data['product_image_gallery'] ) ) ) : [];
+    }
+
+    // A vendor adds only their own store's images; an image the product already has may stay.
+    $existing      = $is_updating ? wc_get_product( $post_arr['ID'] ) : false;
+    $kept_images   = $existing ? array_map( 'absint', array_merge( [ $existing->get_image_id() ], $existing->get_gallery_image_ids() ) ) : [];
+    $posted_images = array_map( 'absint', array_merge( (array) ( $post_data['featured_image_id'] ?? 0 ), $post_data['gallery_image_ids'] ?? [] ) );
+
+    foreach ( array_diff( array_filter( $posted_images ), $kept_images ) as $image_id ) {
+        if ( ! dokan_current_store_owns_image( $image_id ) ) {
+            /* translators: %s: attachment id */
+            return new WP_Error( 'invalid-image', sprintf( __( '#%s is an invalid image ID.', 'dokan-lite' ), $image_id ) );
+        }
     }
 
     if ( isset( $data['product_tag'] ) ) {
@@ -389,15 +411,22 @@ function dokan_get_product_visibility_options() {
 /**
  * Search product data for a term and users ids and return only ids.
  *
- * @param string $term
- * @param string $user_ids
- * @param string $type               of product
- * @param bool   $include_variations in search or not
+ * @since 5.3.11 Everyone below a Store Admin is limited to their own store.
+ *
+ * @param string          $term
+ * @param int|int[]|false $user_ids           Vendors to search in; honoured for a Store Admin only.
+ * @param string          $type               of product
+ * @param bool            $include_variations in search or not
  *
  * @return array of ids
  */
 function dokan_search_seller_products( $term, $user_ids = false, $type = '', $include_variations = false ) {
     global $wpdb;
+
+    // Only a Store Admin may search other vendors' stores.
+    if ( ! current_user_can( 'manage_woocommerce' ) ) {
+        $user_ids = [ dokan_get_current_user_id() ];
+    }
 
     $like_term     = '%' . $wpdb->esc_like( $term ) . '%';
     $post_types    = $include_variations ? [ 'product', 'product_variation' ] : [ 'product' ];
@@ -448,7 +477,8 @@ function dokan_search_seller_products( $term, $user_ids = false, $type = '', $in
         // phpcs:enable
     );
 
-    if ( is_numeric( $term ) ) {
+    // A direct ID lookup follows the same store scope as the text search.
+    if ( is_numeric( $term ) && ( empty( $user_ids ) || in_array( (int) get_post_field( 'post_author', absint( $term ) ), array_map( 'absint', (array) $user_ids ), true ) ) ) {
         $post_id   = absint( $term );
         $post_type = get_post_type( $post_id );
 
@@ -474,7 +504,31 @@ function dokan_search_seller_products( $term, $user_ids = false, $type = '', $in
  * @return bool
  */
 function dokan_products_array_filter_editable( $product ) {
-    return $product && is_a( $product, 'WC_Product' ) && current_user_can( 'dokandar', $product->get_id() );
+    return $product
+        && is_a( $product, 'WC_Product' )
+        && current_user_can( 'dokandar' )
+        && ( current_user_can( 'manage_woocommerce' ) || dokan_is_product_author( $product->get_id() ) );
+}
+
+/**
+ * Whether an image belongs to the current user's store.
+ *
+ * @since 5.3.11
+ *
+ * @param int $attachment_id Attachment ID.
+ *
+ * @return bool
+ */
+function dokan_current_store_owns_image( int $attachment_id ): bool {
+    if ( current_user_can( 'manage_woocommerce' ) ) {
+        return true;
+    }
+
+    $author   = (int) get_post_field( 'post_author', $attachment_id );
+    $store_id = $author > 0 ? VendorUtil::get_vendor_id_for_user( $author ) : 0;
+
+    // A Vendor Staff upload belongs to their Vendor's store; an image with no uploader, or from a non-vendor, belongs to no store.
+    return $store_id > 0 && $store_id === dokan_get_current_user_id();
 }
 
 /**

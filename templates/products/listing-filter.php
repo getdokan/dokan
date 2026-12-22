@@ -15,6 +15,8 @@
  * @since 2.4
  */
 
+defined( 'ABSPATH' ) || exit;
+
 do_action( 'dokan_product_listing_filter_before_form' );
 ?>
 

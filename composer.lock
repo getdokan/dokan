@@ -1236,12 +1236,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/PHPCompatibility/PHPCompatibilityWP.git",
-                "reference": "fdb247d9bbcda6aab7cf2fda865916ea224e9918"
+                "reference": "b337549d3e771ee7ba9fc11f1c661f16b56cfc4d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/PHPCompatibility/PHPCompatibilityWP/zipball/fdb247d9bbcda6aab7cf2fda865916ea224e9918",
-                "reference": "fdb247d9bbcda6aab7cf2fda865916ea224e9918",
+                "url": "https://api.github.com/repos/PHPCompatibility/PHPCompatibilityWP/zipball/b337549d3e771ee7ba9fc11f1c661f16b56cfc4d",
+                "reference": "b337549d3e771ee7ba9fc11f1c661f16b56cfc4d",
                 "shasum": ""
             },
             "require": {
@@ -1296,7 +1296,7 @@
                     "type": "thanks_dev"
                 }
             ],
-            "time": "2026-12-16T09:26:45+00:00"
+            "time": "2026-12-21T04:36:12+00:00"
         },
         {
             "name": "phpcsstandards/phpcsextra",
@@ -4007,12 +4007,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/WordPress/WordPress-Coding-Standards.git",
-                "reference": "a36a4b4d41523198424277ccbca2aafe69bab897"
+                "reference": "6ece984aa26d0c0fadd9feaa064c4418bed6f9c3"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/WordPress/WordPress-Coding-Standards/zipball/a36a4b4d41523198424277ccbca2aafe69bab897",
-                "reference": "a36a4b4d41523198424277ccbca2aafe69bab897",
+                "url": "https://api.github.com/repos/WordPress/WordPress-Coding-Standards/zipball/6ece984aa26d0c0fadd9feaa064c4418bed6f9c3",
+                "reference": "6ece984aa26d0c0fadd9feaa064c4418bed6f9c3",
                 "shasum": ""
             },
             "require": {
@@ -4066,7 +4066,7 @@
                     "type": "custom"
                 }
             ],
-            "time": "2026-12-05T23:47:16+00:00"
+            "time": "2026-12-21T04:40:43+00:00"
         },
         {
             "name": "wp-phpunit/wp-phpunit",

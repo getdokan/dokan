@@ -3,6 +3,8 @@
  * @var array $args
  * @var object $setup_wizard
  */
+
+defined( 'ABSPATH' ) || exit;
 ?>
 <h1><?php esc_html_e( 'Commission Setup', 'dokan-lite' ); ?></h1>
 <form method="post" id="dokan-setup-wizard-commission-form">

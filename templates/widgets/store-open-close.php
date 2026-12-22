@@ -13,6 +13,8 @@
  * @var string $off_day_text Optional wording for a closed day, from the opening hours block; empty keeps today's.
  */
 
+defined( 'ABSPATH' ) || exit;
+
 $off_day_text = \WeDevs\Dokan\Blocks\Styles::text( $off_day_text ?? '', __( 'Off Day', 'dokan-lite' ) );
 ?>
 <div class="dokan-store-open-close">

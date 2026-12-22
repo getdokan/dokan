@@ -7,6 +7,8 @@
 
 use WeDevs\Dokan\ReverseWithdrawal\Helper as ReverseWithdrawalHelper;
 
+defined( 'ABSPATH' ) || exit;
+
 ?>
 <?php if ( is_wp_error( $transactions ) ) : ?>
     <div class="dokan-alert dokan-alert-danger">

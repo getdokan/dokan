@@ -1,3 +1,4 @@
+<?php defined( 'ABSPATH' ) || exit; ?>
 <div class="dokan-form-group dokan-product-type-container <?php echo esc_attr( $class ); ?>">
         <div class="content-half-part downloadable-checkbox">
             <label>

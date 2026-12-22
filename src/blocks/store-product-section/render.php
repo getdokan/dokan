@@ -66,7 +66,7 @@ $section    = dokan()->product_sections->{$section_id} ?? null;
 $dokan_section_placeholder = static function ( $message ) {
     printf(
         '<div %1$s><p class="dokan-info">%2$s</p></div>',
-        get_block_wrapper_attributes( [ 'class' => 'is-editor-placeholder' ] ),
+        get_block_wrapper_attributes( [ 'class' => 'is-editor-placeholder' ] ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_block_wrapper_attributes() returns escaped attributes.
         esc_html( $message )
     );
 };
@@ -114,7 +114,7 @@ if ( ! $products instanceof WP_Query || ! $products->have_posts() ) {
     } elseif ( '' !== $dokan_empty_text ) {
         printf(
             '<div %1$s><p class="dokan-info">%2$s</p></div>',
-            get_block_wrapper_attributes( [ 'class' => 'dokan-store-product-section-block is-empty' ] ),
+            get_block_wrapper_attributes( [ 'class' => 'dokan-store-product-section-block is-empty' ] ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_block_wrapper_attributes() returns escaped attributes.
             esc_html( $dokan_empty_text )
         );
     }
@@ -144,6 +144,6 @@ $section_output = $resolver->render_in_store_context(
 
 printf(
     '<div %1$s>%2$s</div>',
-    get_block_wrapper_attributes( [ 'class' => 'dokan-store-product-section-block woocommerce' ] ),
+    get_block_wrapper_attributes( [ 'class' => 'dokan-store-product-section-block woocommerce' ] ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_block_wrapper_attributes() returns escaped attributes.
     $section_output // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped template parts.
 );

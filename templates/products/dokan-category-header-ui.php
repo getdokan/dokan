@@ -1,6 +1,8 @@
 <?php
 use WeDevs\Dokan\ProductCategory\Helper;
 
+defined( 'ABSPATH' ) || exit;
+
 $from           = ! empty( $from ) ? $from : '-';
 $hide_cat_title = ! empty( $hide_cat_title ) && 'yes' === $hide_cat_title;
 

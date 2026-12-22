@@ -3,6 +3,8 @@
 use WeDevs\Dokan\ProductCategory\Helper;
 use WeDevs\Dokan\Admin\Dashboard\LegacySwitcher;
 
+defined( 'ABSPATH' ) || exit;
+
 // phpcs:disable WordPress.WP.GlobalVariablesOverride.Prohibited
 global $post;
 

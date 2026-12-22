@@ -237,6 +237,7 @@ if ( in_array( $attributes['iconSize'], [ 'small', 'large' ], true ) ) {
 
 printf(
     '<ul %1$s>%2$s</ul>',
+    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_block_wrapper_attributes() returns escaped attributes.
     get_block_wrapper_attributes(
         [
             'class' => implode( ' ', $dokan_info_classes ),
