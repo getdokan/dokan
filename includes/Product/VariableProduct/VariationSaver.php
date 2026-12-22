@@ -2,6 +2,7 @@
 
 namespace WeDevs\Dokan\Product\VariableProduct;
 
+use Automattic\WooCommerce\Utilities\FeaturesUtil;
 use WC_Product_Variable;
 
 defined( 'ABSPATH' ) || exit;
@@ -35,7 +36,14 @@ class VariationSaver {
      */
     public static function keep_fields_missing_from_request() {
         // phpcs:disable WordPress.Security.NonceVerification.Missing -- The AJAX handler verified it.
-        $missing       = array_diff_key( self::HIDDEN_FIELDS, $_POST );
+        $fields = self::HIDDEN_FIELDS;
+
+        // WooCommerce saves a variation's cost only while Cost of Goods Sold is on, and warns on the getter otherwise.
+        if ( FeaturesUtil::feature_is_enabled( 'cost_of_goods_sold' ) ) {
+            $fields['variable_cost_value'] = 'get_cogs_value';
+        }
+
+        $missing       = array_diff_key( $fields, $_POST );
         $variation_ids = $missing && isset( $_POST['variable_post_id'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['variable_post_id'] ) ) : [];
 
         foreach ( $variation_ids as $i => $variation_id ) {

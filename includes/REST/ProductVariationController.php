@@ -203,6 +203,16 @@ class ProductVariationController extends ProductController {
     protected function get_variation_scope_error( $request ) {
         $product_id   = absint( $request['product_id'] );
         $variation_id = absint( $request['id'] ?? 0 );
+        $url_params   = $request->get_url_params();
+
+        // The handlers read the product from the body or the route, so a request may name only the route's.
+        if ( isset( $url_params['product_id'] ) && absint( $url_params['product_id'] ) !== $product_id ) {
+            return new WP_Error(
+                'dokan_rest_invalid_product_id',
+                __( 'Invalid product ID.', 'dokan-lite' ),
+                [ 'status' => 400 ]
+            );
+        }
 
         // A variation is reached through its own product only: saved under another product it would move there.
         if ( $variation_id && (int) wp_get_post_parent_id( $variation_id ) !== $product_id ) {

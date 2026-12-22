@@ -5,9 +5,11 @@ namespace WeDevs\Dokan\Test\Product;
 use WC_Product_Attribute;
 use WC_Product_Variable;
 use WC_Product_Variation;
+use WeDevs\Dokan\Product\VariableProduct\Ajax;
 use WeDevs\Dokan\Product\VariableProduct\Hooks;
 use WeDevs\Dokan\Product\VariableProduct\VariationSaver;
 use WeDevs\Dokan\Test\DokanTestCase;
+use WPDieException;
 
 /**
  * Variable products on the Vendor Dashboard, moved from Dokan Pro (getdokan/dokan-pro#6497).
@@ -47,7 +49,8 @@ class VariableProductTest extends DokanTestCase {
     }
 
     public function tear_down() {
-        $_POST = [];
+        $_POST    = [];
+        $_REQUEST = [];
 
         parent::tear_down();
     }
@@ -255,6 +258,186 @@ class VariableProductTest extends DokanTestCase {
         $this->assertSame( '7.5', $variation->get_weight( 'edit' ) );
         $this->assertSame( 'reduced-rate', $variation->get_tax_class( 'edit' ) );
         $this->assertSame( '40', wc_get_product( $foreign_variation_id )->get_regular_price() );
+    }
+
+    public function test_a_v1_request_names_only_the_product_of_its_route() {
+        $this->namespace = 'dokan/v1';
+
+        // The create route's schema types manage_stock as "mixed", which WordPress reports; unrelated to this test.
+        $this->setExpectedIncorrectUsage( 'rest_validate_value_from_schema' );
+        $this->setExpectedIncorrectUsage( 'rest_sanitize_value_from_schema' );
+
+        wp_set_current_user( $this->seller_id2 );
+
+        $own_product_id = $this->create_variable_product( $this->seller_id2 );
+
+        // The own product in the body does not open another vendor's route, whose product the batch writes to.
+        $response = $this->post_request(
+            "/products/{$this->product_id}/variations/batch",
+            [
+                'product_id'        => $own_product_id,
+                'defaultAttributes' => [ 'size' => 'Large' ],
+            ]
+        );
+
+        $this->assertSame( 400, $response->get_status() );
+        $this->assertEmpty( get_post_meta( $this->product_id, '_default_attributes', true ) );
+
+        // Nor does another vendor's product in the body ride on a route of one's own.
+        $response = $this->post_request(
+            "/products/{$own_product_id}/variations",
+            [
+                'product_id'    => $this->product_id,
+                'regular_price' => '0.01',
+            ]
+        );
+
+        $this->assertSame( 400, $response->get_status() );
+        $this->assertSame( [ $this->variation_id ], wc_get_product( $this->product_id )->get_children() );
+    }
+
+    /**
+     * AJAX actions of the product form, with the nonce and product field each reads.
+     *
+     * @return array
+     */
+    public function ajax_action_provider(): array {
+        return [
+            'save attributes' => [ 'save_attributes', 'dokan_reviews', '_wpnonce', 'post_id' ],
+            'load variations' => [ 'load_variations', 'load-variations', 'security', 'product_id' ],
+            'add variation'   => [ 'add_variation', 'add-variation', 'security', 'post_id' ],
+            'link variations' => [ 'link_all_variations', 'link-variations', 'security', 'post_id' ],
+            'save variations' => [ 'save_variations', 'save-variations', 'security', 'product_id' ],
+            'bulk edit'       => [ 'bulk_edit_variations', 'bulk-edit-variations', 'security', 'product_id' ],
+            'remove'          => [ 'remove_variations', 'delete-variations', 'security', 'variation_ids' ],
+        ];
+    }
+
+    /**
+     * @dataProvider ajax_action_provider
+     */
+    public function test_a_vendor_cannot_change_another_vendors_product_through_the_product_form( string $method, string $nonce_action, string $nonce_key, string $id_key ) {
+        wp_set_current_user( $this->seller_id2 );
+
+        $result = $this->call_ajax(
+            $method,
+            [
+                $nonce_key            => wp_create_nonce( $nonce_action ),
+                $id_key               => 'variation_ids' === $id_key ? [ $this->variation_id ] : $this->product_id,
+                'variable_post_id'    => [ $this->variation_id ],
+                'bulk_action'         => 'variable_regular_price',
+                'data'                => 'save_attributes' === $method ? 'attribute_names[0]=Colour&attribute_values[0][]=Red' : [ 'value' => '0.01' ],
+                'variable_regular_price' => [ '0.01' ],
+            ]
+        );
+
+        // Removing skips a variation that is not the vendor's; every other action is refused.
+        $this->assertSame( 'remove_variations' === $method ? '' : '-1', $result );
+
+        $product = wc_get_product( $this->product_id );
+
+        $this->assertSame( [ $this->variation_id ], $product->get_children() );
+        $this->assertArrayHasKey( 'size', $product->get_attributes() );
+        $this->assertSame( '10', wc_get_product( $this->variation_id )->get_regular_price() );
+    }
+
+    public function test_saving_attributes_takes_attribute_taxonomies_only() {
+        wc_create_attribute( [ 'name' => 'Colour' ] );
+        register_taxonomy( 'pa_colour', 'product' );
+        wp_insert_term( 'Red', 'pa_colour' );
+
+        // A non-Latin value has a percent-encoded slug.
+        $blue = get_term( wp_insert_term( 'Синий', 'pa_colour' )['term_id'] );
+
+        wp_set_current_user( $this->seller_id1 );
+
+        $this->call_ajax(
+            'save_attributes',
+            [
+                '_wpnonce' => wp_create_nonce( 'dokan_reviews' ),
+                'post_id'  => $this->product_id,
+                'data'     => http_build_query(
+                    [
+                        'attribute_names'       => [ 'pa_colour', 'product_cat' ],
+                        'attribute_is_taxonomy' => [ 1, 1 ],
+                        'attribute_values'      => [ [ 'red', $blue->slug ], [ 'vendor-made-category' ] ],
+                    ]
+                ),
+            ]
+        );
+
+        $this->assertSame( [ 'pa_colour' ], array_keys( get_post_meta( $this->product_id, '_product_attributes', true ) ) );
+        $this->assertEqualsCanonicalizing( [ 'Red', 'Синий' ], wp_get_post_terms( $this->product_id, 'pa_colour', [ 'fields' => 'names' ] ) );
+        $this->assertEmpty( term_exists( 'vendor-made-category', 'product_cat' ) );
+
+        unregister_taxonomy( 'pa_colour' );
+    }
+
+    public function test_a_bulk_price_change_leaves_a_variation_without_that_price_alone() {
+        $bulk_set_price = new \ReflectionMethod( Ajax::class, 'bulk_set_price' );
+        $bulk_set_price->setAccessible( true );
+
+        $bulk_set_price->invoke( new Ajax(), 'variable_sale_price_increase', $this->variation_id, [ 'value' => '10%' ] );
+        $bulk_set_price->invoke( new Ajax(), 'variable_regular_price_increase', $this->variation_id, [ 'value' => '10%' ] );
+
+        $variation = wc_get_product( $this->variation_id );
+
+        $this->assertSame( '', $variation->get_sale_price( 'edit' ) );
+        $this->assertSame( '11', $variation->get_regular_price( 'edit' ) );
+    }
+
+    public function test_a_cancelled_bulk_prompt_keeps_the_download_limit() {
+        update_post_meta( $this->variation_id, '_download_limit', '3' );
+
+        $run_bulk_action = new \ReflectionMethod( Ajax::class, 'run_bulk_action' );
+        $run_bulk_action->setAccessible( true );
+        $run_bulk_action->invoke( new Ajax(), 'variable_download_limit', [ $this->variation_id ], [] );
+
+        $this->assertSame( '3', get_post_meta( $this->variation_id, '_download_limit', true ) );
+    }
+
+    public function test_a_variation_save_keeps_the_cost_the_form_does_not_show() {
+        update_option( 'woocommerce_feature_cost_of_goods_sold_enabled', 'yes' );
+
+        $variation = wc_get_product( $this->variation_id );
+        $variation->set_cogs_value( 4.5 );
+        $variation->save();
+
+        $_POST = [ 'variable_post_id' => [ $this->variation_id ] ];
+        VariationSaver::keep_fields_missing_from_request();
+        $posted = $_POST; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- The test fills it.
+
+        $this->assertSame( '4.5', $posted['variable_cost_value'][0] );
+
+        // Without the feature WooCommerce leaves the cost alone, and its getter warns.
+        update_option( 'woocommerce_feature_cost_of_goods_sold_enabled', 'no' );
+
+        $_POST = [ 'variable_post_id' => [ $this->variation_id ] ];
+        VariationSaver::keep_fields_missing_from_request();
+        $posted = $_POST; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- The test fills it.
+
+        $this->assertArrayNotHasKey( 'variable_cost_value', $posted );
+    }
+
+    /**
+     * Run an AJAX handler of the product form; each one ends in wp_die().
+     *
+     * @param string $method Handler method.
+     * @param array  $data   Posted fields.
+     *
+     * @return string Message the handler died with.
+     */
+    private function call_ajax( string $method, array $data ): string {
+        $_POST    = $data;
+        $_REQUEST = $data;
+
+        try {
+            ( new Ajax() )->{$method}();
+        } catch ( WPDieException $e ) {
+            return $e->getMessage();
+        }
+
+        return '';
     }
 
     /**

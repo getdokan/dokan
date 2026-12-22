@@ -614,7 +614,7 @@ class Assets {
             ],
             'dokan-product-variation'   => [
                 'src'     => $asset_url . '/js/dokan-product-variation.js',
-                'deps'    => [ 'jquery', 'dokan-script', 'serializejson', 'jquery-ui-sortable', 'underscore', 'wp-hooks' ],
+                'deps'    => [ 'jquery', 'dokan-script', 'serializejson', 'jquery-ui-sortable', 'underscore', 'wp-hooks', $jquery_blockui ],
                 'version' => filemtime( $asset_path . 'js/dokan-product-variation.js' ),
             ],
             'dokan-jquery-tiptip'       => [

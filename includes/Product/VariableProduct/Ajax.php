@@ -142,15 +142,16 @@ class Ajax implements Hookable {
                     continue;
                 }
 
-                if ( ! taxonomy_exists( $attribute_name ) ) {
+                // Only an attribute taxonomy: any other taxonomy would get the vendor's terms.
+                if ( ! taxonomy_is_product_attribute( $attribute_name ) ) {
                     continue;
                 }
 
                 $values = [];
 
                 if ( is_array( $attribute_values[ $i ] ?? '' ) ) {
-                    // A list of values is a list of term slugs.
-                    $values = array_map( 'wc_clean', $attribute_values[ $i ] );
+                    // A list of values is a list of term slugs, kept as posted: cleaning strips the %xx of a non-Latin slug.
+                    $values = array_filter( $attribute_values[ $i ], 'is_string' );
                 } else {
                     // A text attribute posts term names, and a name that is new becomes a term.
                     foreach ( explode( WC_DELIMITER, (string) ( $attribute_values[ $i ] ?? '' ) ) as $term_name ) {
@@ -514,6 +515,11 @@ class Ajax implements Hookable {
                     wp_delete_post( $variation_id );
                 }
             } elseif ( isset( $metas[ $bulk_action ] ) ) {
+                // A prompt the vendor cancelled sends no value.
+                if ( null === $value ) {
+                    continue;
+                }
+
                 update_post_meta( $variation_id, $metas[ $bulk_action ], (string) $value );
             } elseif ( 'variable_stock' === $bulk_action ) {
                 if ( null === $value ) {
@@ -569,7 +575,14 @@ class Ajax implements Hookable {
             $sale_price = $data['value'];
         } else {
             $is_regular = 0 === strpos( $bulk_action, 'variable_regular_price' );
-            $price      = (float) ( $is_regular ? $regular_price : $sale_price );
+            $price      = $is_regular ? $regular_price : $sale_price;
+
+            // Like WooCommerce, a variation without this price keeps none: a change to nothing would make it free.
+            if ( '' === (string) $price ) {
+                return;
+            }
+
+            $price = (float) $price;
             $change     = '%' === substr( $data['value'], -1 ) ? $price / 100 * (float) wc_format_decimal( substr( $data['value'], 0, -1 ) ) : (float) wc_format_decimal( $data['value'] );
             $price     += '_increase' === substr( $bulk_action, -9 ) ? $change : -$change;
 

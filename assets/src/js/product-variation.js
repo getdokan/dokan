@@ -1619,45 +1619,36 @@ jQuery( function ( $ ) {
          * Open the date picker of a sale date, limited by the other date of the same variation
          */
         pick_sale_date() {
-            const $input = $( this );
+            const $dates = $( this )
+                .closest( '.sale_price_dates_fields' )
+                .find( 'input' );
 
-            if ( $input.hasClass( 'hasDatepicker' ) ) {
-                return;
+            $dates.not( '.hasDatepicker' ).datepicker( {
+                defaultDate: '',
+                dateFormat: 'yy-mm-dd',
+                numberOfMonths: 1,
+            } );
+
+            // As in WooCommerce, each date limits the other, whoever set the picker up first.
+            if ( ! $dates.data( 'dokan-dates-linked' ) ) {
+                $dates.data( 'dokan-dates-linked', true );
+                $dates.datepicker( 'option', 'onSelect', function () {
+                    const limit = $( this ).is( '.sale_price_dates_from' )
+                        ? 'minDate'
+                        : 'maxDate';
+
+                    $dates
+                        .not( this )
+                        .datepicker(
+                            'option',
+                            limit,
+                            $( this ).datepicker( 'getDate' )
+                        );
+                    $( this ).trigger( 'change' );
+                } );
             }
 
-            const is_from = $input.hasClass( 'sale_price_dates_from' ),
-                $other = $input
-                    .closest( '.sale_price_dates_fields' )
-                    .find(
-                        is_from
-                            ? '.sale_price_dates_to'
-                            : '.sale_price_dates_from'
-                    ),
-                limit = is_from ? 'minDate' : 'maxDate',
-                options = {
-                    defaultDate: '',
-                    dateFormat: 'yy-mm-dd',
-                    numberOfMonths: 1,
-                };
-
-            $input.datepicker(
-                $.extend( {}, options, {
-                    onSelect( selected_date ) {
-                        const date = new Date( selected_date );
-
-                        date.setDate( date.getDate() + 1 );
-
-                        if ( ! $other.hasClass( 'hasDatepicker' ) ) {
-                            $other.datepicker( options );
-                        }
-
-                        $other.datepicker( 'option', limit, date );
-                        $input.trigger( 'change' );
-                    },
-                } )
-            );
-
-            $input.datepicker( 'show' );
+            $( this ).datepicker( 'show' );
         },
     };
 
