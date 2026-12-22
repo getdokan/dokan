@@ -36,6 +36,8 @@ const VersionRow = ( {
             day: 'numeric',
             month: 'long',
             year: 'numeric',
+            // Release dates have no time, so keep the same day in every timezone.
+            timeZone: 'UTC',
         } );
     };
 
