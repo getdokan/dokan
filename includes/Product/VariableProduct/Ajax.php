@@ -328,6 +328,9 @@ class Ajax implements Hookable {
         $added   = $product->get_data_store()->create_all_product_variations( $product, defined( 'WC_MAX_LINKED_VARIATIONS' ) ? WC_MAX_LINKED_VARIATIONS : 50 );
 
         remove_action( 'product_variation_linked', $relay );
+
+        // New variations all start at position 0, so number them now or saving a few of them later moves those to the top.
+        $product->get_data_store()->sort_all_product_variations( $post_id );
         wc_delete_product_transients( $post_id );
 
         echo absint( $added );

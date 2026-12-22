@@ -391,6 +391,28 @@ class VariableProductTest extends DokanTestCase {
         unregister_taxonomy( 'pa_colour' );
     }
 
+    /**
+     * Saving one row after "create variations from all attributes" must not move it to the top.
+     */
+    public function test_variations_created_from_all_attributes_are_numbered() {
+        wp_set_current_user( $this->seller_id1 );
+
+        $this->call_ajax(
+            'link_all_variations',
+            [
+                'security' => wp_create_nonce( 'link-variations' ),
+                'post_id'  => $this->product_id,
+            ]
+        );
+
+        $order = array_map(
+            static fn( $variation_id ) => (int) get_post_field( 'menu_order', $variation_id ),
+            wc_get_product( $this->product_id )->get_children()
+        );
+
+        $this->assertSame( [ 1, 2 ], $order );
+    }
+
     public function test_a_bulk_price_change_leaves_a_variation_without_that_price_alone() {
         $bulk_set_price = new \ReflectionMethod( Ajax::class, 'bulk_set_price' );
         $bulk_set_price->setAccessible( true );
