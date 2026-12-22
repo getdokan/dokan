@@ -1,5 +1,5 @@
 import { DokanButton, DokanModal, Select } from '@src/components';
-import { SimpleInput } from '@getdokan/dokan-ui';
+import { SimpleInput, useToast } from '@getdokan/dokan-ui';
 import { useDispatch } from '@wordpress/data';
 import {
     useCallback,
@@ -81,6 +81,7 @@ const VariationForm = ( {
         isLoading: isVariationsLoading,
     } = useVariations( productId );
     const { saveProduct } = useDispatch( productEditorStore );
+    const toast = useToast();
     const [ selectedAction, setSelectedAction ] = useState< any >( null );
     const [ isLoading, setIsLoading ] = useState( false );
 
@@ -208,6 +209,13 @@ const VariationForm = ( {
                 await saveProduct( productId );
                 await actionFunction();
                 setSelectedAction( null );
+            } catch ( error: any ) {
+                toast( {
+                    type: 'error',
+                    title:
+                        error?.message ||
+                        __( 'Error saving product.', 'dokan-lite' ),
+                } );
             } finally {
                 setIsLoading( false );
             }
@@ -472,6 +480,9 @@ const VariationForm = ( {
                     productId
                 ) as BulkActions[]
             );
+        } else {
+            // Same reference on every run, so an empty list does not re-render in a loop.
+            setBulkActions( initialOptions );
         }
     }, [ variations, productId ] );
 

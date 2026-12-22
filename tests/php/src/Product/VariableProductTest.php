@@ -8,6 +8,8 @@ use WC_Product_Variation;
 use WeDevs\Dokan\Product\VariableProduct\Ajax;
 use WeDevs\Dokan\Product\VariableProduct\Hooks;
 use WeDevs\Dokan\Product\VariableProduct\VariationSaver;
+use WeDevs\Dokan\ProductEditor\Elements;
+use WeDevs\Dokan\ProductEditor\VariationPayloadResolver;
 use WeDevs\Dokan\Test\DokanTestCase;
 use WPDieException;
 
@@ -360,7 +362,7 @@ class VariableProductTest extends DokanTestCase {
                     [
                         'attribute_names'       => [ 'pa_colour', 'product_cat' ],
                         'attribute_is_taxonomy' => [ 1, 1 ],
-                        'attribute_values'      => [ [ 'red', $blue->slug ], [ 'vendor-made-category' ] ],
+                        'attribute_values'      => [ [ 'red', $blue->slug, 'vendor-made-value' ], [ 'vendor-made-category' ] ],
                     ]
                 ),
             ]
@@ -369,6 +371,21 @@ class VariableProductTest extends DokanTestCase {
         $this->assertSame( [ 'pa_colour' ], array_keys( get_post_meta( $this->product_id, '_product_attributes', true ) ) );
         $this->assertEqualsCanonicalizing( [ 'Red', 'Синий' ], wp_get_post_terms( $this->product_id, 'pa_colour', [ 'fields' => 'names' ] ) );
         $this->assertEmpty( term_exists( 'vendor-made-category', 'product_cat' ) );
+
+        // Without "Add New Attribute Values" a vendor picks from the values the attribute has.
+        $this->assertEmpty( term_exists( 'vendor-made-value', 'pa_colour' ) );
+
+        // An attribute the vendor removes gives its values back.
+        $this->call_ajax(
+            'save_attributes',
+            [
+                '_wpnonce' => wp_create_nonce( 'dokan_reviews' ),
+                'post_id'  => $this->product_id,
+                'data'     => '',
+            ]
+        );
+
+        $this->assertSame( [], wp_get_post_terms( $this->product_id, 'pa_colour', [ 'fields' => 'slugs' ] ) );
 
         unregister_taxonomy( 'pa_colour' );
     }
@@ -417,6 +434,239 @@ class VariableProductTest extends DokanTestCase {
         $posted = $_POST; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- The test fills it.
 
         $this->assertArrayNotHasKey( 'variable_cost_value', $posted );
+    }
+
+    public function test_a_batch_list_is_taken_from_the_body_only() {
+        wp_set_current_user( $this->seller_id2 );
+
+        $own_product_id = $this->create_variable_product( $this->seller_id2 );
+
+        // WooCommerce reads a list in the query string after the body's, so it must not carry one past the check.
+        $request = new \WP_REST_Request( 'POST', "/dokan/v2/products/{$own_product_id}/variations/batch" );
+        $request->set_header( 'content-type', 'application/json' );
+        $request->set_body(
+            wp_json_encode(
+                [
+                    'create' => [],
+                    'update' => [],
+                ]
+            )
+        );
+        $request->set_query_params(
+            [
+                'create' => [
+                    [
+                        'product_id'    => $this->product_id,
+                        'regular_price' => '0.01',
+                    ],
+                ],
+                'update' => [
+                    [
+                        'id'            => $this->variation_id,
+                        'product_id'    => $this->product_id,
+                        'regular_price' => '0.01',
+                    ],
+                ],
+            ]
+        );
+
+        $this->assertSame( 404, $this->server->dispatch( $request )->get_status() );
+        $this->assertSame( [ $this->variation_id ], wc_get_product( $this->product_id )->get_children() );
+        $this->assertSame( '10', wc_get_product( $this->variation_id )->get_regular_price() );
+    }
+
+    public function test_reordering_a_page_of_variations_keeps_the_rest_in_place() {
+        $second_id = $this->create_variation( $this->product_id, '20' );
+        $third_id  = $this->create_variation( $this->product_id, '30' );
+
+        wp_set_current_user( $this->seller_id1 );
+
+        // The editor sends the cards of one page, numbered from the page's first position.
+        $response = $this->post_request(
+            "/products/{$this->product_id}/variations/batch",
+            [
+                'update' => [
+                    [
+                        'id'         => $second_id,
+                        'menu_order' => 1,
+                    ],
+                    [
+                        'id'         => $this->variation_id,
+                        'menu_order' => 2,
+                    ],
+                ],
+            ]
+        );
+
+        $this->assertSame( 200, $response->get_status() );
+        $this->assertSame( [ $second_id, $this->variation_id, $third_id ], wp_list_pluck( $this->get_request( "/products/{$this->product_id}/variations" )->get_data(), 'id' ) );
+    }
+
+    public function test_vendor_staff_list_and_delete_the_variations_they_may_edit() {
+        $staff = new \WP_User( $this->factory()->user->create() );
+        $staff->add_cap( 'dokandar' );
+        $staff->add_cap( 'dokan_edit_product' );
+        $staff->add_cap( 'vendor_staff' );
+        update_user_meta( $staff->ID, '_vendor_id', $this->seller_id1 );
+
+        wp_set_current_user( $staff->ID );
+
+        $response = $this->get_request( "/products/{$this->product_id}/variations" );
+
+        $this->assertSame( 200, $response->get_status() );
+        $this->assertSame( [ $this->variation_id ], wp_list_pluck( $response->get_data(), 'id' ) );
+        $this->assertSame( 200, $this->delete_request( "/products/{$this->product_id}/variations/{$this->variation_id}", [ 'force' => true ] )->get_status() );
+        $this->assertNull( get_post( $this->variation_id ) );
+
+        // Another vendor's product stays closed to them.
+        $other_product_id = $this->create_variable_product( $this->seller_id2 );
+
+        $this->assertSame( 403, $this->get_request( "/products/{$other_product_id}/variations" )->get_status() );
+    }
+
+    public function test_the_public_api_lists_for_a_store_admin_and_keeps_the_vendor_as_author() {
+        $this->namespace = 'dokan/v1';
+
+        wp_update_post(
+            [
+                'ID'          => $this->variation_id,
+                'post_author' => $this->seller_id1,
+            ]
+        );
+
+        wp_set_current_user( $this->admin_id );
+
+        // On the list route `id` names the vendor to list for.
+        $response = $this->get_request( "/products/{$this->product_id}/variations", [ 'id' => $this->seller_id1 ] );
+
+        $this->assertSame( 200, $response->get_status() );
+        $this->assertSame( [ $this->variation_id ], wp_list_pluck( $response->get_data(), 'id' ) );
+
+        $this->assertSame( 200, $this->put_request( "/products/{$this->product_id}/variations/{$this->variation_id}", [ 'regular_price' => '12' ] )->get_status() );
+        $this->assertSame( $this->seller_id1, (int) get_post_field( 'post_author', $this->variation_id ) );
+
+        // A single variation is read through its own product only.
+        $other_product_id = $this->create_variable_product( $this->seller_id2 );
+
+        $this->assertSame( 404, $this->get_request( "/products/{$other_product_id}/variations/{$this->variation_id}" )->get_status() );
+    }
+
+    public function test_a_variation_takes_an_image_of_its_own_store_only() {
+        $foreign_image_id = $this->factory()->attachment->create_object(
+            [
+                'file'           => 'foreign.jpg',
+                'post_mime_type' => 'image/jpeg',
+                'post_author'    => $this->seller_id2,
+            ]
+        );
+
+        wp_set_current_user( $this->seller_id1 );
+
+        $response = $this->put_request( "/products/{$this->product_id}/variations/{$this->variation_id}", [ 'image' => [ 'id' => $foreign_image_id ] ] );
+
+        $this->assertSame( 403, $response->get_status() );
+
+        // The product form keeps the image the variation has.
+        $_POST = [
+            'variable_post_id' => [ $this->variation_id ],
+            'upload_image_id'  => [ $foreign_image_id ],
+        ];
+        VariationSaver::keep_fields_missing_from_request();
+        $posted = $_POST; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- The test fills it.
+
+        $this->assertSame( 0, $posted['upload_image_id'][0] );
+        $this->assertSame( 0, (int) wc_get_product( $this->variation_id )->get_image_id() );
+    }
+
+    public function test_a_variation_save_keeps_the_stock_status_the_row_left_unchanged() {
+        $variation = wc_get_product( $this->variation_id );
+        $variation->set_stock_status( 'outofstock' );
+        $variation->save();
+
+        // The row posts an empty value for the status it shows as selected.
+        $_POST = [
+            'variable_post_id'      => [ $this->variation_id ],
+            'variable_stock_status' => [ '' ],
+        ];
+        VariationSaver::keep_fields_missing_from_request();
+        $posted = $_POST; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- The test fills it.
+
+        $this->assertSame( 'outofstock', $posted['variable_stock_status'][0] );
+    }
+
+    public function test_a_bulk_price_change_keeps_the_sale_dates_in_the_site_timezone() {
+        update_option( 'timezone_string', 'Asia/Dhaka' );
+
+        $variation = wc_get_product( $this->variation_id );
+        $variation->set_sale_price( '8' );
+        $variation->set_date_on_sale_from( '2027-01-10' );
+        $variation->set_date_on_sale_to( '2027-01-20' );
+        $variation->save();
+
+        $bulk_set_price = new \ReflectionMethod( Ajax::class, 'bulk_set_price' );
+        $bulk_set_price->setAccessible( true );
+        $bulk_set_price->invoke( new Ajax(), 'variable_regular_price_increase', $this->variation_id, [ 'value' => '1' ] );
+
+        $variation = wc_get_product( $this->variation_id );
+
+        $this->assertSame( '11', $variation->get_regular_price( 'edit' ) );
+        $this->assertSame( '2027-01-10', $variation->get_date_on_sale_from( 'edit' )->date( 'Y-m-d' ) );
+        $this->assertSame( '2027-01-20', $variation->get_date_on_sale_to( 'edit' )->date( 'Y-m-d' ) );
+    }
+
+    public function test_the_editor_disables_a_variation_as_private_and_removes_its_image() {
+        $this->assertSame( 'private', VariationPayloadResolver::resolve( [ Elements::ENABLED => false ] )['status'] );
+        $this->assertSame( 'publish', VariationPayloadResolver::resolve( [ Elements::ENABLED => true ] )['status'] );
+
+        // A request that does not say keeps the status the variation has.
+        $this->assertArrayNotHasKey( 'status', VariationPayloadResolver::resolve( [ Elements::REGULAR_PRICE => '5' ] ) );
+
+        // An emptied image reaches WooCommerce as an image without an ID, which removes it.
+        $this->assertSame( [], VariationPayloadResolver::resolve( [ Elements::FEATURED_IMAGE_ID => 0 ] )['image'] );
+    }
+
+    public function test_a_refused_variation_sku_is_reported_to_the_vendor() {
+        $taken = new \WC_Product_Simple();
+        $taken->set_sku( 'TAKEN-SKU' );
+        $taken->save();
+
+        wp_set_current_user( $this->seller_id1 );
+
+        ob_start();
+        $this->call_ajax(
+            'save_variations',
+            [
+                'security'               => wp_create_nonce( 'save-variations' ),
+                'product_id'             => $this->product_id,
+                'product_type'           => 'variable',
+                'variable_post_id'       => [ $this->variation_id ],
+                'variable_enabled'       => [ 'on' ],
+                'variable_regular_price' => [ '10' ],
+                'variable_sku'           => [ 'TAKEN-SKU' ],
+            ]
+        );
+        $output = ob_get_clean();
+
+        $this->assertStringContainsString( 'id="dokan_errors"', $output );
+        $this->assertSame( '', wc_get_product( $this->variation_id )->get_sku( 'edit' ) );
+    }
+
+    public function test_the_product_form_takes_attribute_taxonomies_only() {
+        wp_set_current_user( $this->seller_id1 );
+
+        dokan_process_product_meta(
+            $this->product_id,
+            [
+                'attribute_names'       => [ 'product_cat' ],
+                'attribute_is_taxonomy' => [ 1 ],
+                'attribute_position'    => [ 0 ],
+                'attribute_values'      => [ 'Vendor made category' ],
+                '_enable_reviews'       => 'yes',
+                '_stock_status'         => 'instock',
+            ]
+        );
+
+        $this->assertEmpty( term_exists( 'Vendor made category', 'product_cat' ) );
     }
 
     /**

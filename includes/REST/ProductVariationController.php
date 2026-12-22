@@ -130,7 +130,8 @@ class ProductVariationController extends ProductController {
      * @return WP_Error|WP_REST_Response
      */
     public function get_items( $request ) {
-        $scope_error = $this->get_variation_scope_error( $request );
+        // On a list, `id` is the vendor a Store Admin lists for, not a variation.
+        $scope_error = $this->get_variation_scope_error( $request, false );
 
         if ( $scope_error ) {
             return $scope_error;
@@ -173,6 +174,42 @@ class ProductVariationController extends ProductController {
     }
 
     /**
+     * Get a variation of the product in the route.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param WP_REST_Request $request Full details about the request.
+     *
+     * @return WP_Error|WP_REST_Response
+     */
+    public function get_item( $request ) {
+        return $this->get_variation_scope_error( $request ) ?? parent::get_item( $request ); // @phpstan-ignore-line
+    }
+
+    /**
+     * Keep a variation with the vendor of its product, whoever saved it.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param WP_REST_Request $request   Full details about the request.
+     * @param int             $object_id Variation ID.
+     *
+     * @return void
+     */
+    public function update_post_author_if_needed( WP_REST_Request $request, int $object_id ) {
+        $vendor_id = (int) get_post_field( 'post_author', wp_get_post_parent_id( $object_id ) );
+
+        if ( $vendor_id && (int) get_post_field( 'post_author', $object_id ) !== $vendor_id ) {
+            wp_update_post(
+                [
+                    'ID'          => $object_id,
+                    'post_author' => $vendor_id,
+                ]
+            );
+        }
+    }
+
+    /**
      * Prepare objects query.
      *
      * @since  3.11.3
@@ -196,13 +233,14 @@ class ProductVariationController extends ProductController {
      *
      * @since DOKAN_SINCE
      *
-     * @param WP_REST_Request $request Full details about the request.
+     * @param WP_REST_Request $request        Full details about the request.
+     * @param bool            $with_variation Whether the request names a variation in `id`.
      *
      * @return WP_Error|null
      */
-    protected function get_variation_scope_error( $request ) {
+    protected function get_variation_scope_error( $request, bool $with_variation = true ) {
         $product_id   = absint( $request['product_id'] );
-        $variation_id = absint( $request['id'] ?? 0 );
+        $variation_id = $with_variation ? absint( $request['id'] ?? 0 ) : 0;
         $url_params   = $request->get_url_params();
 
         // The handlers read the product from the body or the route, so a request may name only the route's.

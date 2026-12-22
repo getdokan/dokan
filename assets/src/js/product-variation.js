@@ -596,7 +596,12 @@ jQuery( function ( $ ) {
                     'undefined' !== isEditVariation &&
                     isEditVariation.isConfirmed
                 ) {
-                    Dokan_Product_Variation_Ajax.save_changes();
+                    // Wait for the save, so the caller does not replace the rows first.
+                    await new Promise( ( resolve ) => {
+                        $.when(
+                            Dokan_Product_Variation_Ajax.save_changes()
+                        ).always( resolve );
+                    } );
                 } else {
                     need_update.removeClass( 'variation-needs-update' );
                     return false;
@@ -626,6 +631,17 @@ jQuery( function ( $ ) {
          */
         unblock() {
             $( '.dokan-product-variation-wrapper' ).unblock();
+        },
+
+        /**
+         * Unblock edit screen and report a failed request
+         */
+        request_failed() {
+            Dokan_Product_Variation_Ajax.unblock();
+            dokan_sweetalert( dokan.wrong_message, {
+                action: 'alert',
+                icon: 'error',
+            } );
         },
 
         /**
@@ -684,6 +700,7 @@ jQuery( function ( $ ) {
 
                     Dokan_Product_Variation_Ajax.unblock();
                 },
+                error: Dokan_Product_Variation_Ajax.request_failed,
             } );
         },
 
@@ -732,7 +749,7 @@ jQuery( function ( $ ) {
                 data.product_id = $( '#dokan-edit-product-id' ).val();
                 data.product_type = $( '#product_type' ).val();
 
-                $.ajax( {
+                return $.ajax( {
                     url: dokan.ajaxurl,
                     data,
                     type: 'POST',
@@ -753,6 +770,7 @@ jQuery( function ( $ ) {
 
                         Dokan_Product_Variation_Ajax.unblock();
                     },
+                    error: Dokan_Product_Variation_Ajax.request_failed,
                 } );
             }
         },
@@ -884,7 +902,7 @@ jQuery( function ( $ ) {
                 $( 'input.variable_is_virtual' ).trigger( 'change' );
 
                 Dokan_Product_Variation_Ajax.unblock();
-            } );
+            } ).fail( Dokan_Product_Variation_Ajax.request_failed );
 
             return false;
         },
@@ -898,7 +916,7 @@ jQuery( function ( $ ) {
         async remove_variation( e ) {
             e.preventDefault();
 
-            Dokan_Product_Variation_Ajax.check_for_changes();
+            await Dokan_Product_Variation_Ajax.check_for_changes();
 
             const isRemoved = await dokan_sweetalert(
                 dokan.i18n_remove_variation,
@@ -955,7 +973,7 @@ jQuery( function ( $ ) {
                         }
 
                         Dokan_Product_Variation_PageNav.go_to_page( page, -1 );
-                    } );
+                    } ).fail( Dokan_Product_Variation_Ajax.request_failed );
                 } else {
                     Dokan_Product_Variation_Ajax.unblock();
                 }
@@ -970,7 +988,7 @@ jQuery( function ( $ ) {
          * @return {Bool}
          */
         async link_all_variations() {
-            Dokan_Product_Variation_Ajax.check_for_changes();
+            await Dokan_Product_Variation_Ajax.check_for_changes();
 
             const isAllVariation = await dokan_sweetalert(
                 dokan.i18n_link_all_variations,
@@ -1020,7 +1038,7 @@ jQuery( function ( $ ) {
                     } else {
                         Dokan_Product_Variation_Ajax.unblock();
                     }
-                } );
+                } ).fail( Dokan_Product_Variation_Ajax.request_failed );
             }
 
             return false;
@@ -1109,6 +1127,11 @@ jQuery( function ( $ ) {
                                 ) * -1;
                         }
                     }
+
+                    // A dismissed confirmation stops the action.
+                    if ( ! data.allowed ) {
+                        return;
+                    }
                     break;
                 case 'variable_regular_price_increase':
                 case 'variable_regular_price_decrease':
@@ -1122,6 +1145,11 @@ jQuery( function ( $ ) {
                         }
                     );
                     value = result.value;
+
+                    // A dismissed prompt has no value, an emptied one has ''.
+                    if ( undefined === value ) {
+                        return;
+                    }
 
                     if ( value != null ) {
                         if ( value.indexOf( '%' ) >= 0 ) {
@@ -1156,6 +1184,10 @@ jQuery( function ( $ ) {
                     );
                     value = resultOfValues.value;
 
+                    if ( undefined === value ) {
+                        return;
+                    }
+
                     if ( value != null ) {
                         data.value = value;
                     }
@@ -1170,6 +1202,10 @@ jQuery( function ( $ ) {
                     );
                     data.date_from = scheduleResult.value;
 
+                    if ( undefined === data.date_from ) {
+                        return;
+                    }
+
                     scheduleResult = await dokan_sweetalert(
                         dokan.i18n_scheduled_sale_end,
                         {
@@ -1178,6 +1214,10 @@ jQuery( function ( $ ) {
                         }
                     );
                     data.date_to = scheduleResult.value;
+
+                    if ( undefined === data.date_to ) {
+                        return;
+                    }
 
                     if ( null === data.date_from ) {
                         data.date_from = false;
@@ -1204,7 +1244,7 @@ jQuery( function ( $ ) {
                     .find( '.variation-needs-update' )
                     .removeClass( 'variation-needs-update' );
             } else {
-                Dokan_Product_Variation_Ajax.check_for_changes();
+                await Dokan_Product_Variation_Ajax.check_for_changes();
             }
 
             Dokan_Product_Variation_Ajax.block();
@@ -1223,6 +1263,7 @@ jQuery( function ( $ ) {
                 success() {
                     Dokan_Product_Variation_PageNav.go_to_page( 1, changes );
                 },
+                error: Dokan_Product_Variation_Ajax.request_failed,
             } );
         },
     };
@@ -1442,7 +1483,7 @@ jQuery( function ( $ ) {
         /**
          * Paginav pagination selector
          */
-        page_selector() {
+        async page_selector() {
             const selected = parseInt( $( this ).val(), 10 ),
                 wrapper = $( '#dokan-variable-product-options' ).find(
                     '.dokan-variations-container'
@@ -1450,7 +1491,7 @@ jQuery( function ( $ ) {
 
             $( '.dokan-variations-pagenav .page-selector' ).val( selected );
 
-            Dokan_Product_Variation_Ajax.check_for_changes();
+            await Dokan_Product_Variation_Ajax.check_for_changes();
             Dokan_Product_Variation_PageNav.change_classes(
                 selected,
                 parseInt( wrapper.attr( 'data-total_pages' ), 10 )

@@ -31,6 +31,15 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
     protected $namespace = 'dokan/v2';
 
     /**
+     * User and product the running request was approved for.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @var int[]
+     */
+    protected $approved_access = [];
+
+    /**
      * Register the routes for product variations.
      *
      * @since DOKAN_SINCE
@@ -230,7 +239,57 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
             );
         }
 
+        // WooCommerce checks its own capabilities again on each variation, which vendor staff do not hold.
+        $this->approved_access = [ get_current_user_id(), $product_id ];
+        add_filter( 'woocommerce_rest_check_permissions', [ $this, 'allow_approved_product_variations' ], 10, 4 );
+
         return true;
+    }
+
+    /**
+     * Let WooCommerce's own checks pass for the variations of the product the request was approved for.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param bool   $permission Whether WooCommerce allows the action.
+     * @param string $context    Request context.
+     * @param int    $object_id  Variation ID.
+     * @param string $post_type  Post type.
+     *
+     * @return bool
+     */
+    public function allow_approved_product_variations( $permission, $context, $object_id, $post_type ) {
+        if ( $this->post_type !== $post_type || ! $object_id || [ get_current_user_id(), (int) wp_get_post_parent_id( $object_id ) ] !== $this->approved_access ) {
+            return $permission;
+        }
+
+        return true;
+    }
+
+    /**
+     * Get the error of a request that sets an image of another store on a variation.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param WP_REST_Request $request Full details about the request.
+     *
+     * @return WP_Error|null
+     */
+    protected function get_image_owner_error( $request ) {
+        $attachment_id = is_array( $request['image'] ) ? absint( $request['image']['id'] ?? 0 ) : 0;
+        $variation     = $attachment_id ? wc_get_product( absint( $request['id'] ?? 0 ) ) : false;
+
+        // A vendor adds only their own store's images; the image a variation already has may stay.
+        if ( ! $attachment_id || dokan_current_store_owns_image( $attachment_id ) || ( $variation && (int) $variation->get_image_id() === $attachment_id ) ) {
+            return null;
+        }
+
+        return new WP_Error(
+            'dokan_rest_product_invalid_image_owner',
+            /* translators: %s: attachment id */
+            sprintf( __( '#%s is an invalid image ID.', 'dokan-lite' ), $attachment_id ),
+            [ 'status' => 403 ]
+        );
     }
 
     /**
@@ -249,8 +308,14 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
         $url_params    = $request->get_url_params();
         $product_ids   = [ absint( $url_params['product_id'] ?? $product_id ) ];
         $variation_ids = [ absint( $request['id'] ?? 0 ) ];
+        $query_params  = $request->get_query_params();
 
         foreach ( [ 'create', 'update', 'delete' ] as $batch_type ) {
+            // WooCommerce reads a batch list from the query string a second time, past this check, so a list belongs in the body.
+            if ( is_array( $query_params[ $batch_type ] ?? null ) ) {
+                return false;
+            }
+
             // The generate route also takes a boolean `delete`; only batch lists carry items.
             if ( ! is_array( $request[ $batch_type ] ) ) {
                 continue;
@@ -276,6 +341,26 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
         }
 
         return true;
+    }
+
+    /**
+     * Bulk create, update and delete variations.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param WP_REST_Request $request Full details about the request.
+     *
+     * @return array|WP_Error
+     */
+    public function batch_items( $request ) {
+        $product_id = absint( $request->get_url_params()['product_id'] ?? 0 );
+
+        // Variations start without an order of their own, so the full set is numbered before a page of it is reordered.
+        if ( array_filter( array_column( array_filter( (array) $request['update'], 'is_array' ), 'menu_order' ), 'is_numeric' ) ) {
+            \WC_Data_Store::load( 'product' )->sort_all_product_variations( $product_id );
+        }
+
+        return parent::batch_items( $request );
     }
 
     /**
@@ -377,7 +462,7 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
      * @return WP_REST_Response|WP_Error
      */
     public function create_item( $request ) {
-        $response = parent::create_item( $request );
+        $response = $this->get_image_owner_error( $request ) ?? parent::create_item( $request );
 
         if ( ! is_wp_error( $response ) ) {
             $variation_id = (int) $response->data['id'];
@@ -399,7 +484,7 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
      * @return WP_REST_Response|WP_Error
      */
     public function update_item( $request ) {
-        $response = parent::update_item( $request );
+        $response = $this->get_image_owner_error( $request ) ?? parent::update_item( $request );
 
         if ( ! is_wp_error( $response ) ) {
             $variation_id = (int) $response->data['id'];

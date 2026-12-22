@@ -2,6 +2,7 @@
 
 namespace WeDevs\Dokan\Product\VariableProduct;
 
+use WC_Admin_Meta_Boxes;
 use WC_Meta_Box_Product_Data;
 use WC_Product_Variable;
 use WeDevs\Dokan\Contracts\Hookable;
@@ -151,27 +152,37 @@ class Ajax implements Hookable {
 
                 if ( is_array( $attribute_values[ $i ] ?? '' ) ) {
                     // A list of values is a list of term slugs, kept as posted: cleaning strips the %xx of a non-Latin slug.
-                    $values = array_filter( $attribute_values[ $i ], 'is_string' );
+                    $values = dokan_filter_new_attribute_values( $attribute_name, array_filter( $attribute_values[ $i ], 'is_string' ) );
                 } else {
+                    $term_names = array_map( 'wc_clean', explode( WC_DELIMITER, (string) ( $attribute_values[ $i ] ?? '' ) ) );
+
                     // A text attribute posts term names, and a name that is new becomes a term.
-                    foreach ( explode( WC_DELIMITER, (string) ( $attribute_values[ $i ] ?? '' ) ) as $term_name ) {
-                        $term_name = wc_clean( $term_name );
+                    foreach ( dokan_filter_new_attribute_values( $attribute_name, $term_names ) as $term_name ) {
                         $term      = '' === $term_name ? false : get_term_by( 'name', $term_name, $attribute_name );
                         $term      = $term || '' === $term_name ? $term : wp_insert_term( $term_name, $attribute_name );
 
                         if ( $term && ! is_wp_error( $term ) ) {
-                            $values[] = (string) ( is_array( $term ) ? $term['term_id'] : $term->term_id );
+                            $values[] = (int) ( is_array( $term ) ? $term['term_id'] : $term->term_id );
                         }
                     }
                 }
 
-                $values = array_values( array_filter( $values, 'strlen' ) );
+                $values = array_values( array_filter( $values ) );
 
                 wp_set_object_terms( $post_id, $values, $attribute_name );
 
                 if ( ! empty( $values ) ) {
                     $attributes[ sanitize_title( $attribute_name ) ] = $attribute;
                 }
+            }
+        }
+
+        // A predefined attribute the vendor removed gives its values back, so the product leaves their filters.
+        foreach ( array_filter( (array) get_post_meta( $post_id, '_product_attributes', true ), 'is_array' ) as $stored ) {
+            $stored_name = (string) ( $stored['name'] ?? '' );
+
+            if ( ! empty( $stored['is_taxonomy'] ) && taxonomy_is_product_attribute( $stored_name ) && ! in_array( $stored_name, wp_list_pluck( $attributes, 'name' ), true ) ) {
+                wp_set_object_terms( $post_id, [], $stored_name );
             }
         }
 
@@ -355,6 +366,7 @@ class Ajax implements Hookable {
 
         VariationSaver::keep_fields_missing_from_request();
 
+        WC_Admin_Meta_Boxes::$meta_box_errors = [];
         WC_Meta_Box_Product_Data::save_variations( $product_id, get_post( $product_id ) );
 
         /**
@@ -367,6 +379,21 @@ class Ajax implements Hookable {
         do_action( 'dokan_ajax_save_product_variations', $product_id );
 
         wc_delete_product_transients( $product_id );
+
+        // WooCommerce collects what it refused, such as a SKU that is taken; the form shows it above the rows.
+        if ( WC_Admin_Meta_Boxes::$meta_box_errors ) {
+            echo '<div id="dokan_errors" class="dokan-alert dokan-alert-danger">';
+
+            foreach ( WC_Admin_Meta_Boxes::$meta_box_errors as $error ) {
+                echo '<p>' . wp_kses_post( $error ) . '</p>';
+            }
+
+            echo '</div>';
+
+            // Otherwise WooCommerce stores them and shows them on the next wp-admin page.
+            WC_Admin_Meta_Boxes::$meta_box_errors = [];
+        }
+
         wp_die();
     }
 
@@ -556,8 +583,9 @@ class Ajax implements Hookable {
         $sale_price    = get_post_meta( $variation_id, '_sale_price', true );
         $date_from     = get_post_meta( $variation_id, '_sale_price_dates_from', true );
         $date_to       = get_post_meta( $variation_id, '_sale_price_dates_to', true );
-        $date_from     = ! empty( $date_from ) ? gmdate( 'Y-m-d', $date_from ) : '';
-        $date_to       = ! empty( $date_to ) ? gmdate( 'Y-m-d', $date_to ) : '';
+        // The dates are stored as timestamps of the site's midnight, so they are read back in the site's timezone.
+        $date_from = ! empty( $date_from ) ? wp_date( 'Y-m-d', (int) $date_from ) : '';
+        $date_to   = ! empty( $date_to ) ? wp_date( 'Y-m-d', (int) $date_to ) : '';
 
         if ( 'variable_sale_schedule' === $bulk_action ) {
             if ( ! isset( $data['date_from'] ) && ! isset( $data['date_to'] ) ) {

@@ -137,16 +137,21 @@ function dokan_process_product_meta( int $post_id, array $data = [] ) {
             $is_taxonomy  = $attribute_is_taxonomy[ $i ] ? 1 : 0;
 
             if ( $is_taxonomy ) {
+                // Only an attribute taxonomy: any other taxonomy would get the vendor's terms.
+                if ( ! taxonomy_is_product_attribute( $attribute_names[ $i ] ) ) {
+                    continue;
+                }
+
                 if ( isset( $attribute_values[ $i ] ) ) {
 
                     // Select based attributes - Format values (posted values are slugs)
                     if ( is_array( $attribute_values[ $i ] ) ) {
-                        $values = $attribute_values[ $i ]; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+                        $values = dokan_filter_new_attribute_values( $attribute_names[ $i ], $attribute_values[ $i ] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 
                         // Text based attributes - Posted values are term names, wp_set_object_terms wants ids or slugs.
                     } else {
                         $values     = [];
-                        $raw_values = explode( WC_DELIMITER, $attribute_values[ $i ] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+                        $raw_values = dokan_filter_new_attribute_values( $attribute_names[ $i ], explode( WC_DELIMITER, $attribute_values[ $i ] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 
                         foreach ( $raw_values as $value ) {
                             $term = get_term_by( 'name', $value, $attribute_names[ $i ] );

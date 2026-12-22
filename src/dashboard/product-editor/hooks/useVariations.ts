@@ -187,8 +187,17 @@ export function useVariations( productId: number ) {
 
     const reorderVariations = useCallback(
         async ( reordered: VariationType[] ) => {
+            // Number the cards from their page offset, 1-based as the legacy editor does.
+            const startOrder =
+                ( ( pagination?.currentPage || 1 ) - 1 ) *
+                    ( pagination?.perPage || 10 ) +
+                1;
             try {
-                await dispatch.reorderVariations( productId, reordered );
+                await dispatch.reorderVariations(
+                    productId,
+                    reordered,
+                    startOrder
+                );
             } catch ( error: any ) {
                 toast( {
                     type: 'error',
@@ -198,7 +207,13 @@ export function useVariations( productId: number ) {
                 } );
             }
         },
-        [ productId, dispatch, toast ]
+        [
+            productId,
+            dispatch,
+            toast,
+            pagination?.currentPage,
+            pagination?.perPage,
+        ]
     );
 
     const defaultPagination = {

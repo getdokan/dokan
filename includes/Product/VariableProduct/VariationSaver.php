@@ -44,7 +44,7 @@ class VariationSaver {
         }
 
         $missing       = array_diff_key( $fields, $_POST );
-        $variation_ids = $missing && isset( $_POST['variable_post_id'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['variable_post_id'] ) ) : [];
+        $variation_ids = isset( $_POST['variable_post_id'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['variable_post_id'] ) ) : [];
 
         foreach ( $variation_ids as $i => $variation_id ) {
             $variation = wc_get_product( $variation_id );
@@ -59,8 +59,33 @@ class VariationSaver {
                     $_POST[ $field ][ $i ] = wp_slash( (string) $variation->{$getter}( 'edit' ) );
                 }
             }
+
+            // The row posts an empty stock status for "unchanged", which WooCommerce would save as "In stock".
+            if ( isset( $_POST['variable_stock_status'][ $i ] ) && '' === sanitize_text_field( wp_unslash( $_POST['variable_stock_status'][ $i ] ) ) ) {
+                $_POST['variable_stock_status'][ $i ] = $variation->get_stock_status( 'edit' );
+            }
+
+            if ( isset( $_POST['upload_image_id'][ $i ] ) ) {
+                $_POST['upload_image_id'][ $i ] = self::get_allowed_image_id( $variation, absint( $_POST['upload_image_id'][ $i ] ) );
+            }
         }
         // phpcs:enable WordPress.Security.NonceVerification.Missing
+    }
+
+    /**
+     * Get the image a variation may be given: one of the vendor's own store, or the one it already has.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param \WC_Product|false $variation Variation.
+     * @param int               $image_id  Posted image ID.
+     *
+     * @return int
+     */
+    protected static function get_allowed_image_id( $variation, int $image_id ): int {
+        $current_id = $variation ? (int) $variation->get_image_id( 'edit' ) : 0;
+
+        return ! $image_id || $image_id === $current_id || dokan_current_store_owns_image( $image_id ) ? $image_id : $current_id;
     }
 
     /**
@@ -151,7 +176,7 @@ class VariationSaver {
             $is_downloadable = isset( $data['variable_is_downloadable'][ $i ] ) ? 'yes' : 'no';
             $manage_stock    = isset( $data['variable_manage_stock'][ $i ] ) ? 'yes' : 'no';
 
-            update_post_meta( $variation_id, '_thumbnail_id', absint( $data['upload_image_id'][ $i ] ?? 0 ) );
+            update_post_meta( $variation_id, '_thumbnail_id', self::get_allowed_image_id( $variation, absint( $data['upload_image_id'][ $i ] ?? 0 ) ) );
             update_post_meta( $variation_id, '_virtual', isset( $data['variable_is_virtual'][ $i ] ) ? 'yes' : 'no' );
             update_post_meta( $variation_id, '_downloadable', $is_downloadable );
 

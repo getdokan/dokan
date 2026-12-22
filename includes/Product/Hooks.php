@@ -55,6 +55,7 @@ class Hooks {
         add_filter( 'woocommerce_rest_pre_insert_product_object', [ $this, 'drop_unsafe_meta_from_rest_save' ], 10, 2 );
         add_filter( 'woocommerce_rest_pre_insert_product_variation_object', [ $this, 'drop_unsafe_meta_from_rest_save' ], 10, 2 );
         add_filter( 'dokan_rest_pre_insert_product_variation_object', [ $this, 'drop_unsafe_meta_from_rest_save' ], 10, 2 );
+        add_filter( 'woocommerce_rest_pre_insert_product_object', [ $this, 'drop_new_attribute_values_from_rest_save' ] );
         // Reject negative prices on these REST saves; late priority keeps the WP_Error from being dereferenced.
         add_filter( 'woocommerce_rest_pre_insert_product_object', [ $this, 'reject_negative_product_price' ], PHP_INT_MAX, 2 );
         add_filter( 'woocommerce_rest_pre_insert_product_variation_object', [ $this, 'reject_negative_product_price' ], PHP_INT_MAX, 2 );
@@ -159,6 +160,34 @@ class Hooks {
         }
 
         return $data;
+    }
+
+    /**
+     * Keep the values a vendor may not add out of the predefined attributes of a product REST save.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param \WC_Data $product Product assembled from the request, not yet saved.
+     *
+     * @return \WC_Data
+     */
+    public function drop_new_attribute_values_from_rest_save( $product ) {
+        if ( ! $product instanceof WC_Product ) {
+            return $product;
+        }
+
+        $attributes = $product->get_attributes( 'edit' );
+
+        foreach ( $attributes as $attribute ) {
+            // WooCommerce turns a value it does not know into a new term when it saves the product.
+            if ( $attribute instanceof \WC_Product_Attribute && $attribute->is_taxonomy() ) {
+                $attribute->set_options( dokan_filter_new_attribute_values( $attribute->get_name(), $attribute->get_options() ) );
+            }
+        }
+
+        $product->set_attributes( $attributes );
+
+        return $product;
     }
 
     /**

@@ -1762,17 +1762,19 @@
             'click',
             '.cancel_sale_schedule',
             function () {
-                const $wrap = $(
+                const $wrap = $( this ).closest(
                     '.product-edit-container, div.dokan-product-variation-itmes, table'
                 );
 
                 $( this ).hide();
                 $wrap.find( '.sale_schedule' ).show();
                 $wrap.find( '.sale_price_dates_fields' ).hide();
+                // The change event marks a variation row as edited.
                 $wrap
                     .find( '.sale_price_dates_fields' )
                     .find( 'input' )
-                    .val( '' );
+                    .val( '' )
+                    .trigger( 'change' );
 
                 return false;
             }

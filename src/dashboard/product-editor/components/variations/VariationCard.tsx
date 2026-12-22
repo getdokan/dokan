@@ -1,4 +1,5 @@
 import { DokanButton, Select } from '@src/components';
+import { useToast } from '@getdokan/dokan-ui';
 import { DataForm, useFormValidity } from '@wedevs/plugin-ui';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useState } from '@wordpress/element';
@@ -113,6 +114,7 @@ const VariationCard = ( {
 }: VariationCardProps ) => {
     const { removeVariation } = useVariations( variation.parent_id );
     const { fetchVariationForm } = useDispatch( productEditorStore );
+    const toast = useToast();
     const [ isExpanded, setIsExpanded ] = useState( false );
     const [ isLoading, setIsLoading ] = useState( false );
     const [ isDraggable, setIsDraggable ] = useState( false );
@@ -136,9 +138,15 @@ const VariationCard = ( {
         try {
             setIsLoading( true );
             await fetchVariationForm( variation.id );
-        } catch ( error ) {
+        } catch ( error: any ) {
             // eslint-disable-next-line no-console
             console.error( 'Error fetching variation data:', error );
+            toast( {
+                type: 'error',
+                title:
+                    error?.message ||
+                    __( 'Error fetching variations', 'dokan-lite' ),
+            } );
         } finally {
             setIsLoading( false );
         }

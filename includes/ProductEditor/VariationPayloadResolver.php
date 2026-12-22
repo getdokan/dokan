@@ -45,13 +45,17 @@ class VariationPayloadResolver extends PayloadResolver {
      */
     public function resolve_others_field( array $data ): array {
         // A variation has one image, where a product has a list.
-        if ( ! empty( $data['images'] ) && is_array( $data['images'] ) ) {
-            $data['image'] = $data['images'][0];
+        if ( isset( $data['images'] ) && is_array( $data['images'] ) ) {
+            // An emptied list removes the image.
+            $data['image'] = $data['images'][0] ?? [];
             unset( $data['images'] );
         }
 
-        $data['status'] = ! empty( $data[ Elements::ENABLED ] ) ? 'publish' : 'draft';
-        unset( $data[ Elements::ENABLED ] );
+        // A disabled variation is private, as in WooCommerce; a request that does not say keeps the status.
+        if ( array_key_exists( Elements::ENABLED, $data ) ) {
+            $data['status'] = ! empty( $data[ Elements::ENABLED ] ) ? 'publish' : 'private';
+            unset( $data[ Elements::ENABLED ] );
+        }
 
         return $data;
     }
