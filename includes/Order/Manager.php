@@ -1017,6 +1017,74 @@ class Manager {
     }
 
     /**
+     * Copy a parent order's line items to its existing sub-orders, and create a sub-order for a newly added vendor.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param WC_Order $parent_order
+     *
+     * @return void
+     */
+    public function update_sub_orders( WC_Order $parent_order ): void {
+        $vendors = dokan_get_sellers_by( $parent_order );
+
+        foreach ( $this->get_child_orders( $parent_order ) as $sub_order ) {
+            $seller_id = (int) $sub_order->get_meta( '_dokan_vendor_id' );
+
+            $this->update_line_items( $sub_order, $vendors[ $seller_id ] ?? [] );
+            unset( $vendors[ $seller_id ] );
+        }
+
+        foreach ( $vendors as $seller_id => $seller_products ) {
+            $this->create_sub_order( $parent_order, $seller_id, $seller_products );
+        }
+    }
+
+    /**
+     * Update a sub-order's line items to match its vendor's items on the parent order.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param WC_Order                 $sub_order
+     * @param \WC_Order_Item_Product[] $products
+     *
+     * @return void
+     */
+    private function update_line_items( WC_Order $sub_order, array $products ): void {
+        $props     = [ 'name', 'product_id', 'variation_id', 'quantity', 'tax_class', 'subtotal', 'subtotal_tax', 'total', 'total_tax', 'taxes' ];
+        $new_items = [];
+
+        foreach ( $products as $product ) {
+            $new_items[ $product->get_id() ] = $product;
+        }
+
+        foreach ( $sub_order->get_items() as $item_id => $item ) {
+            $parent_item_id = (int) $item->get_meta( '_dokan_parent_order_item_id' );
+            $parent_item    = $new_items[ $parent_item_id ] ?? null;
+
+            if ( ! $parent_item ) {
+                $sub_order->remove_item( $item_id );
+                continue;
+            }
+
+            $item->set_props( wp_array_slice_assoc( $parent_item->get_data(), $props ) );
+
+            // WooCommerce already adjusted the stock on the parent item, so only its count is copied.
+            $reduced_stock = $parent_item->get_meta( '_reduced_stock' );
+            if ( '' !== $reduced_stock ) {
+                $item->update_meta_data( '_reduced_stock', $reduced_stock );
+            }
+
+            $item->save();
+            unset( $new_items[ $parent_item_id ] );
+        }
+
+        $this->create_line_items( $sub_order, $new_items );
+
+        $sub_order->calculate_totals();
+    }
+
+    /**
      * This will check if given var is empty or not.
      *
      * @since 3.6.3
