@@ -62,6 +62,8 @@ class Hooks {
                     'ID' => get_current_user_id(),
                 ],
                 'seller_id'       => $seller_id,
+                // WooCommerce recalculates a package's saved rates only when the package changes, and rates can depend on the whole cart.
+                'cart_subtotal'   => WC()->cart->get_displayed_subtotal(),
                 'destination'     => [
                     'country'   => WC()->customer->get_shipping_country(),
                     'state'     => WC()->customer->get_shipping_state(),
