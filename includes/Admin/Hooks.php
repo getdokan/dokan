@@ -26,7 +26,6 @@ class Hooks {
      */
     public function __construct() {
         // Load all actions
-        add_action( 'pending_to_publish', [ $this, 'send_notification_on_product_publish' ] );
         add_action( 'add_meta_boxes', [ $this, 'add_seller_meta_box' ] );
         add_action( 'woocommerce_process_product_meta', [ $this, 'override_product_author_by_admin' ], 12, 2 );
 
