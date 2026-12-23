@@ -646,10 +646,12 @@ jQuery(function($) {
                 .html(resp.data);
             }
 
-            $(form)
-              .find('input[type=text], input[type=email], textarea, input[name=dokan_recaptcha_token]')
-              .val('')
-              .removeClass('valid');
+            if (resp.success) {
+              $(form)
+                .find('input[type=text], input[type=email], textarea, input[name=dokan_recaptcha_token]')
+                .val('')
+                .removeClass('valid');
+            }
           });
         }
       });
