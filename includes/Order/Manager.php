@@ -1027,7 +1027,21 @@ class Manager {
      * @return void
      */
     public function update_sub_orders( WC_Order $parent_order, bool $update_items = true ): void {
-        $details    = wp_array_slice_assoc( $parent_order->get_data(), [ 'customer_id', 'billing', 'shipping', 'customer_note', 'payment_method', 'payment_method_title' ] );
+        /**
+         * Filter the order props copied from a parent order to its existing sub-orders.
+         *
+         * @since DOKAN_SINCE
+         *
+         * @param string[] $props        Order prop names.
+         * @param WC_Order $parent_order Parent order.
+         */
+        $props = apply_filters(
+            'dokan_update_sub_order_props',
+            [ 'customer_id', 'billing', 'shipping', 'customer_note', 'payment_method', 'payment_method_title' ],
+            $parent_order
+        );
+
+        $details    = wp_array_slice_assoc( $parent_order->get_data(), $props );
         $sub_orders = [];
 
         foreach ( $this->get_child_orders( $parent_order ) as $sub_order ) {
@@ -1060,8 +1074,21 @@ class Manager {
      *
      * @return void
      */
-    private function update_line_items( array $sub_orders, WC_Order $parent_order ): void {
-        $props        = [ 'name', 'product_id', 'variation_id', 'quantity', 'tax_class', 'subtotal', 'subtotal_tax', 'total', 'total_tax', 'taxes' ];
+    protected function update_line_items( array $sub_orders, WC_Order $parent_order ): void {
+        /**
+         * Filter the line item props copied from a parent order's items to its sub-orders' items.
+         *
+         * @since DOKAN_SINCE
+         *
+         * @param string[] $props        Line item prop names.
+         * @param WC_Order $parent_order Parent order.
+         */
+        $props = apply_filters(
+            'dokan_update_sub_order_item_props',
+            [ 'name', 'product_id', 'variation_id', 'quantity', 'tax_class', 'subtotal', 'subtotal_tax', 'total', 'total_tax', 'taxes' ],
+            $parent_order
+        );
+
         $parent_items = $parent_order->get_items();
         $new_items    = $parent_items;
 

@@ -169,6 +169,37 @@ class RestOrderSplitTest extends DokanTestCase {
         $this->assertSame( 3, $this->created_orders );
     }
 
+    public function test_copied_props_are_filterable(): void {
+        $response = $this->create_rest_order( [ $this->seller_id1, $this->seller_id2 ] );
+        $order_id = $response->get_data()['id'];
+
+        add_filter( 'dokan_update_sub_order_props', fn( $props ) => array_diff( $props, [ 'customer_note' ] ) );
+        add_filter( 'dokan_update_sub_order_item_props', fn( $props ) => array_diff( $props, [ 'name' ] ) );
+
+        $this->put_request(
+            "orders/$order_id",
+            [
+                'customer_note'  => 'Internal note',
+                'payment_method' => 'cod',
+                'line_items'     => [
+                    [
+                        'id'       => $response->get_data()['line_items'][0]['id'],
+                        'name'     => 'Renamed item',
+                        'quantity' => 2,
+                    ],
+                ],
+            ]
+        );
+
+        $suborder = $this->get_suborders_by_vendor( $order_id )[ $this->seller_id1 ];
+        $item     = current( $suborder->get_items() );
+
+        $this->assertSame( '', $suborder->get_customer_note() );
+        $this->assertSame( 'cod', $suborder->get_payment_method() );
+        $this->assertNotSame( 'Renamed item', $item->get_name() );
+        $this->assertSame( 2, $item->get_quantity() );
+    }
+
     /**
      * @dataProvider product_changes
      *
