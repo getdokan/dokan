@@ -1154,8 +1154,12 @@ class FormSchema {
                 if ( $product->get_status() === 'auto-draft' ) {
                     return '';
                 }
-                // Show a stored "&amp;" as "&"; codes such as "&lt;" stay, because "<Large>" would be stripped as a tag on save.
-                return preg_replace( '/&amp;(?!#?\w+;)/', '&', $product->get_name() );
+
+                $stored_name  = $product->get_name();
+                $decoded_name = wp_specialchars_decode( $stored_name );
+
+                // Show "&amp;" as "&", unless saving the decoded title would change it, e.g. "<Large>" is stripped as a tag.
+                return wp_kses_post( $decoded_name ) === $stored_name ? $decoded_name : $stored_name;
             case Elements::CREATE_SCHEDULE_FOR_DISCOUNT:
                 return ! empty( $product->get_date_on_sale_to() ) || ! empty( $product->get_date_on_sale_from() );
             case Elements::DATE_ON_SALE_FROM:

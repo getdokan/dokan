@@ -132,7 +132,7 @@ class ProductEditorDefectsTest extends DokanTestCase {
     public function titles(): array {
         return [
             'ampersand'         => [ 'Salt &amp; Pepper', 'Salt & Pepper' ],
-            'less than'         => [ 'Kids &lt;10 years', 'Kids &lt;10 years' ],
+            'less than'         => [ 'Kids &lt;10 years', 'Kids <10 years' ],
             'text in brackets'  => [ 'Shirt &lt;Large&gt; red', 'Shirt &lt;Large&gt; red' ],
             'typed entity code' => [ 'Use &amp;lt; here', 'Use &amp;lt; here' ],
         ];
