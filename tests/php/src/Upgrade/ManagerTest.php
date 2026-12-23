@@ -372,6 +372,54 @@ class ManagerTest extends DokanTestCase {
         $this->assertStringNotContainsString( 'Fix the error', $description, 'A cancelled job has no error to fix.' );
     }
 
+    public function test_a_deleted_job_stops_the_update() {
+        wp_set_current_user( $this->admin_id );
+
+        dokan()->upgrades->do_upgrade();
+
+        // An admin deletes the job on the Scheduled Actions screen, which reports no failure.
+        ActionScheduler::store()->delete_action( $this->get_pending( Manager::UPDATE_HOOK )[0] );
+
+        // Another upgrader of the same plugin raised the stored version past the deleted one.
+        update_option( 'dokan_test_db_version', '9.9.2' );
+
+        $this->assertSame( [ 'Dokan Data Update Needs Attention' ], $this->get_notice_titles() );
+        $this->assertStringContainsString(
+            'The update stopped at Dokan Lite 9.9.1 because its job was deleted. The 1 update after it has not run yet, so it changed nothing. Click Run Again to continue from Dokan Lite 9.9.1.',
+            AdminNotice::show_notice( [] )[0]['description']
+        );
+
+        dokan()->upgrades->do_upgrade();
+
+        $this->assertSame( V_9_9_1::class, $this->get_job_upgrader( $this->get_pending( Manager::UPDATE_HOOK )[0] ), 'The deleted upgrader is not skipped.' );
+    }
+
+    public function test_a_deleted_finish_job_can_be_run_again() {
+        wp_set_current_user( $this->admin_id );
+
+        dokan()->upgrades->do_upgrade();
+        $this->run_job( $this->get_pending( Manager::UPDATE_HOOK )[0] );
+        $this->run_job( $this->get_pending( Manager::UPDATE_HOOK )[0] );
+
+        ActionScheduler::store()->delete_action( $this->get_pending( Manager::FINISH_HOOK )[0] );
+
+        $this->assertSame( [ 'Dokan Data Update Needs Attention' ], $this->get_notice_titles(), 'The update does not end without a notice.' );
+        $this->assertStringContainsString(
+            'Every update ran, but the last step did not finish: The job was deleted. Click Run Again to finish the update.',
+            AdminNotice::show_notice( [] )[0]['description']
+        );
+        $this->assertTrue( dokan()->upgrades->can_start_update() );
+
+        dokan()->upgrades->do_upgrade();
+
+        $this->assertSame( [], $this->get_pending( Manager::UPDATE_HOOK ), 'No upgrader runs a second time.' );
+
+        $this->run_job( $this->get_pending( Manager::FINISH_HOOK )[0] );
+
+        $this->assertSame( [ 'Dokan Data Update Complete' ], $this->get_notice_titles() );
+        $this->assertNull( dokan()->upgrades->get_failed_update() );
+    }
+
     public function test_a_finish_job_that_fails_can_be_run_again() {
         wp_set_current_user( $this->admin_id );
 
@@ -435,6 +483,18 @@ class ManagerTest extends DokanTestCase {
         $this->assertStringContainsString( 'click Run Again to continue from Dokan Lite 9.9.2.', $description );
         $this->assertStringNotContainsString( 'ALTER TABLE', $description );
         $this->assertStringNotContainsString( 'have not run yet', $description, 'Nothing waits after the last upgrader.' );
+    }
+
+    public function test_an_error_without_a_message_is_named_unknown() {
+        wp_set_current_user( $this->admin_id );
+
+        dokan()->upgrades->do_upgrade();
+        dokan()->upgrades->stop_after_failure( $this->get_pending( Manager::UPDATE_HOOK )[0], new Exception() );
+
+        $this->assertStringContainsString(
+            'The update stopped at Dokan Lite 9.9.1 with this error: Unknown error.',
+            AdminNotice::show_notice( [] )[0]['description']
+        );
     }
 
     public function test_the_tools_button_says_what_it_did() {

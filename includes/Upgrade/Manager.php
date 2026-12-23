@@ -352,8 +352,10 @@ class Manager {
 
         // The notice shows one short line of plain text; the job's log keeps the whole error.
         $first_line = (string) strtok( $message, "\r\n" );
+        $line       = trim( wp_html_excerpt( $first_line, 200, '...' ) );
 
-        return wp_html_excerpt( $first_line, 200, '...' );
+        // An error can come without a message, and the notice must not end on an empty reason.
+        return '' === $line ? __( 'Unknown error', 'dokan-lite' ) : $line;
     }
 
     /**
@@ -366,10 +368,14 @@ class Manager {
      * @return array|null
      */
     public function get_failed_update() {
+        // Queueing an update again clears the failure, so a saved one always belongs to the last run.
         $failed = get_option( self::FAILED_OPTION );
 
-        // Queueing an update again clears the failure, so a saved one always belongs to the last run.
         if ( ! is_array( $failed ) ) {
+            $failed = $this->get_deleted_update();
+        }
+
+        if ( ! $failed ) {
             return null;
         }
 
@@ -377,6 +383,33 @@ class Manager {
         $failed['waiting'] = max( 0, count( $this->get_unfinished_jobs() ) - 1 );
 
         return $failed;
+    }
+
+    /**
+     * Get the stop of an update whose job was deleted from Scheduled Actions
+     *
+     * Deleting a job reports no failure. The saved list stays until the
+     * finish job runs, so a list without a job is an update that stopped.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return array|null
+     */
+    protected function get_deleted_update() {
+        $jobs = get_option( self::QUEUE_OPTION );
+
+        if ( ! is_array( $jobs ) || $this->has_ongoing_process() ) {
+            return null;
+        }
+
+        // An empty list means every upgrader ran, so the deleted job is the finish job.
+        $next = reset( $jobs );
+
+        return [
+            'upgrader' => $next['upgrader'] ?? '',
+            'message'  => __( 'The job was deleted.', 'dokan-lite' ),
+            'reason'   => 'deleted',
+        ];
     }
 
     /**

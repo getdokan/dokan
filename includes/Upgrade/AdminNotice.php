@@ -169,11 +169,14 @@ class AdminNotice {
                 __( 'If it finishes, the update carries on by itself. If this notice is still here after a few minutes, click Run Again to continue from %s.', 'dokan-lite' ),
                 $upgrader
             );
-        } elseif ( 'cancelled' === $reason ) {
-            // A cancelled job has no error to fix.
+        } elseif ( in_array( $reason, [ 'cancelled', 'deleted' ], true ) ) {
+            // A cancelled or deleted job has no error to fix.
             $stopped = sprintf(
-                /* translators: %s: update name, e.g. Dokan Lite 5.0.0 */
-                __( 'The update stopped at %s because its job was cancelled.', 'dokan-lite' ),
+                'deleted' === $reason
+                    /* translators: %s: update name, e.g. Dokan Lite 5.0.0 */
+                    ? __( 'The update stopped at %s because its job was deleted.', 'dokan-lite' )
+                    /* translators: %s: update name, e.g. Dokan Lite 5.0.0 */
+                    : __( 'The update stopped at %s because its job was cancelled.', 'dokan-lite' ),
                 $upgrader
             );
             $next = sprintf(
