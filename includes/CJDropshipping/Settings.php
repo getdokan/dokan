@@ -220,9 +220,9 @@ class Settings {
      * @return string fastest, cheapest or buyer.
      */
     public static function warehouse_choice(): string {
-        $choice = self::get( 'warehouse_choice', 'fastest' );
+        $choice = self::get( 'warehouse_choice', 'cheapest' );
 
-        return in_array( $choice, [ 'cheapest', 'buyer' ], true ) ? $choice : 'fastest';
+        return in_array( $choice, [ 'fastest', 'buyer' ], true ) ? $choice : 'cheapest';
     }
 
     /**

@@ -175,6 +175,7 @@ class CheckoutTest extends DokanTestCase {
 			]
         );
 
+        update_option( Settings::OPTION, array_merge( (array) get_option( Settings::OPTION ), [ 'warehouse_choice' => 'fastest' ] ) );
         $quote = ( new Quote() )->get( $this->items( [ 'VA' => 2 ] ), 'MX', '01000' );
 
         $this->assertCount( 1, $quote['groups'] );
@@ -186,7 +187,7 @@ class CheckoutTest extends DokanTestCase {
         $this->assertCount( 2, $this->requests[0]['reqDTOS'], 'Both warehouses quoted in one call' );
     }
 
-    public function test_admin_can_pick_the_cheapest_warehouse_instead_of_the_fastest() {
+    public function test_cheapest_is_the_default_and_admin_can_pick_the_fastest() {
         $this->stock(
             'VA', [
 				'CN' => 100,
@@ -194,26 +195,33 @@ class CheckoutTest extends DokanTestCase {
 			]
         );
 
-        // Fastest (default): CN arrives by day 6, US by day 7.
-        $fastest = ( new Quote() )->get( $this->items( [ 'VA' => 1 ] ), 'MX', '01000' );
-        $this->assertSame( 'CN', $fastest['groups'][0]['warehouse'] );
-
-        // Cheapest: US at $4.20 beats CN at $6.64; the changed setting isn't served from the saved price.
-        update_option( Settings::OPTION, array_merge( (array) get_option( Settings::OPTION ), [ 'warehouse_choice' => 'cheapest' ] ) );
+        // Cheapest (default): US at $4.20 beats CN at $6.64.
+        $this->assertSame( 'cheapest', Settings::warehouse_choice() );
         $cheapest = ( new Quote() )->get( $this->items( [ 'VA' => 1 ] ), 'MX', '01000' );
         $this->assertSame( 'US', $cheapest['groups'][0]['warehouse'] );
         $this->assertEquals( 4.20, $cheapest['price_usd'] );
+        $this->assertArrayNotHasKey( 'faster', $cheapest, 'Only "Buyer chooses" offers a second plan' );
+
+        // Fastest: CN arrives by day 6, US by day 7; the changed setting isn't served from the saved price.
+        update_option( Settings::OPTION, array_merge( (array) get_option( Settings::OPTION ), [ 'warehouse_choice' => 'fastest' ] ) );
+        $fastest = ( new Quote() )->get( $this->items( [ 'VA' => 1 ] ), 'MX', '01000' );
+        $this->assertSame( 'CN', $fastest['groups'][0]['warehouse'] );
+
+        // Same days: the cheaper one wins.
+        $this->routes['US'] = [ 4.20, '4-6' ];
+        $tie_fast           = ( new Quote() )->get( $this->items( [ 'VA' => 2 ] ), 'MX', '01000' );
+        $this->assertSame( 'US', $tie_fast['groups'][0]['warehouse'] );
 
         // Same price: the faster one wins.
+        update_option( Settings::OPTION, array_merge( (array) get_option( Settings::OPTION ), [ 'warehouse_choice' => 'cheapest' ] ) );
         $this->routes['US'] = [ 6.64, '3-7' ];
         $this->routes['CN'] = [ 6.64, '4-6' ];
-        $tie                = ( new Quote() )->get( $this->items( [ 'VA' => 2 ] ), 'MX', '01000' );
-        $this->assertSame( 'CN', $tie['groups'][0]['warehouse'] );
+        $tie_cheap          = ( new Quote() )->get( $this->items( [ 'VA' => 3 ] ), 'MX', '01000' );
+        $this->assertSame( 'CN', $tie_cheap['groups'][0]['warehouse'] );
 
-        // Anything else stored counts as fastest.
+        // Anything else stored counts as cheapest.
         update_option( Settings::OPTION, array_merge( (array) get_option( Settings::OPTION ), [ 'warehouse_choice' => 'nearest' ] ) );
-        $this->assertSame( 'fastest', Settings::warehouse_choice() );
-        $this->assertArrayNotHasKey( 'faster', $fastest, 'Only "Buyer chooses" offers a second plan' );
+        $this->assertSame( 'cheapest', Settings::warehouse_choice() );
     }
 
     public function test_buyer_choice_offers_cheapest_first_and_faster_only_from_another_warehouse() {
@@ -338,7 +346,7 @@ class CheckoutTest extends DokanTestCase {
         $this->assertCount( 1, $this->requests );
 
         // Cache gone, CJ out of points: the last quote (under 24h) is used.
-        delete_transient( 'dokan_cj_quote_' . md5( wp_json_encode( [ 'MX', '1', [ 'VA' => 1 ], [ 'single' => [ 'CN' ] ], false, 'fastest' ] ) ) );
+        delete_transient( 'dokan_cj_quote_' . md5( wp_json_encode( [ 'MX', '1', [ 'VA' => 1 ], [ 'single' => [ 'CN' ] ], false, 'cheapest' ] ) ) );
         $this->error_code = '16900500';
         $this->assertEquals( $first, ( new Quote() )->get( $this->items( [ 'VA' => 1 ] ), 'MX', '1' ) );
 
