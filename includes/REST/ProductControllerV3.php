@@ -727,7 +727,15 @@ class ProductControllerV3 extends WC_REST_Products_Controller {
 
     public function init_form_fields( $request ) {
 
-        if ( ! current_user_can( 'dokan_edit_product' ) || ! dokan_is_seller_enabled( dokan_get_current_user_id() ) ) {
+        if ( ! dokan_is_seller_enabled( dokan_get_current_user_id() ) ) {
+            return new WP_Error(
+                'dokan_rest_product_init_error',
+                __( 'Your account is not enabled for selling, please contact the admin', 'dokan-lite' ),
+                [ 'status' => 401 ]
+            );
+        }
+
+        if ( ! current_user_can( 'dokan_edit_product' ) ) {
             return new WP_Error(
                 'dokan_rest_product_init_error',
                 __( 'Invalid product ID.', 'dokan-lite' ),
