@@ -517,7 +517,11 @@ export const actions = {
         };
     },
 
-    reorderVariations: ( productId: number, variations: VariationType[] ) => {
+    reorderVariations: (
+        productId: number,
+        variations: VariationType[],
+        startOrder = 0
+    ) => {
         return async ( { dispatch }: { dispatch: any } ) => {
             // Update the store immediately for instant UI feedback.
             dispatch( actions.setVariations( productId, variations ) );
@@ -529,7 +533,7 @@ export const actions = {
                     data: {
                         update: variations.map( ( v, i ) => ( {
                             id: v.id,
-                            menu_order: i,
+                            menu_order: startOrder + i,
                         } ) ),
                     },
                 } );
