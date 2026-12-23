@@ -77,12 +77,9 @@ const FixedCommissionInput = ( {
             const unformatted = unFormatValue( value );
             let validatedValue: string | number = unformatted;
 
-            // Validate percentage (0-100)
             if ( unformatted !== '' ) {
                 const numValue = parseFloat( unformatted );
-                if ( isNaN( numValue ) || numValue < 0 || numValue > 100 ) {
-                    validatedValue = '';
-                } else {
+                if ( ! isNaN( numValue ) ) {
                     validatedValue = numValue;
                 }
             }

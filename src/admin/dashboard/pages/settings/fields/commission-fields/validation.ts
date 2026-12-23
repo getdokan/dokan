@@ -40,19 +40,35 @@ export const missingCommissionError = (
     return '';
 };
 
-// Fixed commission requires both the percentage and the flat fee.
+// Fixed commission requires both the percentage and the flat fee, and percentage must be 0-100.
 export const fixedCommissionError = (
     value?: {
         admin_percentage?: string | number;
         additional_fee?: string;
     },
     name: string = __( 'Commission Amount', 'dokan-lite' )
-): string =>
-    missingCommissionError(
+): string => {
+    const pct = value?.admin_percentage;
+    if ( ! isBlank( pct ) ) {
+        const num = Number( pct );
+        if ( isNaN( num ) || num < 0 || num > 100 ) {
+            return sprintf(
+                /* translators: %s: field or category name */
+                __(
+                    '%s percentage must be between 0 and 100.',
+                    'dokan-lite'
+                ),
+                name
+            );
+        }
+    }
+
+    return missingCommissionError(
         name,
         value?.admin_percentage,
         value?.additional_fee
     );
+};
 
 // The All-Categories rate requires both the percentage and the flat fee.
 export const categoryCommissionError = ( value?: {
