@@ -9,6 +9,8 @@
 
 use WeDevs\Dokan\Vendor\Vendor;
 
+defined( 'ABSPATH' ) || exit;
+
 if ( ! function_exists( 'dokan_content_nav' ) ) :
 
     /**
@@ -274,7 +276,7 @@ function dokan_order_listing_status_filter() {
                     $formatted_order_count = $status_key === 'all' ? $total_orders : $status_order_count;
 
                     /* translators: 1: Order status label 2: Order count */
-                    printf( esc_html__( '%1$s (%2$s)', 'dokan-lite' ), esc_html( $status_label ), number_format_i18n( $formatted_order_count ) );
+                    printf( esc_html__( '%1$s (%2$s)', 'dokan-lite' ), esc_html( $status_label ), esc_html( number_format_i18n( $formatted_order_count ) ) );
                     ?>
                 </a>
             </li>

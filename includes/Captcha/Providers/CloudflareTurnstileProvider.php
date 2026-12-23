@@ -58,7 +58,7 @@ class CloudflareTurnstileProvider extends AbstractProvider {
         $handle = 'dokan-turnstile-api';
         if ( ! wp_script_is( $handle, 'registered' ) ) {
             // @see https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/#1-add-the-turnstile-script
-            // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- Version handled by Cloudflare CDN.
+            // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion, PluginCheck.CodeAnalysis.EnqueuedResourceOffloading.OffloadedContent -- Cloudflare versions this script, and Turnstile only works with Cloudflare's own copy, as reCAPTCHA does with Google's.
             wp_register_script( $handle, 'https://challenges.cloudflare.com/turnstile/v0/api.js', [], null, true );
         }
         wp_enqueue_script( $handle );
@@ -101,7 +101,7 @@ class CloudflareTurnstileProvider extends AbstractProvider {
             return false;
         }
         $response = wp_remote_post(
-            'https://challenges.cloudflare.com/turnstile/v0/siteverify', [
+            'https://challenges.cloudflare.com/turnstile/v0/siteverify', [ // phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- The token verification API, not an offloaded asset.
 				'body' => [
 					'secret' => $secret,
 					'response' => $token,
@@ -130,7 +130,7 @@ class CloudflareTurnstileProvider extends AbstractProvider {
 				'desc'          => sprintf(
 					/* translators: 1) Opening anchor tag, 2) Closing anchor tag */
 					__( '%1$sTurnstile%2$s credentials required to enable captcha for contact forms.', 'dokan-lite' ),
-					'<a href="https://developers.cloudflare.com/turnstile/" target="_blank" rel="noopener noreferrer">',
+					'<a href="https://developers.cloudflare.com/turnstile/" target="_blank" rel="noopener noreferrer">', // phpcs:ignore PluginCheck.CodeAnalysis.Offloading.OffloadedContent -- A documentation link, not an offloaded asset.
 					'</a>'
 				),
 				'icon_url'      => DOKAN_PLUGIN_ASSEST . '/images/cloudflare.png',

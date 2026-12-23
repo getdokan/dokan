@@ -27,7 +27,7 @@ export default {
   data () {
     return {
         "styles" : {
-            "bgPattern": dokan.urls.assetsUrl + '/images/premium/cta-pattern@2x.png'
+            "bgPattern": dokan.urls.assetsUrl + '/images/premium/cta-pattern-2x.png'
         },
         "thumbnail": dokan.urls.assetsUrl + '/images/premium/cta-dokan-logo.png',
         "url": dokan.urls.upgradeToPro

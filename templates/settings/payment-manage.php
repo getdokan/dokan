@@ -4,6 +4,8 @@
  *
  * @package dokan
  */
+
+defined( 'ABSPATH' ) || exit;
 ?>
 
 <?php if ( isset( $status_message ) && ! empty( $status_message ) ) : ?>

@@ -188,7 +188,10 @@ established by the caller; `OwnershipGate::has_read_capability( $object_type,
 $view )` supplies the capability half, filterable via
 `dokan_ability_read_capability`. A vendor/staff caller without the product-list
 capability falls back to the public published-only view rather than being
-denied outright.
+denied outright. A product-list ability whose execute callback cannot be
+wrapped cannot take that scope, so it is refused to vendors and staff
+(`ProductAbilityScope::keep_unscoped_list_to_store_admin()`) and stays with the
+Store Admin.
 
 ## Known defects (open)
 

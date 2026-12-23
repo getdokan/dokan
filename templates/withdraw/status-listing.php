@@ -7,6 +7,9 @@
  *
  * @package dokan
  */
+
+defined( 'ABSPATH' ) || exit;
+
 $approve_menu_url   = add_query_arg(
     [
         'type'                 => 'approved',

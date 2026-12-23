@@ -2,6 +2,8 @@
 
 use WeDevs\Dokan\Cache;
 
+defined( 'ABSPATH' ) || exit;
+
 /**
  * Get default withdraw methods for vendor
  *

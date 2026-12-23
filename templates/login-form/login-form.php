@@ -1,3 +1,4 @@
+<?php defined( 'ABSPATH' ) || exit; ?>
 <form class="dokan-form-container" id="<?php echo esc_attr( $id ); ?>">
     <fieldset>
         <div class="dokan-form-group">

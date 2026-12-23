@@ -9,6 +9,8 @@
  * @var WP_User $author     Vendor user object
  * @var array   $store_info Vendor store data
  */
+
+defined( 'ABSPATH' ) || exit;
 ?>
 
 <h2><?php esc_html_e( 'Vendor Information', 'dokan-lite' ); ?></h2>

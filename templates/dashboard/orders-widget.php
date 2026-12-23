@@ -16,6 +16,8 @@
  *
  * @package dokan
  */
+
+defined( 'ABSPATH' ) || exit;
 ?>
 
 <div class="dashboard-widget orders">
@@ -82,6 +84,7 @@
                 labels: labels,
             },
             options: {
+                maintainAspectRatio: false,
                 plugins: {
                     legend: false
                 }

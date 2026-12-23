@@ -23,6 +23,7 @@ class Core {
         add_filter( 'posts_where', [ $this, 'hide_others_uploads' ] );
         add_filter( 'body_class', [ $this, 'add_dashboard_template_class' ], 99 );
         add_filter( 'wp_title', [ $this, 'wp_title' ], 20, 2 );
+        add_filter( 'document_title_parts', [ $this, 'store_document_title_parts' ] );
         add_action( 'template_redirect', [ $this, 'redirect_if_not_logged_seller' ], 11 );
         add_action( 'admin_init', [ $this, 'redirect_after_activate' ], 999 );
     }
@@ -156,6 +157,47 @@ class Core {
     }
 
     /**
+     * Add the store name and the open store tab to the document title,
+     * e.g. "Store name - Reviews - Site name".
+     *
+     * @since 5.3.10
+     *
+     * @param array $parts Document title parts.
+     *
+     * @return array
+     */
+    public function store_document_title_parts( $parts ) {
+        $store_id = (int) get_query_var( 'author' );
+
+        if ( is_404() || ! dokan_is_store_page() || ! $store_id ) {
+            return $parts;
+        }
+
+        $store_info = dokan_get_store_info( $store_id );
+
+        if ( ! empty( $store_info['store_name'] ) ) {
+            $parts['title'] = $store_info['store_name'];
+        }
+
+        $tab  = dokan_get_current_store_tab( $store_id );
+        $tabs = dokan_get_store_tabs( $store_id );
+
+        // Products is the store itself, and a tab without a URL is hidden from the store page.
+        if ( 'products' === $tab || empty( $tabs[ $tab ]['url'] ) ) {
+            return $parts;
+        }
+
+        // Put the tab name right after the store name.
+        return array_merge(
+            [
+                'title' => $parts['title'],
+                'tab'   => $tabs[ $tab ]['title'],
+            ],
+            $parts
+        );
+    }
+
+    /**
      * Redirect if not logged Seller
      *
      * @since 2.4
@@ -191,6 +233,4 @@ class Core {
 
         dokan_redirect_to_admin_setup_wizard();
     }
-
 }
-

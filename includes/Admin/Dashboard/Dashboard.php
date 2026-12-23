@@ -139,10 +139,8 @@ class Dashboard implements Hookable {
      * @return void
      */
     public function render_dashboard_page(): void {
-        ob_start();
         echo '<div id="dokan-admin-panel-header" class="dokan-layout"></div>';
         echo '<div class="wrap"><div id="dokan-admin-dashboard" class="dokan-layout dokan-admin-page-body">' . esc_html__( 'Loading...', 'dokan-lite' ) . '</div></div>';
-        echo ob_get_clean();
     }
 
     /**

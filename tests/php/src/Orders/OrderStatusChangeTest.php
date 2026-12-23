@@ -117,6 +117,109 @@ class OrderStatusChangeTest extends DokanTestCase {
     }
 
     /**
+     * Cancelling an on-hold parent returns each product's stock once.
+     *
+     * The sub-orders reduce the stock; the parent must not restore it as well
+     * when the cancellation cascades to them.
+     */
+    public function test_cancelling_on_hold_parent_restores_stock_once() {
+        update_option( 'woocommerce_manage_stock', 'yes' );
+
+        $params = $this->get_multi_vendor_order_data();
+        $params['status'] = 'pending';
+        foreach ( $params['line_items'] as $key => $line_item ) {
+            $params['line_items'][ $key ]['product']['manage_stock']   = true;
+            $params['line_items'][ $key ]['product']['stock_quantity'] = 10;
+        }
+
+        $order = wc_get_order( $this->create_multi_vendor_order( $params ) );
+
+        $product_ids = [];
+        foreach ( $order->get_items() as $item ) {
+            $product_ids[ $item->get_product_id() ] = $item->get_quantity();
+        }
+
+        $order->update_status( 'on-hold' );
+
+        foreach ( $product_ids as $product_id => $qty ) {
+            $this->assertSame( 10 - $qty, wc_get_product( $product_id )->get_stock_quantity(), 'Sub-orders reduce stock once.' );
+        }
+
+        $order = wc_get_order( $order->get_id() );
+        $order->update_status( 'cancelled' );
+
+        foreach ( dokan()->order->get_child_orders( $order->get_id() ) as $sub_order ) {
+            $this->assertSame( 'cancelled', $sub_order->get_status() );
+        }
+
+        foreach ( array_keys( $product_ids ) as $product_id ) {
+            $this->assertSame( 10, wc_get_product( $product_id )->get_stock_quantity(), 'Stock is restored once.' );
+        }
+    }
+
+    /**
+     * An order the Store Admin creates in wp-admin reduces stock on the parent before it is split.
+     *
+     * The sub-orders copy the parent items' `_reduced_stock`, so they do not reduce the stock again,
+     * and cancelling the parent gives the stock back once, through the sub-orders.
+     */
+    public function test_admin_created_order_reduces_and_restores_stock_once() {
+        update_option( 'woocommerce_manage_stock', 'yes' );
+
+        $quantities = [];
+        $order      = wc_create_order( [ 'customer_id' => $this->customer_id ] );
+        $lines      = [
+            $this->seller_id1 => 3,
+            $this->seller_id2 => 2,
+        ];
+
+        foreach ( $lines as $seller_id => $qty ) {
+            $product_id = $this->factory()->product->set_seller_id( $seller_id )->create(
+                [
+                    'name'           => 'Admin Order Product ' . $seller_id,
+                    'regular_price'  => 10,
+                    'price'          => 10,
+                    'manage_stock'   => true,
+                    'stock_quantity' => 10,
+                ]
+            );
+
+            $order->add_product( wc_get_product( $product_id ), $qty );
+            $quantities[ $product_id ] = $qty;
+        }
+
+        $order->calculate_totals();
+        $order->save();
+
+        // The order is split in on_order_status_change(), which only runs in wp-admin.
+        set_current_screen( 'edit-shop_order' );
+
+        $order = wc_get_order( $order->get_id() );
+        $order->update_status( 'processing' );
+
+        $order = wc_get_order( $order->get_id() );
+
+        $this->assertTrue( $order->get_order_stock_reduced(), 'The parent reduced the stock before it was split.' );
+        $this->assertCount( 2, dokan()->order->get_child_orders( $order->get_id() ) );
+
+        foreach ( $quantities as $product_id => $qty ) {
+            $this->assertSame( 10 - $qty, wc_get_product( $product_id )->get_stock_quantity(), 'Stock is reduced once.' );
+        }
+
+        $order->update_status( 'cancelled' );
+
+        foreach ( dokan()->order->get_child_orders( $order->get_id() ) as $sub_order ) {
+            $this->assertSame( 'cancelled', $sub_order->get_status() );
+        }
+
+        foreach ( array_keys( $quantities ) as $product_id ) {
+            $this->assertSame( 10, wc_get_product( $product_id )->get_stock_quantity(), 'Stock is restored once.' );
+        }
+
+        set_current_screen( 'front' );
+    }
+
+    /**
      * Helper method to verify status transitions
      */
     private function verify_status_transition( $from_status, $to_status, $should_change ) {
@@ -173,6 +276,8 @@ class OrderStatusChangeTest extends DokanTestCase {
             // #2354. Cancelling the parent must cancel the vendor's sub-order, otherwise
             // vendors keep fulfilling an order the customer already cancelled.
             [ 'processing', 'cancelled' ],
+            // Cancelling an on-hold parent must cancel its on-hold sub-orders (dokan-pro#6444).
+            [ 'on-hold', 'cancelled' ],
         ];
     }
 
@@ -184,6 +289,7 @@ class OrderStatusChangeTest extends DokanTestCase {
             [ 'completed', 'processing' ],
             [ 'refunded', 'completed' ],
             [ 'cancelled', 'processing' ],
+            [ 'on-hold', 'refunded' ],
         ];
     }
 

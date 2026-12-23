@@ -47,7 +47,8 @@ const REPORT_ABUSE_LINK = "//a[normalize-space()='Report Abuse']";
  * Detect whether an admin.php page rendered the WordPress "no access" view.
  *
  * WP core renders `wp_die( 'Sorry, you are not allowed to access this page.' )`
- * with HTTP 403 when a logged-in user lacks the page capability. A logged-out
+ * with HTTP 403 when a logged-in user lacks the page capability (WP 7.2+:
+ * `wp_die( 'The requested page does not exist.' )` with 404). A logged-out
  * user is 302-redirected to wp-login.php instead. This returns true for either
  * gated outcome (denied body text OR a login-form landing), false when the
  * real Dokan admin app rendered.
@@ -58,7 +59,8 @@ async function isAdminPageDenied(page: Page): Promise<boolean> {
         return true;
     }
     const bodyText = (await page.locator('body').innerText().catch(() => '')) || '';
-    return /not allowed to access this page|do not have sufficient permissions|you need a higher level of permission/i.test(
+    // WP 7.2+ answers a page the user has no menu entry for with a 404 "does not exist" instead of the 403.
+    return /not allowed to access this page|do not have sufficient permissions|you need a higher level of permission|requested page does not exist/i.test(
         bodyText,
     );
 }

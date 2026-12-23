@@ -1,3 +1,4 @@
+<?php defined( 'ABSPATH' ) || exit; ?>
 <h1><?php esc_html_e( 'Store Setup', 'dokan-lite' ); ?></h1>
 <form method="post">
     <table class="form-table">

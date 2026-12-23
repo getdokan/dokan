@@ -1,3 +1,4 @@
+<?php defined( 'ABSPATH' ) || exit; ?>
 <script type="text/html" id="tmpl-withdraw-request-popup">
     <div id="withdraw-request-popup" class="white-popup dokan-withdraw-popup">
         <div id="dokan-send-withdraw-request-popup-form">

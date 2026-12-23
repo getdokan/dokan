@@ -18,6 +18,7 @@ const pluginFiles = [
     'dokan-class.php',
     'uninstall.php',
     'composer.json',
+    'composer.lock',
 ];
 
 const removeFiles = [ 'assets/src', 'composer.json', 'composer.lock' ];
