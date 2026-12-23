@@ -79,9 +79,9 @@ class Settings implements Hookable {
      *
      * @since DOKAN_SINCE
      *
-     * @return array User data as the REST API returns it, or an empty array when it is not available.
+     * @return array|null User data as the REST API returns it, or null when the site blocks that route.
      */
-    protected function get_current_user_data(): array {
+    protected function get_current_user_data(): ?array {
         $analytics = \Automattic\WooCommerce\Internal\Admin\Analytics::get_instance();
 
         // WooCommerce adds its report preferences to the user data only in wp-admin and REST requests.
@@ -90,9 +90,7 @@ class Settings implements Hookable {
         $endpoint = '/wp/v2/users/me?context=edit';
         $preload  = rest_preload_api_request( [], $endpoint );
 
-        remove_filter( 'woocommerce_admin_get_user_data_fields', [ $analytics, 'add_user_data_fields' ] );
-
-        return $preload[ $endpoint ]['body'] ?? [];
+        return $preload[ $endpoint ]['body'] ?? null;
     }
 
     /**
