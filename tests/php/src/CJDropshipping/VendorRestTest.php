@@ -5,6 +5,7 @@ namespace WeDevs\Dokan\Test\CJDropshipping;
 use WeDevs\Dokan\CJDropshipping\Api\ProductDetails;
 use WeDevs\Dokan\CJDropshipping\Data\Schema;
 use WeDevs\Dokan\CJDropshipping\Data\VariantRepository;
+use WeDevs\Dokan\CJDropshipping\Product\Importer;
 use WeDevs\Dokan\CJDropshipping\Settings;
 use WeDevs\Dokan\CJDropshipping\Status;
 use WeDevs\Dokan\CJDropshipping\Vendor\Access;
@@ -183,6 +184,17 @@ class VendorRestTest extends DokanTestCase {
         $this->assertSame( $first, $second );
         $this->assertArrayNotHasKey( 'price', $first['items'][0] );
         $this->assertArrayHasKey( 'cost', $first['items'][0] );
+    }
+
+    public function test_search_cards_show_the_suggested_price_and_what_the_vendor_keeps() {
+        Access::accept_terms( $this->seller_id1 );
+        wp_set_current_user( $this->seller_id1 );
+
+        $item = $this->get( 'catalog', [ 'keyword' => 'card-estimate' ] )->get_data()['items'][0];
+
+        $this->assertEquals( round( $item['cost'] * ( 1 + Settings::default_markup() / 100 ), wc_get_price_decimals() ), $item['sell_at'] );
+        $this->assertEquals( Importer::earning( $this->seller_id1, $item['sell_at'], $item['cost'] )['keeps'], $item['keeps'] );
+        $this->assertGreaterThan( 0, $item['keeps'] );
     }
 
     public function test_product_details_store_variants_and_count_factory_stock_by_default() {

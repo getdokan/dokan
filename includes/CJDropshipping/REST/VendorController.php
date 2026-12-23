@@ -385,10 +385,17 @@ class VendorController extends DokanBaseVendorController {
         // Blocked CJ categories aren't offered (B8); the filter runs after the cache, so a new block applies at once.
         $items = array_filter( $result['items'], static fn( $item ) => ! Settings::is_category_blocked( (string) ( $item['category_id'] ?? '' ) ) );
 
+        $vendor_id = get_current_user_id();
+        $decimals  = wc_get_price_decimals();
+
         $result['items'] = array_values(
             array_map(
-                static function ( $item ) {
-                    $item['cost'] = round( Settings::to_store_currency( (float) $item['price'] ), wc_get_price_decimals() );
+                static function ( $item ) use ( $vendor_id, $decimals ) {
+                    $item['cost'] = round( Settings::to_store_currency( (float) $item['price'] ), $decimals );
+
+                    // "Sell at about X, you keep about Y" on the card: the import form's suggested price, before a category is picked.
+                    $item['sell_at'] = round( $item['cost'] * ( 1 + Settings::default_markup() / 100 ), $decimals );
+                    $item['keeps']   = Importer::earning( $vendor_id, $item['sell_at'], $item['cost'] )['keeps'];
                     unset( $item['price'], $item['category_id'] );
 
                     return $item;

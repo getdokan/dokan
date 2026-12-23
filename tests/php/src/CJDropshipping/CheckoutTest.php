@@ -31,6 +31,8 @@ class CheckoutTest extends DokanTestCase {
 
     protected string $error_code = '';
 
+    protected array $fees = [];
+
     public function set_up() {
         parent::set_up();
 
@@ -73,6 +75,7 @@ class CheckoutTest extends DokanTestCase {
         ];
         $this->requests   = [];
         $this->error_code = '';
+        $this->fees       = [];
 
         add_filter( 'dokan_cj_requests_per_second', fn() => 1000 );
         add_filter( 'pre_http_request', [ $this, 'fake_cj' ], 10, 3 );
@@ -120,6 +123,7 @@ class CheckoutTest extends DokanTestCase {
                 'option'                 => [ 'enName' => 'Recommended ' . $origin ],
                 'arrivalTime'            => $days,
                 'totalPostageFee'        => $price,
+                'taxesFee'               => $this->fees[ $origin ] ?? 0,
                 'compositeRecommendSort' => 1,
                 'allRuleTips'            => 'BR' === $dto['destAreaCode'] ? [
 					[
@@ -330,12 +334,15 @@ class CheckoutTest extends DokanTestCase {
         $blocked = ( new Quote() )->get( $this->items( [ 'VA' => 1 ] ), 'DE' );
         $this->assertSame( 'dokan_cj_blocked', $blocked->get_error_code() );
         $this->assertStringContainsString( 'Item VA', $blocked->get_error_message() );
+        $this->assertStringContainsString( 'Remove this item to continue.', $blocked->get_error_message() );
         $this->assertStringNotContainsString( 'CJ', $blocked->get_error_message() );
 
         $this->assertSame( 'dokan_cj_no_stock', ( new Quote() )->get( $this->items( [ 'VA' => 5 ] ), 'MX' )->get_error_code() );
 
         $this->routes = [];
-        $this->assertSame( 'dokan_cj_unreachable', ( new Quote() )->get( $this->items( [ 'VA' => 1 ] ), 'AQ' )->get_error_code() );
+        $unreachable  = ( new Quote() )->get( $this->items( [ 'VA' => 1 ] ), 'AQ' );
+        $this->assertSame( 'dokan_cj_unreachable', $unreachable->get_error_code() );
+        $this->assertStringContainsString( 'Remove this item to continue.', $unreachable->get_error_message() );
     }
 
     public function test_quote_is_cached_and_falls_back_when_cj_is_unavailable() {
@@ -530,6 +537,113 @@ class CheckoutTest extends DokanTestCase {
         $this->assertSame( '4–6 days', $rate->get_delivery_time() );
         $this->assertSame( 'Import duties may apply.', $rate->get_description() );
         $this->assertStringNotContainsString( 'China', $rate->get_description() . $rate->get_label() );
+    }
+
+    protected function cj_package( array $coupons = [] ): array {
+        // One vendor product per CJ variant: the link table is unique on vendor + variant.
+        static $product = null;
+
+        if ( ! $product || ! get_post( $product->get_id() ) ) {
+            $product = $this->factory()->product->create_and_get( [ 'regular_price' => 9 ] );
+            ( new LinkRepository() )->link( $product->get_id(), $product->get_id(), $this->seller_id1, 'VA', 'P1' );
+        }
+
+        return [
+            'seller_id'           => $this->seller_id1,
+            Checkout::PACKAGE_KEY => true,
+            'applied_coupons'     => $coupons,
+            'contents'            => [
+                'k' => [
+					'product_id'   => $product->get_id(),
+					'variation_id' => 0,
+					'quantity'     => 1,
+					'line_total'   => 9,
+					'data'         => $product,
+				],
+            ],
+            'destination'         => [
+				'country'  => 'MX',
+				'postcode' => '',
+			],
+        ];
+    }
+
+    protected function rates( array $package ): array {
+        $method = new Method();
+        $method->calculate_shipping( $package );
+
+        return $method->rates;
+    }
+
+    public function test_quote_with_import_fees_says_so_instead_of_duties_may_apply() {
+        $this->stock( 'VA', [ 'CN' => 100 ] );
+        $this->fees = [ 'CN' => 1.2 ];
+
+        $rate = current( $this->rates( $this->cj_package() ) );
+
+        $this->assertEqualsWithDelta( Settings::to_store_currency( 6.64 ), (float) $rate->get_cost(), 0.01, 'The total already includes the fees' );
+        $this->assertSame( 'Includes import fees.', $rate->get_description() );
+    }
+
+    public function test_only_the_vendors_own_free_shipping_coupon_makes_cj_shipping_free() {
+        $this->stock( 'VA', [ 'CN' => 100 ] );
+        $coupon = static function ( int $author, array $meta = [] ): string {
+            $code = 'cj-free-' . wp_generate_password( 6, false );
+            $id   = wp_insert_post(
+                [
+					'post_type'   => 'shop_coupon',
+					'post_status' => 'publish',
+					'post_title'  => $code,
+					'post_author' => $author,
+				]
+            );
+            update_post_meta( $id, 'free_shipping', 'yes' );
+            foreach ( $meta as $key => $value ) {
+                update_post_meta( $id, $key, $value );
+            }
+
+            return $code;
+        };
+
+        $own   = $coupon( $this->seller_id1 );
+        $other = $coupon( $this->seller_id2 );
+        $admin = $coupon( $this->admin_id );
+        $given = $coupon( $this->seller_id1, [ 'admin_coupons_enabled_for_vendor' => 'yes' ] );
+
+        $this->assertEquals( 0, current( $this->rates( $this->cj_package( [ $own ] ) ) )->get_cost() );
+        $this->assertGreaterThan( 0, current( $this->rates( $this->cj_package( [ $other ] ) ) )->get_cost() );
+        $this->assertGreaterThan( 0, current( $this->rates( $this->cj_package( [ $admin ] ) ) )->get_cost() );
+        $this->assertGreaterThan( 0, current( $this->rates( $this->cj_package( [ $given ] ) ) )->get_cost() );
+    }
+
+    public function test_free_shipping_coupon_leaves_only_the_extra_for_faster_shipping() {
+        $this->stock(
+            'VA', [
+				'CN' => 100,
+				'US' => 10,
+			]
+        );
+        $this->routes = [
+            'CN' => [ 7.14, '4-6' ],
+            'US' => [ 4.20, '3-7' ],
+        ];
+        update_option( Settings::OPTION, array_merge( (array) get_option( Settings::OPTION ), [ 'warehouse_choice' => 'buyer' ] ) );
+
+        $id = wp_insert_post(
+            [
+				'post_type'   => 'shop_coupon',
+				'post_status' => 'publish',
+				'post_title'  => 'cj-free-faster',
+				'post_author' => $this->seller_id1,
+			]
+        );
+        update_post_meta( $id, 'free_shipping', 'yes' );
+
+        $rates = array_values( $this->rates( $this->cj_package( [ 'cj-free-faster' ] ) ) );
+
+        $this->assertCount( 2, $rates );
+        $this->assertEquals( 0, $rates[0]->get_cost() );
+        $this->assertEqualsWithDelta( Settings::to_store_currency( 7.14 - 4.20 ), (float) $rates[1]->get_cost(), 0.01 );
     }
 
     public function test_missing_address_is_not_reported_as_a_cart_problem() {
