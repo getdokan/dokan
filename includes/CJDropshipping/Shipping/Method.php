@@ -14,6 +14,9 @@ class Method extends WC_Shipping_Method {
 
     public const ID = 'dokan_cj_shipping';
 
+    // Suffix of the "Faster shipping" rate id when the buyer chooses the warehouse.
+    public const FASTER = ':faster';
+
     /**
      * Constructor.
      *
@@ -56,10 +59,44 @@ class Method extends WC_Shipping_Method {
 
         $rate_id = self::ID . ':' . (int) $package['seller_id'];
 
+        $this->add_cj_rate( $rate_id, $quote, $package, false );
+
+        // Buyer chooses: a second rate when another warehouse arrives sooner.
+        if ( ! empty( $quote['faster'] ) ) {
+            $this->add_cj_rate( $rate_id . self::FASTER, $quote['faster'], $package, true );
+        }
+    }
+
+    /**
+     * Whether a rate id is the "Faster shipping" rate.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param string $rate_id Rate id.
+     *
+     * @return bool
+     */
+    public static function is_faster( string $rate_id ): bool {
+        return 0 === strpos( $rate_id, self::ID . ':' ) && substr( $rate_id, -strlen( self::FASTER ) ) === self::FASTER;
+    }
+
+    /**
+     * Add one CJ rate with its delivery time and buyer notes.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param string $rate_id Rate id.
+     * @param array  $quote   Quote of this plan.
+     * @param array  $package Shipping package.
+     * @param bool   $faster  Whether this is the "Faster shipping" rate.
+     *
+     * @return void
+     */
+    protected function add_cj_rate( string $rate_id, array $quote, array $package, bool $faster ): void {
         $this->add_rate(
             [
                 'id'      => $rate_id,
-                'label'   => self::label( $quote ),
+                'label'   => self::label( $quote, $faster ),
                 'cost'    => wc_format_decimal( Settings::to_store_currency( (float) $quote['price_usd'] ), wc_get_price_decimals() ),
                 'package' => $package,
             ]
@@ -116,15 +153,16 @@ class Method extends WC_Shipping_Method {
     }
 
     /**
-     * "Standard shipping", or "Ships from <country>" for one warehouse when the admin allows.
+     * "Standard shipping" or "Faster shipping", or "Ships from <country>" for one warehouse when the admin allows.
      *
      * @since DOKAN_SINCE
      *
-     * @param array $quote Quote.
+     * @param array $quote  Quote.
+     * @param bool  $faster Whether this is the "Faster shipping" rate.
      *
      * @return string
      */
-    public static function label( array $quote ): string {
+    public static function label( array $quote, bool $faster = false ): string {
         if ( Settings::shows_warehouse_country() && 1 === count( $quote['groups'] ) ) {
             $country = $quote['groups'][0]['warehouse'];
             $name    = WC()->countries->get_countries()[ $country ] ?? $country;
@@ -133,6 +171,6 @@ class Method extends WC_Shipping_Method {
             return sprintf( __( 'Ships from %s', 'dokan-lite' ), $name );
         }
 
-        return __( 'Standard shipping', 'dokan-lite' );
+        return $faster ? __( 'Faster shipping', 'dokan-lite' ) : __( 'Standard shipping', 'dokan-lite' );
     }
 }

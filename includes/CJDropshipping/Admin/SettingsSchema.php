@@ -142,16 +142,20 @@ class SettingsSchema implements Hookable {
                 'variant'      => 'radio_capsule',
                 'section_id'   => 'cj_catalog_section',
                 'title'        => __( 'When several CJ warehouses have the items', 'dokan-lite' ),
-                'description'  => __( 'Which warehouse ships, and so which shipping price the buyer pays. Fastest delivery: the warehouse that arrives soonest, the cheaper one on a tie. Lowest shipping price: the cheapest, the faster one on a tie. CJ\'s recommended shipping method is used inside the warehouse.', 'dokan-lite' ),
-                'default'      => 'fastest',
+                'description'  => __( 'Which warehouse ships, and so which shipping price the buyer pays. Fastest: soonest arrival, cheaper on a tie. Cheapest: lowest price, faster on a tie. Buyer chooses: checkout offers "Standard shipping" (cheapest) and "Faster shipping" when another warehouse arrives sooner.', 'dokan-lite' ),
+                'default'      => 'cheapest',
                 'options'      => [
                     [
-                        'title' => __( 'Fastest delivery', 'dokan-lite' ),
+                        'title' => __( 'Fastest', 'dokan-lite' ),
                         'value' => 'fastest',
                     ],
                     [
-                        'title' => __( 'Lowest shipping price', 'dokan-lite' ),
+                        'title' => __( 'Cheapest', 'dokan-lite' ),
                         'value' => 'cheapest',
+                    ],
+                    [
+                        'title' => __( 'Buyer chooses', 'dokan-lite' ),
+                        'value' => 'buyer',
                     ],
                 ],
                 'legacy_key'   => [

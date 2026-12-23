@@ -370,12 +370,12 @@ class Checkout implements Hookable {
     public static function required_fields(): array {
         $required = [];
 
-        foreach ( WC()->shipping()->get_packages() as $package ) {
+        foreach ( WC()->shipping()->get_packages() as $key => $package ) {
             if ( empty( $package[ self::PACKAGE_KEY ] ) ) {
                 continue;
             }
 
-            $quote = self::quote_for_package( $package );
+            $quote = self::quote_for_rate( $package, self::chosen_rate( $key ) );
 
             if ( ! is_wp_error( $quote ) ) {
                 $required = array_merge( $required, $quote['required'] );
@@ -434,12 +434,12 @@ class Checkout implements Hookable {
         $item->add_meta_data( '_dokan_cj_cost', wc_format_decimal( Settings::to_store_currency( (float) ( $variant['cost_usd'] ?? 0 ) ), wc_get_price_decimals() ), true );
 
         // The quote of the package this cart item ships in.
-        foreach ( WC()->shipping()->get_packages() as $package ) {
+        foreach ( WC()->shipping()->get_packages() as $key => $package ) {
             if ( empty( $package[ self::PACKAGE_KEY ] ) || ! isset( $package['contents'][ $cart_key ] ) ) {
                 continue;
             }
 
-            $quote = self::quote_for_package( $package );
+            $quote = self::quote_for_rate( $package, self::chosen_rate( $key ) );
 
             foreach ( is_wp_error( $quote ) ? [] : $quote['groups'] as $group ) {
                 if ( in_array( (string) $link['vid'], array_map( 'strval', $group['vids'] ), true ) ) {
@@ -466,7 +466,7 @@ class Checkout implements Hookable {
             return;
         }
 
-        $quote = self::quote_for_package( $package );
+        $quote = self::quote_for_rate( $package, self::chosen_rate( $package_key ) );
 
         if ( ! is_wp_error( $quote ) ) {
             $item->add_meta_data( '_dokan_cj_groups', $quote['groups'], true );
@@ -497,6 +497,41 @@ class Checkout implements Hookable {
         }
 
         return (string) $recipient;
+    }
+
+    /**
+     * The quote of the rate the buyer picked: "Faster shipping" or the default plan.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param array  $package Shipping package.
+     * @param string $rate_id Chosen rate id.
+     *
+     * @return array|WP_Error
+     */
+    public static function quote_for_rate( array $package, string $rate_id ) {
+        $quote = self::quote_for_package( $package );
+
+        if ( ! is_wp_error( $quote ) && ! empty( $quote['faster'] ) && Method::is_faster( $rate_id ) ) {
+            return $quote['faster'];
+        }
+
+        return $quote;
+    }
+
+    /**
+     * The rate id the buyer picked for a package.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param int|string $package_key Package key.
+     *
+     * @return string
+     */
+    protected static function chosen_rate( $package_key ): string {
+        $chosen = WC()->session ? (array) WC()->session->get( 'chosen_shipping_methods', [] ) : [];
+
+        return (string) ( $chosen[ $package_key ] ?? '' );
     }
 
     /**
