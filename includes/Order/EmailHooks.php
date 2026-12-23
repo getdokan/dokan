@@ -404,7 +404,7 @@ class EmailHooks {
             }
 
             if ( $vendor_emails ) {
-                $headers = preg_replace( '/Reply-to:.*\r?\n/i', '', $headers );
+                $headers = preg_replace( '/^Reply-To:.*(\r?\n|$)/im', '', $headers );
                 $headers .= 'Reply-to: <' . implode( '>, <', array_keys( $vendor_emails ) ) . ">\r\n";
             }
         }
