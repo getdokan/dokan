@@ -51,6 +51,7 @@ class Server implements Hookable {
      */
     public function register_hooks(): void {
         add_action( 'mcp_adapter_init', [ $this, 'register_server' ] );
+        add_filter( 'mcp_adapter_tools_list', [ $this, 'show_empty_input_defaults_as_objects' ], 10, 3 );
     }
 
     /**
@@ -108,6 +109,56 @@ class Server implements Hookable {
          * @param object   $adapter The MCP Adapter instance.
          */
         do_action( 'dokan_mcp_server_registered', $tools, $adapter );
+    }
+
+    /**
+     * Show the empty input default of Dokan's own tools as a JSON object.
+     *
+     * A Dokan ability declares `'default' => []` on its input, so a call without arguments is
+     * valid. The adapter writes that empty array as a JSON list: the tool list showed
+     * `"default": []` on an input of type object, where WordPress's Abilities REST API shows `{}`.
+     * Tools Dokan does not own are listed as the adapter builds them (ADR-0114).
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param mixed $tools  The tool records the adapter is about to list.
+     * @param mixed $server The MCP server that lists them.
+     * @param mixed $schema The adapter's schema for the client's protocol version.
+     *
+     * @return mixed
+     */
+    public function show_empty_input_defaults_as_objects( $tools, $server = null, $schema = null ) {
+        $is_dokan_server = is_object( $server ) && is_callable( [ $server, 'get_server_id' ] ) && Access::SERVER_ID === $server->get_server_id();
+
+        // The records are the adapter's own classes: where they are not what is expected here, the list is left as the adapter built it.
+        if ( ! $is_dokan_server || ! is_array( $tools ) || ! is_object( $schema ) || ! is_callable( [ $schema, 'fromArray' ] ) ) {
+            return $tools;
+        }
+
+        foreach ( $tools as $index => $tool ) {
+            $tool_data    = $tool instanceof \JsonSerializable ? (array) $tool->jsonSerialize() : [];
+            $input_schema = $tool_data['inputSchema'] ?? null;
+
+            // A tool is named after its ability with "/" written as "-", so Dokan's own start with "dokan-".
+            if ( ! $input_schema instanceof \stdClass || 0 !== strpos( (string) ( $tool_data['name'] ?? '' ), 'dokan-' ) ) {
+                continue;
+            }
+
+            if ( 'object' !== ( $input_schema->type ?? '' ) || [] !== ( $input_schema->default ?? null ) ) {
+                continue;
+            }
+
+            $input_schema->default = new \stdClass();
+
+            try {
+                $tools[ $index ] = $schema->fromArray( get_class( $tool ), $tool_data );
+            } catch ( \Throwable $e ) {
+                // A tool the adapter cannot rebuild keeps its record: a list that shows [] is better than no list.
+                continue;
+            }
+        }
+
+        return $tools;
     }
 
     /**

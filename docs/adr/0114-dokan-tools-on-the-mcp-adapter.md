@@ -43,6 +43,15 @@ they are offered at `/dokan/mcp` and nowhere else. The server's description is
 one paragraph of guidance, which the adapter hands a client as its
 `instructions`.
 
+The tool list is the adapter's, with one correction to Dokan's own tools. A
+Dokan ability declares `'default' => []` on its input so that a call without
+arguments is valid, and the adapter writes that as `"default": []` on an input
+of type object. `Server::show_empty_input_defaults_as_objects()`, on the
+adapter's `mcp_adapter_tools_list` filter, lists it as `{}`, as WordPress's
+Abilities REST API does. It acts on Dokan's server and on tools named `dokan-*`
+only: another plugin's tool is listed as the adapter builds it, and where the
+adapter's tool records are not the ones expected the list is left alone.
+
 Authentication is WordPress'. An assistant signs in the way the WordPress and
 WooCommerce documentation describe: HTTP Basic with a WordPress Application
 Password. The first draft declared its route a WooCommerce REST-key route so a
@@ -183,9 +192,9 @@ or HTTPS. The connector URL they hand out is `/wp-json/dokan/mcp`.
 
 ## Consequences
 
-Dokan no longer boots the adapter, aliases abilities, rewrites schemas, accepts
-WooCommerce keys or touches the adapter's default server switch
-(`mcp_adapter_create_default_server`). Whether MCP is available at all is
+Dokan no longer boots the adapter, aliases abilities, rewrites another plugin's
+schemas, accepts WooCommerce keys or touches the adapter's default server
+switch (`mcp_adapter_create_default_server`). Whether MCP is available at all is
 WooCommerce's and the adapter's call: before 11.3 WooCommerce's feature flag
 boots the bundled adapter (0.3, whose `create_server()` and HTTP transport are
 the ones used here); from 11.3 the standalone plugin does.
