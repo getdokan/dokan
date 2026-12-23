@@ -40,7 +40,7 @@ get_header( 'shop' );
 
             <div id="store-toc-wrapper">
                 <div id="store-toc">
-                    <?php if ( ! empty( $vendor->get_store_tnc() ) ) : ?>
+                    <?php if ( $vendor->toc_enabled() && ! empty( $vendor->get_store_tnc() ) ) : ?>
                         <h2 class="headline"><?php esc_html_e( 'Terms And Conditions', 'dokan-lite' ); ?></h2>
                         <div>
                             <?php echo wp_kses_post( wpautop( wptexturize( $vendor->get_store_tnc() ) ) ); ?>
