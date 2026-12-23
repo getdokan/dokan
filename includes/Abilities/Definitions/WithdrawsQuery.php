@@ -2,6 +2,8 @@
 
 namespace WeDevs\Dokan\Abilities\Definitions;
 
+use WeDevs\Dokan\Abilities\Support\Ability;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -34,6 +36,7 @@ class WithdrawsQuery extends AbstractVendorAbility {
             'label'               => __( 'List vendor withdrawals', 'dokan-lite' ),
             'description'         => __( 'List the current vendor\'s withdrawal requests, optionally filtered by status.', 'dokan-lite' ),
             'category'            => 'dokan',
+            'ability_class'       => Ability::class,
             'input_schema'        => [
                 'type'                 => 'object',
                 'properties'           => [
@@ -56,7 +59,6 @@ class WithdrawsQuery extends AbstractVendorAbility {
                     ],
                 ],
                 'additionalProperties' => false,
-                'default'              => [],
             ],
             'output_schema'       => [
                 'type'                 => 'object',

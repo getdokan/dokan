@@ -2,6 +2,8 @@
 
 namespace WeDevs\Dokan\Abilities\Definitions;
 
+use WeDevs\Dokan\Abilities\Support\Ability;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -39,12 +41,13 @@ class VendorsQuery extends AbstractVendorAbility {
             'label'               => __( 'List vendors', 'dokan-lite' ),
             'description'         => __( 'Search the marketplace vendors to find the vendor a product should be assigned to.', 'dokan-lite' ),
             'category'            => 'dokan',
+            'ability_class'       => Ability::class,
             'input_schema'        => [
                 'type'                 => 'object',
                 'properties'           => [
                     'search'   => [
                         'type'        => 'string',
-                        'description' => __( 'Filter vendors by name, email, or login.', 'dokan-lite' ),
+                        'description' => __( 'Filter vendors by store name, name, email, or login.', 'dokan-lite' ),
                     ],
                     'status'   => [
                         'type'        => 'string',
@@ -65,7 +68,6 @@ class VendorsQuery extends AbstractVendorAbility {
                     ],
                 ],
                 'additionalProperties' => false,
-                'default'              => [],
             ],
             'output_schema'       => [
                 'type'                 => 'object',
@@ -127,6 +129,46 @@ class VendorsQuery extends AbstractVendorAbility {
     }
 
     /**
+     * Find the vendors whose store name or user fields (name, email, login) match the search.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param string $search Text to look for.
+     * @param string $status One of `approved`, `pending`, `all`.
+     *
+     * @return array Vendor IDs for the `include` argument, always with 0.
+     */
+    protected static function search_vendor_ids( string $search, string $status ): array {
+        $args = [
+            'fields'      => 'ID',
+            'number'      => -1,
+            'count_total' => false,
+            'status'      => [ $status ],
+        ];
+
+        $user_field_args = array_merge( $args, [ 'search' => '*' . $search . '*' ] );
+        $store_name_args = array_merge(
+            $args,
+            [
+                'meta_query' => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+                    [
+                        'key'     => 'dokan_store_name',
+                        'value'   => $search,
+                        'compare' => 'LIKE',
+                    ],
+                ],
+            ]
+        );
+
+        // WordPress would require both to match in one query, so the store name is searched on its own.
+        $user_field_matches = dokan()->vendor->get_vendors( $user_field_args );
+        $store_name_matches = dokan()->vendor->get_vendors( $store_name_args );
+
+        // An empty list would mean "every vendor", so 0 is always in it: no user has that ID.
+        return array_merge( [ 0 ], $user_field_matches, $store_name_matches );
+    }
+
+    /**
      * Execute the ability.
      *
      * @since 5.0.15
@@ -148,8 +190,10 @@ class VendorsQuery extends AbstractVendorAbility {
             'status' => [ $status ],
         ];
 
-        if ( ! empty( $input['search'] ) ) {
-            $args['search'] = '*' . wc_clean( (string) $input['search'] ) . '*';
+        $search = wc_clean( (string) ( $input['search'] ?? '' ) );
+
+        if ( '' !== $search ) {
+            $args['include'] = self::search_vendor_ids( $search, $status );
         }
 
         $vendors = dokan()->vendor->get_vendors( $args );

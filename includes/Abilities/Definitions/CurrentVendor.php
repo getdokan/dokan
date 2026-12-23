@@ -2,6 +2,7 @@
 
 namespace WeDevs\Dokan\Abilities\Definitions;
 
+use WeDevs\Dokan\Abilities\Support\Ability;
 use WeDevs\Dokan\Abilities\Support\VendorPayload;
 
 defined( 'ABSPATH' ) || exit;
@@ -41,13 +42,11 @@ class CurrentVendor extends AbstractVendorAbility {
             'label'               => __( 'Get current vendor', 'dokan-lite' ),
             'description'         => __( 'Resolve the authenticated user\'s Dokan identity: whether they are a vendor, vendor staff, or store admin, and which store they act for. Use this to interpret "my" requests such as "my products".', 'dokan-lite' ),
             'category'            => 'dokan',
+            'ability_class'       => Ability::class,
             'input_schema'        => [
                 // No `properties` key: an empty PHP array encodes as `[]`, which MCP clients reject.
                 'type'                 => 'object',
                 'additionalProperties' => false,
-                // Allows the ability to be invoked with no arguments: the Abilities API normalizes a
-                // null input to this default before schema validation (see WP_Ability::normalize_input()).
-                'default'              => [],
             ],
             'output_schema'       => [
                 'type'                 => 'object',
