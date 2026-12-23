@@ -80,7 +80,7 @@ const FixedCommissionInput = ( {
             if ( unformatted !== '' ) {
                 const numValue = parseFloat( unformatted );
                 if ( ! isNaN( numValue ) ) {
-                    validatedValue = numValue;
+                    validatedValue = Math.min( 100, Math.max( 0, numValue ) );
                 }
             }
 

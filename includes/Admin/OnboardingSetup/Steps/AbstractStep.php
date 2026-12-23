@@ -299,9 +299,16 @@ abstract class AbstractStep extends Settings implements StepInterface, Hookable 
 
         if ( isset( $values['admin_commission'] ) && is_array( $values['admin_commission'] ) ) {
             if ( isset( $values['admin_commission']['admin_percentage'] ) ) {
-                $pct = (float) $values['admin_commission']['admin_percentage'];
-                if ( $pct < 0 || $pct > 100 ) {
+                $pct = $values['admin_commission']['admin_percentage'];
+                if ( ! is_numeric( $pct ) || (float) $pct < 0 || (float) $pct > 100 ) {
                     $values['admin_commission']['admin_percentage'] = '';
+                }
+            }
+
+            if ( isset( $values['admin_commission']['additional_fee'] ) ) {
+                $fee = $values['admin_commission']['additional_fee'];
+                if ( ! is_numeric( $fee ) || (float) $fee < 0 ) {
+                    $values['admin_commission']['additional_fee'] = '';
                 }
             }
         }

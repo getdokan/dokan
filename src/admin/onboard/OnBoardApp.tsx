@@ -30,6 +30,7 @@ const OnboardingApp = () => {
     const [ isLoading, setIsLoading ] = useState( false );
     const [ apiError, setApiError ] = useState( '' );
     const [ submitFailed, setSubmitFailed ] = useState( false );
+    const [ lastSkipPlugins, setLastSkipPlugins ] = useState( false );
     const [ hasPlugins, setHasPlugins ] = useState( true );
 
     // Form data
@@ -86,6 +87,7 @@ const OnboardingApp = () => {
     };
 
     const submitOnboardingData = async ( skipPlugins = false ) => {
+        setLastSkipPlugins( skipPlugins );
         // Show loading screen
         setCurrentStep( insertLoadingAfter( currentStep ) );
         setIsLoading( true );
@@ -202,7 +204,7 @@ const OnboardingApp = () => {
                         onClick={ () => {
                             setSubmitFailed( false );
                             if ( submitFailed ) {
-                                submitOnboardingData( false );
+                                submitOnboardingData( lastSkipPlugins );
                             } else {
                                 fetchOnboardingData();
                             }

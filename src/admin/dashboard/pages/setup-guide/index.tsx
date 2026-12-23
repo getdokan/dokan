@@ -35,6 +35,7 @@ const SetupGuide = () => {
     const [ loading, setLoading ] = useState< boolean >( true );
     const [ loadFailed, setLoadFailed ] = useState< boolean >( false );
     const [ edits, setEdits ] = useState< Record< string, any > >( {} );
+    const [ activeStepId, setActiveStepId ] = useState< string >( '' );
     const toast = useToast();
 
     useEffect( () => {
@@ -45,7 +46,11 @@ const SetupGuide = () => {
 
         const metas: Step[] = getSettings( 'setup' )?.steps ?? [];
         const controller = new AbortController();
-        const timeout = setTimeout( () => controller.abort(), 30000 );
+        let timedOut = false;
+        const timeout = setTimeout( () => {
+            timedOut = true;
+            controller.abort();
+        }, 30000 );
 
         ( async () => {
             const built = await Promise.all(
@@ -67,10 +72,13 @@ const SetupGuide = () => {
 
             if ( ! controller.signal.aborted ) {
                 setSteps( built );
+                setActiveStepId(
+                    built.find( ( s ) => ! s.completed )?.id ?? built[ 0 ]?.id ?? ''
+                );
                 setLoading( false );
             }
         } )().catch( () => {
-            if ( ! controller.signal.aborted ) {
+            if ( timedOut || ! controller.signal.aborted ) {
                 setLoadFailed( true );
             }
         } ).finally( () => clearTimeout( timeout ) );
@@ -173,13 +181,11 @@ const SetupGuide = () => {
         return <SettingsSkeleton />;
     }
 
-    const initialStepId =
-        steps.find( ( step ) => ! step.completed )?.id ?? steps[ 0 ]?.id;
-
     return (
         <Onboarding
             steps={ steps }
-            activeStepId={ initialStepId }
+            activeStepId={ activeStepId }
+            onStepChange={ setActiveStepId }
             orientation="vertical"
             hookPrefix="dokan"
             applyFilters={ applyFilters }

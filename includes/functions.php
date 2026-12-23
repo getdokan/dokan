@@ -3736,7 +3736,7 @@ function dokan_install_wp_org_plugin( $plugin_slug, $main_file = null ) {
  * @return void
  */
 function dokan_redirect_to_admin_setup_wizard() {
-    if ( wp_doing_ajax() || ! current_user_can( 'manage_woocommerce' ) ) {
+    if ( wp_doing_ajax() || ! current_user_can( 'manage_options' ) ) {
         return;
     }
 
