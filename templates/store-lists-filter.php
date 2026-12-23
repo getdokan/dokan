@@ -12,7 +12,7 @@
  *
  * @see     https://docs.woocommerce.com/document/template-structure/
  * @package Dokan/Templates
- * @version 5.3.7
+ * @version DOKAN_SINCE
  *
  * @var array  $stores             Store query result.
  * @var int    $number_of_store    Total stores matching the current filters.
@@ -118,8 +118,8 @@ $has_bar_content = $bar['show_store_count'] || $bar['show_search'] || $bar['show
             <?php if ( $bar['show_view_toggle'] ) : ?>
                 <div class="toggle-view item">
                     <?php // Grid is what the listing renders before a saved preference is restored, so mark it now instead of leaving both icons idle. ?>
-                    <span class="dashicons dashicons-screenoptions active" data-view="grid-view"></span>
-                    <span class="dashicons dashicons-menu-alt" data-view="list-view"></span>
+                    <span class="dashicons dashicons-screenoptions active" data-view="grid-view" role="button" tabindex="0" aria-pressed="true" aria-label="<?php esc_attr_e( 'Grid view', 'dokan-lite' ); ?>"></span>
+                    <span class="dashicons dashicons-menu-alt" data-view="list-view" role="button" tabindex="0" aria-pressed="false" aria-label="<?php esc_attr_e( 'List view', 'dokan-lite' ); ?>"></span>
                 </div>
             <?php endif; ?>
         </div>

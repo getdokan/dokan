@@ -16,7 +16,7 @@
  *
  * @see     https://docs.woocommerce.com/document/template-structure/
  * @package Dokan/Templates
- * @version 5.3.7
+ * @version DOKAN_SINCE
  *
  * @var array $sellers Seller query result.
  * @var int   $per_row Cards per row.
@@ -123,7 +123,7 @@ $next_text        = \WeDevs\Dokan\Blocks\Styles::text( $card['next_text'], __( '
                                                 <?php
                                                     printf(
                                                         // translators: 1) seller rating
-                                                        esc_attr__( 'Rated %s out of 5', 'dokan-lite' ), esc_html( number_format_i18n( $store_rating['rating'] ) )
+                                                        esc_attr__( 'Rated %s out of 5', 'dokan-lite' ), esc_html( number_format_i18n( $store_rating['rating'], 2 ) )
                                                     );
                                                 ?>
                                                 ">
@@ -132,7 +132,7 @@ $next_text        = \WeDevs\Dokan\Blocks\Styles::text( $card['next_text'], __( '
                                                     <?php
                                                     echo esc_html(
                                                         // translators: 1) seller rating
-                                                        sprintf( __( '%s out of 5', 'dokan-lite' ), number_format_i18n( $store_rating['rating'] ) )
+                                                        sprintf( __( '%s out of 5', 'dokan-lite' ), number_format_i18n( $store_rating['rating'], 2 ) )
                                                     );
                                                     ?>
                                                 </p>

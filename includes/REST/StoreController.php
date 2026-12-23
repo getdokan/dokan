@@ -305,6 +305,11 @@ class StoreController extends WP_REST_Controller {
             $args['status'] = sanitize_text_field( $params['status'] );
         }
 
+        // A vendor who is not approved is not public, so only a store admin can list them.
+        if ( ! current_user_can( 'manage_woocommerce' ) ) {
+            $args['status'] = 'approved';
+        }
+
         if ( ! empty( $params['orderby'] ) ) {
             $args['orderby'] = sanitize_sql_orderby( $params['orderby'] );
         }
@@ -319,25 +324,12 @@ class StoreController extends WP_REST_Controller {
 
         $args = apply_filters( 'dokan_rest_get_stores_args', $args, $request );
 
-        $stores = dokan()->vendor->get_vendors( $args );
-
-        $search_text = isset( $params['search'] ) ? sanitize_text_field( $params['search'] ) : '';
-
-        // if no stores found in then we are searching again with meta value. here need to remove search and search_columns, because with this args meta_query is not working
-        if ( ! count( $stores ) && ! empty( $search_text ) ) {
-            unset( $args['search'] );
-            unset( $args['search_columns'] );
-
-            $args['meta_query'] = [ // phpcs:ignore
-                [
-                    'key'     => 'dokan_store_name',
-                    'value'   => $search_text,
-                    'compare' => 'LIKE',
-                ],
-            ];
-
-            $stores = dokan()->vendor->get_vendors( $args );
+        if ( ! empty( $args['search'] ) ) {
+            $args['include'] = $this->search_store_ids( $args, sanitize_text_field( $params['search'] ) );
+            unset( $args['search'], $args['search_columns'] );
         }
+
+        $stores = dokan()->vendor->get_vendors( $args );
 
         $data_objects = [];
 
@@ -350,6 +342,37 @@ class StoreController extends WP_REST_Controller {
         $response = $this->format_collection_response( $response, $request, dokan()->vendor->get_total() );
 
         return $response;
+    }
+
+    /**
+     * Get the IDs of the stores whose user fields or store name match the search.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param array  $args        Listing arguments, with the user field search in `search` and `search_columns`.
+     * @param string $search_text Text to find in the store name.
+     *
+     * @return int[]
+     */
+    protected function search_store_ids( array $args, string $search_text ): array {
+        $args['fields'] = 'ID';
+        $args['number'] = -1;
+        $args['offset'] = 0;
+
+        $user_field_matches = dokan()->vendor->get_vendors( $args );
+
+        // WordPress would require both to match in one query, so the store name is searched on its own.
+        unset( $args['search'], $args['search_columns'] );
+        $args['meta_query'][] = [
+            'key'     => 'dokan_store_name',
+            'value'   => $search_text,
+            'compare' => 'LIKE',
+        ];
+
+        $matches = array_merge( $user_field_matches, dokan()->vendor->get_vendors( $args ) );
+
+        // An empty list would mean "every store", so 0 stands for no match.
+        return $matches ? $matches : [ 0 ];
     }
 
     /**
