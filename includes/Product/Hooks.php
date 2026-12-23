@@ -57,6 +57,8 @@ class Hooks {
         add_filter( 'woocommerce_rest_pre_insert_product_variation_object', [ $this, 'drop_unsafe_meta_from_rest_save' ], 10, 2 );
         add_filter( 'dokan_rest_pre_insert_product_variation_object', [ $this, 'drop_unsafe_meta_from_rest_save' ], 10, 2 );
         add_filter( 'woocommerce_rest_pre_insert_product_object', [ $this, 'drop_new_attribute_values_from_rest_save' ] );
+        // WooCommerce has no vendors, so its variation and duplicate routes are kept to a vendor's own products here.
+        add_filter( 'rest_request_before_callbacks', [ $this, 'keep_vendor_to_own_products_on_wc_rest' ], 10, 3 );
         // Reject negative prices on these REST saves; late priority keeps the WP_Error from being dereferenced.
         add_filter( 'woocommerce_rest_pre_insert_product_object', [ $this, 'reject_negative_product_price' ], PHP_INT_MAX, 2 );
         add_filter( 'woocommerce_rest_pre_insert_product_variation_object', [ $this, 'reject_negative_product_price' ], PHP_INT_MAX, 2 );
@@ -229,6 +231,60 @@ class Hooks {
         }
 
         return $product;
+    }
+
+    /**
+     * Keep a vendor to their own products on WooCommerce's variation and duplicate REST routes.
+     *
+     * WooCommerce has no vendors: on these routes it asks only whether the user may create or edit products at all.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param mixed            $response Result that replaces the route's callback, when there is one.
+     * @param array            $handler  Route handler.
+     * @param \WP_REST_Request $request  Request being dispatched.
+     *
+     * @return mixed
+     */
+    public function keep_vendor_to_own_products_on_wc_rest( $response, $handler, $request ) {
+        $is_read = in_array( $request->get_method(), [ 'GET', 'HEAD' ], true );
+
+        if ( $is_read || is_wp_error( $response ) || ! preg_match( '#^/wc/v\d+/products/(\d+)/(variations|duplicate)\b#', $request->get_route(), $route ) ) {
+            return $response;
+        }
+
+        // Store Admins manage every product; other roles that are not vendors stay with WooCommerce's own rules.
+        if ( current_user_can( 'manage_woocommerce' ) || ! current_user_can( 'dokandar' ) ) {
+            return $response;
+        }
+
+        $is_variation_route = 'variations' === $route[2];
+        $variation_id       = $is_variation_route ? absint( $request['id'] ) : 0;
+        // WooCommerce reads the product from the body or the query string before the URL, so each one has to be the vendor's.
+        $post_ids = [ absint( $route[1] ), absint( $request[ $is_variation_route ? 'product_id' : 'id' ] ) ];
+
+        if ( $variation_id ) {
+            // A variation belongs to its own product, whichever product the request names next to it.
+            $parent_id  = (int) wp_get_post_parent_id( $variation_id );
+            $post_ids[] = $parent_id ? $parent_id : $variation_id;
+        }
+
+        foreach ( array_unique( $post_ids ) as $post_id ) {
+            if ( ! $post_id || ! dokan_is_product_author( $post_id ) ) {
+                return new \WP_Error(
+                    'dokan_rest_cannot_edit',
+                    __( 'You do not have permission to view/edit this product.', 'dokan-lite' ),
+                    [ 'status' => 403 ]
+                );
+            }
+        }
+
+        // New variations start blank for a vendor, as they do on Dokan's own route.
+        if ( 'generate' === basename( $request->get_route() ) ) {
+            unset( $request['default_values'], $request['meta_data'] );
+        }
+
+        return $response;
     }
 
     /**

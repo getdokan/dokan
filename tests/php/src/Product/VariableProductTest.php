@@ -163,6 +163,40 @@ class VariableProductTest extends DokanTestCase {
         $this->assertSame( '', $created->get_meta( 'note' ) );
     }
 
+    public function test_a_vendor_reaches_only_their_own_products_through_woocommerce_routes() {
+        wp_set_current_user( $this->seller_id2 );
+
+        $own_product_id = $this->create_variable_product( $this->seller_id2 );
+        $requests       = [
+            [ 'POST', "/wc/v3/products/{$this->product_id}/variations", [ 'regular_price' => '1' ] ],
+            [ 'POST', "/wc/v3/products/{$own_product_id}/variations", [ 'product_id' => $this->product_id ] ],
+            [ 'PUT', "/wc/v3/products/{$this->product_id}/variations/{$this->variation_id}", [ 'regular_price' => '1' ] ],
+            [ 'PUT', "/wc/v3/products/{$own_product_id}/variations/{$this->variation_id}", [ 'regular_price' => '1' ] ],
+            [ 'DELETE', "/wc/v3/products/{$this->product_id}/variations/{$this->variation_id}", [] ],
+            [ 'POST', "/wc/v3/products/{$this->product_id}/variations/generate", [] ],
+            [ 'POST', "/wc/v3/products/{$this->product_id}/duplicate", [] ],
+        ];
+
+        foreach ( $requests as [ $method, $route, $body ] ) {
+            $request = new \WP_REST_Request( $method, $route );
+            $request->set_header( 'content-type', 'application/json' );
+            $request->set_body( wp_json_encode( $body ) );
+
+            $this->assertSame( 403, $this->server->dispatch( $request )->get_status(), "$method $route" );
+        }
+
+        $this->assertSame( [ $this->variation_id ], wc_get_product( $this->product_id )->get_children() );
+        $this->assertSame( '10', wc_get_product( $this->variation_id )->get_regular_price() );
+
+        // Their own product stays open to them, and its new variations take no values from the request.
+        $request = new \WP_REST_Request( 'POST', "/wc/v3/products/{$own_product_id}/variations/generate" );
+        $request->set_header( 'content-type', 'application/json' );
+        $request->set_body( wp_json_encode( [ 'default_values' => [ 'regular_price' => '5' ] ] ) );
+
+        $this->assertSame( 200, $this->server->dispatch( $request )->get_status() );
+        $this->assertSame( '', wc_get_product( max( wc_get_product( $own_product_id )->get_children() ) )->get_regular_price() );
+    }
+
     public function test_a_batch_item_stays_inside_the_product_of_the_route() {
         wp_set_current_user( $this->seller_id2 );
 
