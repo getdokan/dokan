@@ -265,8 +265,7 @@ class Rewrites {
             if ( ! empty( $store_name ) ) {
                 $seller = get_user_by( 'slug', $store_name );
 
-                //redirect to 404 if no seller found
-                if ( ! $seller ) {
+                if ( ! $seller || ! dokan_is_user_seller( $seller->ID ) ) {
                     return get_404_template();
                 }
 
@@ -380,9 +379,15 @@ class Rewrites {
                 );
             }
 
+            if ( ! empty( $_GET['product_name'] ) ) { //phpcs:ignore
+                $product_name = wc_clean( wp_unslash( $_GET['product_name'] ) ); //phpcs:ignore
+                $query->set( 's', $product_name );
+            }
+
             // Hide out of stock products
             $product_visibility_terms  = wc_get_product_visibility_term_ids();
-            $product_visibility_not_in = [ is_search() && $query->is_main_query() ? $product_visibility_terms['exclude-from-search'] : $product_visibility_terms['exclude-from-catalog'] ];
+            $is_search                 = ( is_search() || $query->get( 's' ) ) && $query->is_main_query();
+            $product_visibility_not_in = [ $is_search ? $product_visibility_terms['exclude-from-search'] : $product_visibility_terms['exclude-from-catalog'] ];
 
             if ( 'yes' === get_option( 'woocommerce_hide_out_of_stock_items' ) ) {
                 $product_visibility_not_in[] = $product_visibility_terms['outofstock'];
@@ -400,11 +405,6 @@ class Rewrites {
             }
 
             $query->set( 'tax_query', apply_filters( 'dokan_store_tax_query', $tax_query ) );
-
-            if ( ! empty( $_GET['product_name'] ) ) { //phpcs:ignore
-                $product_name = wc_clean( wp_unslash( $_GET['product_name'] ) ); //phpcs:ignore
-                $query->set( 's', $product_name );
-            }
 
             // set orderby param
             $ordering = $this->get_catalog_ordering_args();
