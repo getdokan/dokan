@@ -648,6 +648,19 @@ class VariableProductTest extends DokanTestCase {
         $this->assertSame( [], VariationPayloadResolver::resolve( [ Elements::FEATURED_IMAGE_ID => 0 ] )['image'] );
     }
 
+    public function test_the_editor_shows_a_variation_its_own_sku_not_its_products() {
+        $product = wc_get_product( $this->product_id );
+        $product->set_sku( 'PARENT-SKU' );
+        $product->save();
+
+        $field = [
+            'id'   => Elements::SKU,
+            'type' => 'field',
+        ];
+
+        $this->assertSame( '', dokan()->product_editor->get_field_values( [ $field ], wc_get_product( $this->variation_id ) )[ Elements::SKU ] );
+    }
+
     public function test_a_refused_variation_sku_is_reported_to_the_vendor() {
         $taken = new \WC_Product_Simple();
         $taken->set_sku( 'TAKEN-SKU' );

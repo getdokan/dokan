@@ -1462,6 +1462,9 @@ class FormSchema {
                 return apply_filters( 'dokan_post_edit_default_status', $current_status, $product );
             case Elements::ENABLED:
                 return $product->get_status() === 'publish';
+            case Elements::SKU:
+                // A variation without a SKU would otherwise show its product's, and saving that back is refused as a duplicate.
+                return $product->get_sku( 'edit' );
             default:
                 // Get the field name from the key.
                 $field_name = sanitize_key( $key );
