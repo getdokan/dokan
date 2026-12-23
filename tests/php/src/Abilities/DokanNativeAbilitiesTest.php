@@ -358,6 +358,40 @@ class DokanNativeAbilitiesTest extends DokanTestCase {
         $this->assertContains( $this->seller_id2, $ids );
     }
 
+    public function test_vendors_query_search_matches_the_store_name_and_the_user_fields() {
+        update_user_meta( $this->seller_id1, 'dokan_store_name', 'Quokka Lamps' );
+        wp_update_user(
+            [
+                'ID'           => $this->seller_id2,
+                'display_name' => 'Quokka Trader',
+            ]
+        );
+        wp_set_current_user( 0 );
+
+        $by_both_fields = wp_list_pluck( VendorsQuery::execute( [ 'search' => 'quokka' ] )['vendors'], 'id' );
+        $by_store_name  = wp_list_pluck( VendorsQuery::execute( [ 'search' => 'Lamps' ] )['vendors'], 'id' );
+
+        $this->assertEqualsCanonicalizing( [ $this->seller_id1, $this->seller_id2 ], $by_both_fields );
+        $this->assertSame( [ $this->seller_id1 ], $by_store_name );
+        $this->assertSame( [], VendorsQuery::execute( [ 'search' => 'no-such-store' ] )['vendors'] );
+    }
+
+    public function test_vendors_query_search_lists_a_pending_vendor_to_the_store_admin_only() {
+        update_user_meta( $this->seller_id2, 'dokan_store_name', 'Quokka Lamps' );
+        $this->make_vendor_pending( $this->seller_id2 );
+
+        $query = [
+            'search' => 'Lamps',
+            'status' => 'all',
+        ];
+
+        wp_set_current_user( $this->seller_id1 );
+        $this->assertSame( [], VendorsQuery::execute( $query )['vendors'] );
+
+        wp_set_current_user( $this->admin_id );
+        $this->assertSame( [ $this->seller_id2 ], wp_list_pluck( VendorsQuery::execute( $query )['vendors'], 'id' ) );
+    }
+
     public function test_vendors_query_rejects_an_unknown_status() {
         wp_set_current_user( $this->admin_id );
 
