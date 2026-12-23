@@ -35,6 +35,7 @@ const SetupGuide = () => {
     const [ loading, setLoading ] = useState< boolean >( true );
     const [ loadFailed, setLoadFailed ] = useState< boolean >( false );
     const [ edits, setEdits ] = useState< Record< string, any > >( {} );
+    const [ activeStepId, setActiveStepId ] = useState< string >( '' );
     const toast = useToast();
 
     useEffect( () => {
@@ -44,13 +45,19 @@ const SetupGuide = () => {
         }
 
         const metas: Step[] = getSettings( 'setup' )?.steps ?? [];
-        let cancelled = false;
+        const controller = new AbortController();
+        let timedOut = false;
+        const timeout = setTimeout( () => {
+            timedOut = true;
+            controller.abort();
+        }, 30000 );
 
         ( async () => {
             const built = await Promise.all(
                 metas.map( async ( meta ): Promise< OnboardingStep > => {
                     const schema = await apiFetch< SettingsElement[] >( {
                         path: `/dokan/v1/admin/setup-guide/${ meta.id }`,
+                        signal: controller.signal,
                     } );
 
                     return {
@@ -63,19 +70,22 @@ const SetupGuide = () => {
                 } )
             );
 
-            if ( ! cancelled ) {
+            if ( ! controller.signal.aborted ) {
                 setSteps( built );
+                setActiveStepId(
+                    built.find( ( s ) => ! s.completed )?.id ?? built[ 0 ]?.id ?? ''
+                );
                 setLoading( false );
             }
         } )().catch( () => {
-            // An empty wizard looks broken, so say the load failed and offer a retry.
-            if ( ! cancelled ) {
+            if ( timedOut || ! controller.signal.aborted ) {
                 setLoadFailed( true );
             }
-        } );
+        } ).finally( () => clearTimeout( timeout ) );
 
         return () => {
-            cancelled = true;
+            controller.abort();
+            clearTimeout( timeout );
         };
     }, [ loadFailed ] );
 
@@ -174,6 +184,8 @@ const SetupGuide = () => {
     return (
         <Onboarding
             steps={ steps }
+            activeStepId={ activeStepId }
+            onStepChange={ setActiveStepId }
             orientation="vertical"
             hookPrefix="dokan"
             applyFilters={ applyFilters }

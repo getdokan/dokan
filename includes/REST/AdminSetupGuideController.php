@@ -222,15 +222,17 @@ class AdminSetupGuideController extends DokanBaseAdminController {
      * @return WP_REST_Response
      */
     public function set_items_as_completed( $request ): WP_REST_Response {
+        $completed = (bool) $request->get_param( 'setup_completed' );
+
         /**
          * @var AdminSetupGuide $setup_guide The admin setup guide steps.
          */
         $setup_guide = dokan_get_container()->get( AdminSetupGuide::class );
-        $setup_guide->set_setup_complete( true );
+        $setup_guide->set_setup_complete( $completed );
 
         return rest_ensure_response(
             [
-                'success' => $request->get_param( 'setup_completed' ),
+                'success' => $completed,
             ]
         );
     }

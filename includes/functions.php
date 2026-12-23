@@ -3736,10 +3736,14 @@ function dokan_install_wp_org_plugin( $plugin_slug, $main_file = null ) {
  * @return void
  */
 function dokan_redirect_to_admin_setup_wizard() {
+    if ( wp_doing_ajax() || ! current_user_can( 'manage_options' ) ) {
+        return;
+    }
+
     // Delete the redirect transient
     delete_transient( '_dokan_setup_page_redirect' );
 
-    wp_safe_redirect( add_query_arg( [ 'page' => 'dokan-setup' ], admin_url( 'index.php' ) ) );
+    wp_safe_redirect( add_query_arg( [ 'page' => 'dokan-setup' ], admin_url( 'admin.php' ) ) );
     exit;
 }
 
