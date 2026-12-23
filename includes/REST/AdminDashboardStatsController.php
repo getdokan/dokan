@@ -418,7 +418,7 @@ class AdminDashboardStatsController extends DokanBaseAdminController {
 
                 $result[] = [
                     'rank'             => ++$rank,
-                    'vendor_name'      => $shop_name ?: $vendor_info->get_name(),
+                    'vendor_name'      => ! empty( $shop_name ) ? $shop_name : $vendor_info->get_name(),
                     'total_earning'    => (float) $vendor['total_earning'],
                     'total_orders'     => (int) $vendor['total_orders'],
                     'total_commission' => (float) $vendor['total_commission'],
@@ -447,7 +447,7 @@ class AdminDashboardStatsController extends DokanBaseAdminController {
                 'orderby'            => 'comment_count',
                 'order'              => 'DESC',
                 'status'             => 'publish',
-                'catalog_visibility' => 'visible',
+                'visibility' => 'visible',
             ]
         );
 
@@ -686,9 +686,9 @@ class AdminDashboardStatsController extends DokanBaseAdminController {
         $current_month_start = dokan_current_datetime()->modify( "$year-$month-01" )->format( 'Y-m-01' );
 
         if ( $is_current_running_month ) {
-            $current_month_end = $current_datetime->format( 'Y-m-d 23:59:59' );
+            $current_month_end = $current_datetime->format( 'Y-m-d' );
         } else {
-            $current_month_end = dokan_current_datetime()->modify( "$year-$month-01" )->format( 'Y-m-t 23:59:59' );
+            $current_month_end = dokan_current_datetime()->modify( "$year-$month-01" )->format( 'Y-m-t' );
         }
 
         // Calculate the start and end dates for the previous month
@@ -701,9 +701,9 @@ class AdminDashboardStatsController extends DokanBaseAdminController {
             $days_in_previous_month = (int) $previous_month_datetime->format( 't' );
             $target_day = min( $current_day, $days_in_previous_month );
 
-            $previous_month_end = sprintf( '%04d-%02d-%02d 23:59:59', $previous_month_year, $previous_month_num, $target_day );
+            $previous_month_end = sprintf( '%04d-%02d-%02d', $previous_month_year, $previous_month_num, $target_day );
         } else {
-            $previous_month_end = dokan_current_datetime()->modify( "$year-$month-01 -1 month" )->format( 'Y-m-t 23:59:59' );
+            $previous_month_end = dokan_current_datetime()->modify( "$year-$month-01 -1 month" )->format( 'Y-m-t' );
         }
 
         return apply_filters(
