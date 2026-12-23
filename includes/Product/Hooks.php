@@ -322,7 +322,7 @@ class Hooks {
         $keyword_escaped = '%' . $wpdb->esc_like( $keyword ) . '%';
 
         $visibility_terms = wc_get_product_visibility_term_ids();
-        $exclude_term_ids = [ $visibility_terms['exclude-from-catalog'] ];
+        $exclude_term_ids = [ $visibility_terms['exclude-from-search'] ];
 
         if ( 'yes' === get_option( 'woocommerce_hide_out_of_stock_items' ) ) {
             $exclude_term_ids[] = $visibility_terms['outofstock'];
@@ -366,7 +366,8 @@ class Hooks {
 
         foreach ( $query_results as $result ) {
             $product    = wc_get_product( $result->ID );
-            $price      = wc_price( $product->get_regular_price() );
+            $regular_price = $product->get_regular_price();
+            $price         = wc_price( '' !== $regular_price ? $regular_price : $product->get_price() );
             $price_sale = $product->get_sale_price();
             $stock      = $product->get_stock_status();
             $sku        = $product->get_sku();
