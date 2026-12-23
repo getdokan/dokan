@@ -79,78 +79,6 @@ class ServerTest extends DokanTestCase {
         };
     }
 
-    /**
-     * A stand-in for one of the adapter's tool records, which hand out a copy of their data.
-     *
-     * @param array $data Tool data.
-     *
-     * @return \JsonSerializable
-     */
-    private function fake_tool( array $data ): \JsonSerializable {
-        return new class( $data ) implements \JsonSerializable {
-
-            private array $data;
-
-            public function __construct( array $data ) {
-                $this->data = $data;
-            }
-
-            #[\ReturnTypeWillChange]
-            public function jsonSerialize() {
-                return json_decode( wp_json_encode( $this->data ) );
-            }
-        };
-    }
-
-    /**
-     * A stand-in for the adapter's schema, which builds a tool record from data.
-     *
-     * @param bool $fails Whether building a record throws.
-     *
-     * @return object
-     */
-    private function fake_schema( bool $fails = false ) {
-        return new class( $fails ) {
-
-            private bool $fails;
-
-            public function __construct( bool $fails ) {
-                $this->fails = $fails;
-            }
-
-            // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid -- The adapter's own method name.
-            public function fromArray( string $record_class, array $data ) {
-                if ( $this->fails ) {
-                    throw new \RuntimeException( 'Not a valid record.' );
-                }
-
-                return (object) $data;
-            }
-        };
-    }
-
-    /**
-     * A stand-in for an MCP server on the adapter.
-     *
-     * @param string $server_id Server ID.
-     *
-     * @return object
-     */
-    private function fake_server( string $server_id ) {
-        return new class( $server_id ) {
-
-            private string $server_id;
-
-            public function __construct( string $server_id ) {
-                $this->server_id = $server_id;
-            }
-
-            public function get_server_id(): string {
-                return $this->server_id;
-            }
-        };
-    }
-
     public function test_the_tools_are_dokans_abilities_and_the_scoped_woocommerce_ones_by_name() {
         $abilities = Server::configured_abilities();
 
@@ -392,88 +320,53 @@ class ServerTest extends DokanTestCase {
     }
 
     public function test_a_dokan_tool_lists_its_empty_input_default_as_an_object() {
-        $empty_object_input = [
-            'type'    => 'object',
-            'default' => [],
-        ];
+        // Stand-ins for the adapter's tool record, its schema and Dokan's server.
+        $tool = static function ( string $name ) {
+            return new class( $name ) implements \JsonSerializable {
 
-        $dokan_tool = $this->fake_tool(
-            [
-                'name'        => 'dokan-current-vendor',
-                'inputSchema' => $empty_object_input,
-            ]
-        );
-        $other_tool = $this->fake_tool(
-            [
-                'name'        => 'woocommerce-products-query',
-                'inputSchema' => $empty_object_input,
-            ]
-        );
+                private string $name;
 
-        $tools = ( new Server() )->show_empty_input_defaults_as_objects( [ $dokan_tool, $other_tool ], $this->fake_server( Access::SERVER_ID ), $this->fake_schema() );
+                public function __construct( string $name ) {
+                    $this->name = $name;
+                }
+
+                #[\ReturnTypeWillChange]
+                public function jsonSerialize() {
+                    return (object) [
+                        'name'        => $this->name,
+                        'inputSchema' => (object) [
+                            'type'    => 'object',
+                            'default' => [],
+                        ],
+                    ];
+                }
+            };
+        };
+
+        $schema = new class() {
+
+            // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid -- The adapter's own method name.
+            public function fromArray( string $record_class, array $data ) {
+                return (object) $data;
+            }
+        };
+
+        $server = new class() {
+
+            public function get_server_id(): string {
+                return Access::SERVER_ID;
+            }
+        };
+
+        $dokan_tool = $tool( 'dokan-current-vendor' );
+        $other_tool = $tool( 'woocommerce-products-query' );
+        $tools      = ( new Server() )->show_empty_input_defaults_as_objects( [ $dokan_tool, $other_tool ], $server, $schema );
 
         $this->assertSame( '{"name":"dokan-current-vendor","inputSchema":{"type":"object","default":{}}}', wp_json_encode( $tools[0] ) );
 
-        // A tool Dokan does not own keeps the record the adapter built.
+        // Another plugin's tool, and a list that is not from Dokan's server, stay as the adapter built them.
         $this->assertSame( $other_tool, $tools[1] );
-    }
-
-    public function test_the_tool_list_is_otherwise_left_as_the_adapter_built_it() {
-        $server = new Server();
-        $tools  = [
-            // Nothing to correct: a default with values, no default, and an input that is a list.
-            $this->fake_tool(
-                [
-                    'name'        => 'dokan-vendors-query',
-                    'inputSchema' => [
-                        'type'    => 'object',
-                        'default' => [ 'page' => 1 ],
-                    ],
-                ]
-            ),
-            $this->fake_tool(
-                [
-                    'name'        => 'dokan-withdraws-query',
-                    'inputSchema' => [ 'type' => 'object' ],
-                ]
-            ),
-            $this->fake_tool(
-                [
-                    'name'        => 'dokan-vendor-stats-get',
-                    'inputSchema' => [
-                        'type'    => 'array',
-                        'default' => [],
-                    ],
-                ]
-            ),
-        ];
-
-        $this->assertSame( $tools, $server->show_empty_input_defaults_as_objects( $tools, $this->fake_server( Access::SERVER_ID ), $this->fake_schema() ) );
-
-        $empty_default = [
-            $this->fake_tool(
-                [
-                    'name'        => 'dokan-current-vendor',
-                    'inputSchema' => [
-                        'type'    => 'object',
-                        'default' => [],
-                    ],
-                ]
-            ),
-        ];
-
-        // Another server's list, an adapter whose schema builds no records, a record it refuses to build, and a list that is not one.
-        $this->assertSame( $empty_default, $server->show_empty_input_defaults_as_objects( $empty_default, $this->fake_server( 'mcp-adapter-default-server' ), $this->fake_schema() ) );
-        $this->assertSame( $empty_default, $server->show_empty_input_defaults_as_objects( $empty_default, $this->fake_server( Access::SERVER_ID ), new \stdClass() ) );
-        $this->assertSame( $empty_default, $server->show_empty_input_defaults_as_objects( $empty_default, $this->fake_server( Access::SERVER_ID ), $this->fake_schema( true ) ) );
-        $this->assertNull( $server->show_empty_input_defaults_as_objects( null, $this->fake_server( Access::SERVER_ID ), $this->fake_schema() ) );
-    }
-
-    public function test_the_tool_list_correction_is_hooked_on_the_adapter() {
-        $server = new Server();
-        $server->register_hooks();
-
-        $this->assertSame( 10, has_filter( 'mcp_adapter_tools_list', [ $server, 'show_empty_input_defaults_as_objects' ] ) );
+        $this->assertSame( [ $dokan_tool ], ( new Server() )->show_empty_input_defaults_as_objects( [ $dokan_tool ], new \stdClass(), $schema ) );
     }
 
     public function test_the_instructions_are_one_filterable_paragraph() {

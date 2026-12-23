@@ -43,14 +43,11 @@ they are offered at `/dokan/mcp` and nowhere else. The server's description is
 one paragraph of guidance, which the adapter hands a client as its
 `instructions`.
 
-The tool list is the adapter's, with one correction to Dokan's own tools. A
-Dokan ability declares `'default' => []` on its input so that a call without
-arguments is valid, and the adapter writes that as `"default": []` on an input
-of type object. `Server::show_empty_input_defaults_as_objects()`, on the
-adapter's `mcp_adapter_tools_list` filter, lists it as `{}`, as WordPress's
-Abilities REST API does. It acts on Dokan's server and on tools named `dokan-*`
-only: another plugin's tool is listed as the adapter builds it, and where the
-adapter's tool records are not the ones expected the list is left alone.
+The tool list is the adapter's, with one correction: the adapter writes the
+empty input default of an ability as `"default": []`, and
+`Server::show_empty_input_defaults_as_objects()` lists it as `{}` for Dokan's
+own tools on Dokan's server, as WordPress's Abilities REST API does. Another
+plugin's tool is listed as the adapter builds it.
 
 Authentication is WordPress'. An assistant signs in the way the WordPress and
 WooCommerce documentation describe: HTTP Basic with a WordPress Application
