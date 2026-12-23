@@ -191,8 +191,9 @@ class VendorDashboardController extends \WP_REST_Controller {
         $from_date        = dokan_current_datetime()->modify( $from );
         $to_date          = dokan_current_datetime()->modify( $to );
         $interval         = DateInterval::createFromDateString( '1 ' . $group_by );
-        $to_date          = $to_date->add( $interval );
+        $interval_start   = 'today';
         $group_by_array   = [];
+        $data             = [];
         $date_time_format = 'Y-m-d';
 
         switch ( $group_by ) {
@@ -202,19 +203,22 @@ class VendorDashboardController extends \WP_REST_Controller {
 					'MONTH(post_date)',
 					'WEEK(post_date)',
                 ];
-                $date_time_format = 'W, Y';
+                $interval_start   = 'monday this week';
+                $date_time_format = 'W, o';
                 break;
             case 'month':
                 $group_by_array = [
                     'YEAR(post_date)',
                     'MONTH(post_date)',
                 ];
+                $interval_start   = 'first day of this month';
                 $date_time_format = 'F, Y';
                 break;
             case 'year':
                 $group_by_array = [
                     'YEAR(post_date)',
                 ];
+                $interval_start   = 'first day of january this year';
                 $date_time_format = 'Y';
                 break;
             case 'day':
@@ -283,7 +287,9 @@ class VendorDashboardController extends \WP_REST_Controller {
             $from_date = dokan_current_datetime()->setTimestamp( $min_date )->modify( '-3 day' );
         }
 
-        $date_range = new DatePeriod( $from_date, $interval, $to_date );
+        // Step from the start of the first day, week, month or year to the end of the last day asked for, so none is skipped and none after it is added.
+        $from_date  = $from_date->modify( $interval_start )->setTime( 0, 0 );
+        $date_range = new DatePeriod( $from_date, $interval, $to_date->setTime( 23, 59, 59 ) );
 
         foreach ( $date_range as $date ) {
             $post_date = $date->format( $date_time_format );
@@ -325,9 +331,8 @@ class VendorDashboardController extends \WP_REST_Controller {
      * @return WP_Error|WP_HTTP_Response|WP_REST_Response
      */
     public function get_orders_summary( $request ) {
-        $start_date  = ! empty( $request['after'] ) ? sanitize_text_field( $request['after'] ) : '';
-        $end_date    = ! empty( $request['before'] ) ? sanitize_text_field( $request['before'] ) : '';
-        $customer_id = ! empty( $request['customer_id'] ) ? absint( $request['customer_id'] ) : 0;
+        $start_date = ! empty( $request['after'] ) ? sanitize_text_field( $request['after'] ) : '';
+        $end_date   = ! empty( $request['before'] ) ? sanitize_text_field( $request['before'] ) : '';
 
         $args = [
             'return'    => 'count',
@@ -336,9 +341,13 @@ class VendorDashboardController extends \WP_REST_Controller {
                 'from' => $start_date,
                 'to'   => $end_date,
             ],
-            'customer_id' => $customer_id,
-            'status'      => 'all',
+            'status'    => 'all',
         ];
+
+        // WooCommerce reads a customer ID of 0 as "guests only", so it is sent only when a customer is asked for.
+        if ( ! empty( $request['customer_id'] ) ) {
+            $args['customer_id'] = absint( $request['customer_id'] );
+        }
 
         $dokan_order = dokan()->order;
         $result = [];
