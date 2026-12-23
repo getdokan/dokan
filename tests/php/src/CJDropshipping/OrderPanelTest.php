@@ -162,9 +162,10 @@ class OrderPanelTest extends DokanTestCase {
         ( new Panel() )->render( $order );
         $this->assertStringContainsString( 'Cancel your CJ order', ob_get_clean() );
 
+        // A refund after the cancellation asks for the same thing, so no second email.
         $order->update_status( 'refunded' );
         $this->assertSame( 'refunded', Fulfilment::change_reason( wc_get_order( $order->get_id() ) ) );
-        $this->assertCount( 3, $sent );
+        $this->assertCount( 2, $sent );
     }
 
     public function test_cancelling_an_order_not_yet_ordered_on_cj_sends_nothing() {
@@ -180,7 +181,7 @@ class OrderPanelTest extends DokanTestCase {
 
         $this->assertTrue( $flags( $order )['to_order'] );
 
-        foreach ( [ 'on-hold', 'pending', 'cancelled', 'refunded' ] as $status ) {
+        foreach ( [ 'on-hold', 'pending', 'cancelled', 'refunded', 'completed' ] as $status ) {
             $order->set_status( $status );
             $order->save();
             $this->assertFalse( $flags( $order )['to_order'], $status );

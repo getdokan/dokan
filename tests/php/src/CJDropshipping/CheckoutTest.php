@@ -343,6 +343,10 @@ class CheckoutTest extends DokanTestCase {
         $unreachable  = ( new Quote() )->get( $this->items( [ 'VA' => 1 ] ), 'AQ' );
         $this->assertSame( 'dokan_cj_unreachable', $unreachable->get_error_code() );
         $this->assertStringContainsString( 'Remove this item to continue.', $unreachable->get_error_message() );
+
+        // The cached error is rebuilt from the item ids, so it reads the same as a fresh one.
+        $cached = ( new Quote() )->get( $this->items( [ 'VA' => 1 ] ), 'AQ' );
+        $this->assertSame( $unreachable->get_error_message(), $cached->get_error_message() );
     }
 
     public function test_quote_is_cached_and_falls_back_when_cj_is_unavailable() {
@@ -583,6 +587,15 @@ class CheckoutTest extends DokanTestCase {
 
         $this->assertEqualsWithDelta( Settings::to_store_currency( 6.64 ), (float) $rate->get_cost(), 0.01, 'The total already includes the fees' );
         $this->assertSame( 'Includes import fees.', $rate->get_description() );
+
+        // A split shipment where one parcel still owes duties shows only the duties note.
+        $mixed = [
+			'groups'       => [ [ 'vids' => [ 'VA' ] ], [ 'vids' => [ 'VB' ] ] ],
+			'cross_border' => true,
+			'import_fees'  => true,
+			'duties_owed'  => true,
+		];
+        $this->assertSame( 'May arrive in separate parcels. Import duties may apply.', Method::notes( $mixed ) );
     }
 
     public function test_only_the_vendors_own_free_shipping_coupon_makes_cj_shipping_free() {
@@ -609,8 +622,16 @@ class CheckoutTest extends DokanTestCase {
         $other = $coupon( $this->seller_id2 );
         $admin = $coupon( $this->admin_id );
         $given = $coupon( $this->seller_id1, [ 'admin_coupons_enabled_for_vendor' => 'yes' ] );
+        // Pro saves 'no' when the admin edits a vendor's coupon in WP admin; it stays the vendor's.
+        $edited = $coupon(
+            $this->seller_id1, [
+				'admin_coupons_enabled_for_vendor' => 'no',
+				'is_admin_coupon'                  => 'no',
+			]
+        );
 
         $this->assertEquals( 0, current( $this->rates( $this->cj_package( [ $own ] ) ) )->get_cost() );
+        $this->assertEquals( 0, current( $this->rates( $this->cj_package( [ $edited ] ) ) )->get_cost() );
         $this->assertGreaterThan( 0, current( $this->rates( $this->cj_package( [ $other ] ) ) )->get_cost() );
         $this->assertGreaterThan( 0, current( $this->rates( $this->cj_package( [ $admin ] ) ) )->get_cost() );
         $this->assertGreaterThan( 0, current( $this->rates( $this->cj_package( [ $given ] ) ) )->get_cost() );

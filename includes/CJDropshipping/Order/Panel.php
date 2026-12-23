@@ -234,10 +234,12 @@ class Panel implements Hookable {
             return;
         }
 
-        // One email per reason: an address change and a later cancellation both reach the vendor.
-        $reason = Fulfilment::change_reason( $order );
+        // One email per reason: an address change and a later cancellation both reach the vendor; a refund after a cancellation doesn't repeat it.
+        $reason   = Fulfilment::change_reason( $order );
+        $notified = (string) $order->get_meta( Fulfilment::CHANGED_META );
+        $stopped  = [ 'cancelled', 'refunded' ];
 
-        if ( '' === $reason || $reason === $order->get_meta( Fulfilment::CHANGED_META ) ) {
+        if ( '' === $reason || $reason === $notified || ( in_array( $reason, $stopped, true ) && in_array( $notified, $stopped, true ) ) ) {
             return;
         }
 
@@ -380,8 +382,8 @@ class Panel implements Hookable {
         $ordered          = $fulfilment->is_fully_ordered( $order );
         $data['dokan_cj'] = [
             'ordered'  => $ordered,
-            // "Order on CJ" only once the buyer has paid, never on unpaid, cancelled or refunded orders.
-            'to_order' => ! $ordered && $order->has_status( wc_get_is_paid_statuses() ),
+            // "Order on CJ" only once the buyer has paid (Processing), never on unpaid, cancelled or refunded orders.
+            'to_order' => ! $ordered && $order->has_status( 'processing' ),
             'no_cover' => '' !== $fulfilment->no_cover( $order ),
         ];
         $response->set_data( $data );

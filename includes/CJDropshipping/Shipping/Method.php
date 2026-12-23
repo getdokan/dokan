@@ -91,7 +91,8 @@ class Method extends WC_Shipping_Method {
             }
 
             // Dokan Pro marks marketplace coupons, including ones the admin makes for a vendor.
-            if ( 'yes' === $coupon->get_meta( 'is_admin_coupon' ) || $coupon->get_meta( 'admin_coupons_enabled_for_vendor' ) ) {
+            // Pro saves 'no' on vendor coupons edited in WP admin, so only 'yes' marks an admin coupon.
+            if ( 'yes' === $coupon->get_meta( 'is_admin_coupon' ) || 'yes' === $coupon->get_meta( 'admin_coupons_enabled_for_vendor' ) ) {
                 continue;
             }
 
@@ -172,13 +173,11 @@ class Method extends WC_Shipping_Method {
             $notes[] = __( 'May arrive in separate parcels.', 'dokan-lite' );
         }
 
-        if ( ! empty( $quote['import_fees'] ) ) {
-            $notes[] = __( 'Includes import fees.', 'dokan-lite' );
-        }
-
-        // Quotes cached before import fees were tracked only know cross_border.
+        // One note: duties still owed for any parcel win over fees already paid (E5). Older cached quotes only know cross_border.
         if ( $quote['duties_owed'] ?? $quote['cross_border'] ) {
             $notes[] = __( 'Import duties may apply.', 'dokan-lite' );
+        } elseif ( ! empty( $quote['import_fees'] ) ) {
+            $notes[] = __( 'Includes import fees.', 'dokan-lite' );
         }
 
         $items    = count( array_merge( ...array_column( $quote['groups'], 'vids' ) ) );

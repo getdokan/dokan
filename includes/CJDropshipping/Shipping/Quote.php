@@ -82,6 +82,10 @@ class Quote {
         $cached   = get_transient( 'dokan_cj_quote_' . $key );
         $negative = get_transient( 'dokan_cj_quote_fail_' . $key );
 
+        if ( is_array( $cached ) && isset( $cached['error'] ) && ! empty( $cached['vids'] ) ) {
+            return $this->item_error( $cached['error'], array_filter( $items, static fn( $item ) => in_array( (string) $item['vid'], $cached['vids'], true ) ) );
+        }
+
         if ( is_array( $cached ) ) {
             return isset( $cached['error'] ) ? new WP_Error( $cached['error'], $cached['message'] ) : $cached;
         }
@@ -105,6 +109,7 @@ class Quote {
                 [
                     'error'   => $result->get_error_code(),
                     'message' => $result->get_error_message(),
+                    'vids'    => $result->get_error_data()['vids'] ?? [],
                 ],
                 self::CACHE_TTL
             );
@@ -466,18 +471,19 @@ class Quote {
      * @return WP_Error
      */
     protected function item_error( string $code, array $items ): WP_Error {
-        $names  = array_filter( wp_list_pluck( $items, 'name' ) );
-        $remove = _n( 'Remove this item to continue.', 'Remove these items to continue.', max( 1, count( $names ) ), 'dokan-lite' );
+        $names = array_filter( wp_list_pluck( $items, 'name' ) );
+        $count = max( 1, count( $names ) );
 
         $messages = [
             /* translators: %s: product names */
-            'dokan_cj_blocked'     => __( '%s can\'t be shipped to your country.', 'dokan-lite' ) . ' ' . $remove,
+            'dokan_cj_blocked'     => _n( '%s can\'t be shipped to your country. Remove this item to continue.', '%s can\'t be shipped to your country. Remove these items to continue.', $count, 'dokan-lite' ),
             /* translators: %s: product names */
-            'dokan_cj_unreachable' => __( '%s can\'t be shipped to your address.', 'dokan-lite' ) . ' ' . $remove,
+            'dokan_cj_unreachable' => _n( '%s can\'t be shipped to your address. Remove this item to continue.', '%s can\'t be shipped to your address. Remove these items to continue.', $count, 'dokan-lite' ),
             /* translators: %s: product names */
             'dokan_cj_no_stock'    => __( '%s is out of stock in the quantity you chose.', 'dokan-lite' ),
         ];
 
-        return new WP_Error( $code, sprintf( $messages[ $code ], implode( ', ', $names ) ) );
+        // The variant ids let a cached error be rebuilt in the reader's language and current wording.
+        return new WP_Error( $code, sprintf( $messages[ $code ], implode( ', ', $names ) ), [ 'vids' => array_map( 'strval', wp_list_pluck( $items, 'vid' ) ) ] );
     }
 }
