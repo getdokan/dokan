@@ -319,56 +319,6 @@ class ServerTest extends DokanTestCase {
         $this->assertTrue( RequestContext::is_mcp_request() );
     }
 
-    public function test_a_dokan_tool_lists_its_empty_input_default_as_an_object() {
-        // Stand-ins for the adapter's tool record, its schema and Dokan's server.
-        $tool = static function ( string $name ) {
-            return new class( $name ) implements \JsonSerializable {
-
-                private string $name;
-
-                public function __construct( string $name ) {
-                    $this->name = $name;
-                }
-
-                #[\ReturnTypeWillChange]
-                public function jsonSerialize() {
-                    return (object) [
-                        'name'        => $this->name,
-                        'inputSchema' => (object) [
-                            'type'    => 'object',
-                            'default' => [],
-                        ],
-                    ];
-                }
-            };
-        };
-
-        $schema = new class() {
-
-            // phpcs:ignore WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid -- The adapter's own method name.
-            public function fromArray( string $record_class, array $data ) {
-                return (object) $data;
-            }
-        };
-
-        $server = new class() {
-
-            public function get_server_id(): string {
-                return Access::SERVER_ID;
-            }
-        };
-
-        $dokan_tool = $tool( 'dokan-current-vendor' );
-        $other_tool = $tool( 'woocommerce-products-query' );
-        $tools      = ( new Server() )->show_empty_input_defaults_as_objects( [ $dokan_tool, $other_tool ], $server, $schema );
-
-        $this->assertSame( '{"name":"dokan-current-vendor","inputSchema":{"type":"object","default":{}}}', wp_json_encode( $tools[0] ) );
-
-        // Another plugin's tool, and a list that is not from Dokan's server, stay as the adapter built them.
-        $this->assertSame( $other_tool, $tools[1] );
-        $this->assertSame( [ $dokan_tool ], ( new Server() )->show_empty_input_defaults_as_objects( [ $dokan_tool ], new \stdClass(), $schema ) );
-    }
-
     public function test_the_instructions_are_one_filterable_paragraph() {
         $this->assertStringContainsString( 'dokan-current-vendor', Server::instructions() );
         $this->assertStringNotContainsString( "\n", Server::instructions() );

@@ -61,29 +61,26 @@ class DokanNativeAbilitiesTest extends DokanTestCase {
     }
 
     /**
-     * Every Dokan ability must declare an input-schema `default` so it can be invoked with no
-     * arguments. The Abilities API normalizes a null input to that default *before* schema
-     * validation (WP_Ability::normalize_input() → validate_input()); without it, a no-parameter
-     * MCP tool call sends null, which fails `{"type":"object"}` validation and returns an
-     * `ability_invalid_input` error at execution time — even though registration looks valid.
+     * A call without input sends null, which is not a valid object, so each ability must read it as
+     * an empty one. A schema `default` would do that too, but MCP clients are shown it as `[]`.
      *
      * Regression guard for `dokan/current-vendor` / `dokan/vendor-stats-get` failing over MCP.
      */
-    public function test_object_input_schema_declares_default_for_no_argument_invocation() {
-        $abilities = [ CurrentVendor::class, VendorStatsGet::class, WithdrawsQuery::class, VendorsQuery::class ];
+    public function test_a_call_without_input_is_valid_and_no_default_is_shown_as_a_list() {
+        if ( ! class_exists( 'WP_Ability' ) ) {
+            $this->markTestSkipped( 'The Abilities API is not available.' );
+        }
 
-        foreach ( $abilities as $ability ) {
-            $schema = $ability::get_registration_args()['input_schema'];
+        foreach ( [ CurrentVendor::class, VendorStatsGet::class, WithdrawsQuery::class, VendorsQuery::class, OrdersSummaryGet::class ] as $definition ) {
+            $args          = $definition::get_registration_args();
+            $ability_class = $args['ability_class'];
+            unset( $args['ability_class'] );
 
-            // Only object schemas are affected: a null input must normalize to a valid object.
-            if ( isset( $schema['type'] ) && 'object' === $schema['type'] ) {
-                $this->assertArrayHasKey(
-                    'default',
-                    $schema,
-                    sprintf( '%s input_schema must declare a `default` so null input normalizes to a valid object.', $ability::get_name() )
-                );
-                $this->assertSame( [], $schema['default'], sprintf( '%s input_schema default should be an empty object.', $ability::get_name() ) );
-            }
+            $ability = new $ability_class( $definition::get_name(), $args );
+
+            $this->assertArrayNotHasKey( 'default', $ability->get_input_schema(), $definition::get_name() );
+            $this->assertSame( [], $ability->normalize_input(), $definition::get_name() );
+            $this->assertTrue( $ability->validate_input( $ability->normalize_input() ), $definition::get_name() );
         }
     }
 

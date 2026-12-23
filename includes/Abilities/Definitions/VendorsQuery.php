@@ -2,6 +2,8 @@
 
 namespace WeDevs\Dokan\Abilities\Definitions;
 
+use WeDevs\Dokan\Abilities\Support\Ability;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -39,6 +41,7 @@ class VendorsQuery extends AbstractVendorAbility {
             'label'               => __( 'List vendors', 'dokan-lite' ),
             'description'         => __( 'Search the marketplace vendors to find the vendor a product should be assigned to.', 'dokan-lite' ),
             'category'            => 'dokan',
+            'ability_class'       => Ability::class,
             'input_schema'        => [
                 'type'                 => 'object',
                 'properties'           => [
@@ -65,7 +68,6 @@ class VendorsQuery extends AbstractVendorAbility {
                     ],
                 ],
                 'additionalProperties' => false,
-                'default'              => [],
             ],
             'output_schema'       => [
                 'type'                 => 'object',

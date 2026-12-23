@@ -51,7 +51,6 @@ class Server implements Hookable {
      */
     public function register_hooks(): void {
         add_action( 'mcp_adapter_init', [ $this, 'register_server' ] );
-        add_filter( 'mcp_adapter_tools_list', [ $this, 'show_empty_input_defaults_as_objects' ], 10, 3 );
     }
 
     /**
@@ -109,45 +108,6 @@ class Server implements Hookable {
          * @param object   $adapter The MCP Adapter instance.
          */
         do_action( 'dokan_mcp_server_registered', $tools, $adapter );
-    }
-
-    /**
-     * List the empty input default of Dokan's own tools as `{}`: the adapter writes it as `[]`, which is not an object.
-     *
-     * @since DOKAN_SINCE
-     *
-     * @param mixed $tools  The tool records the adapter is about to list.
-     * @param mixed $server The MCP server that lists them.
-     * @param mixed $schema The adapter's schema, which builds a record from data.
-     *
-     * @return mixed
-     */
-    public function show_empty_input_defaults_as_objects( $tools, $server = null, $schema = null ) {
-        // Only on Dokan's server, and only while the adapter's records are the ones expected: otherwise the list stays as the adapter built it.
-        if ( ! is_array( $tools ) || ! is_callable( [ $server, 'get_server_id' ] ) || Access::SERVER_ID !== $server->get_server_id() || ! is_callable( [ $schema, 'fromArray' ] ) ) {
-            return $tools;
-        }
-
-        foreach ( $tools as $index => $tool ) {
-            $data  = $tool instanceof \JsonSerializable ? (array) $tool->jsonSerialize() : [];
-            $input = $data['inputSchema'] ?? null;
-
-            // Dokan's own tools are named "dokan-..."; another plugin's tool is not changed (ADR-0114).
-            if ( [] !== ( $input->default ?? null ) || 0 !== strpos( $data['name'], 'dokan-' ) ) {
-                continue;
-            }
-
-            $input->default = new \stdClass();
-
-            try {
-                $tools[ $index ] = $schema->fromArray( get_class( $tool ), $data );
-            } catch ( \Throwable $e ) {
-                // A tool the adapter cannot rebuild keeps its record: a list that shows [] is better than no list.
-                continue;
-            }
-        }
-
-        return $tools;
     }
 
     /**
