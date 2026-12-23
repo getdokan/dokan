@@ -290,9 +290,9 @@ abstract class AbstractStep extends Settings implements StepInterface, Hookable 
      * @return array
      */
     protected function sanitize_values( array $values ): array {
-        if ( isset( $values['withdraw_limit'] ) ) {
-            $limit = $values['withdraw_limit'];
-            $values['withdraw_limit'] = is_numeric( $limit ) && (float) $limit >= 0
+        if ( isset( $values['minimum_withdraw_limit'] ) ) {
+            $limit = $values['minimum_withdraw_limit'];
+            $values['minimum_withdraw_limit'] = is_numeric( $limit ) && (float) $limit >= 0
                 ? wc_format_decimal( $limit )
                 : 0;
         }
