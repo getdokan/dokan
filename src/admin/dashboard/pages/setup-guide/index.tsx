@@ -44,13 +44,15 @@ const SetupGuide = () => {
         }
 
         const metas: Step[] = getSettings( 'setup' )?.steps ?? [];
-        let cancelled = false;
+        const controller = new AbortController();
+        const timeout = setTimeout( () => controller.abort(), 30000 );
 
         ( async () => {
             const built = await Promise.all(
                 metas.map( async ( meta ): Promise< OnboardingStep > => {
                     const schema = await apiFetch< SettingsElement[] >( {
                         path: `/dokan/v1/admin/setup-guide/${ meta.id }`,
+                        signal: controller.signal,
                     } );
 
                     return {
@@ -63,19 +65,19 @@ const SetupGuide = () => {
                 } )
             );
 
-            if ( ! cancelled ) {
+            if ( ! controller.signal.aborted ) {
                 setSteps( built );
                 setLoading( false );
             }
         } )().catch( () => {
-            // An empty wizard looks broken, so say the load failed and offer a retry.
-            if ( ! cancelled ) {
+            if ( ! controller.signal.aborted ) {
                 setLoadFailed( true );
             }
-        } );
+        } ).finally( () => clearTimeout( timeout ) );
 
         return () => {
-            cancelled = true;
+            controller.abort();
+            clearTimeout( timeout );
         };
     }, [ loadFailed ] );
 
@@ -171,9 +173,13 @@ const SetupGuide = () => {
         return <SettingsSkeleton />;
     }
 
+    const initialStepId =
+        steps.find( ( step ) => ! step.completed )?.id ?? steps[ 0 ]?.id;
+
     return (
         <Onboarding
             steps={ steps }
+            activeStepId={ initialStepId }
             orientation="vertical"
             hookPrefix="dokan"
             applyFilters={ applyFilters }
