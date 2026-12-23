@@ -146,17 +146,13 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
             '/' . $this->rest_base . '/generate',
             [
                 'args' => [
-                    'product_id'     => [
+                    'product_id' => [
                         'description' => esc_html__( 'Unique identifier for the variable product.', 'dokan-lite' ),
                         'type'        => 'integer',
                     ],
-                    'delete'         => [
+                    'delete'     => [
                         'description' => esc_html__( 'Deletes unused variations.', 'dokan-lite' ),
                         'type'        => 'boolean',
-                    ],
-                    'default_values' => [
-                        'description' => esc_html__( 'Default values for generated variations.', 'dokan-lite' ),
-                        'type'        => 'object',
                     ],
                 ],
                 [
@@ -341,6 +337,22 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
         }
 
         return true;
+    }
+
+    /**
+     * Create the variations a product is missing, one for each combination of its attributes.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param WP_REST_Request $request Full details about the request.
+     *
+     * @return WP_REST_Response|WP_Error
+     */
+    public function generate( $request ) {
+        // The editor asks for the missing combinations only, so a new variation takes no values from the request.
+        unset( $request['default_values'], $request['meta_data'] );
+
+        return parent::generate( $request );
     }
 
     /**

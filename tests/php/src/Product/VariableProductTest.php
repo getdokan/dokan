@@ -141,6 +141,28 @@ class VariableProductTest extends DokanTestCase {
         $this->assertCount( 2, wc_get_product( $this->product_id )->get_children() );
     }
 
+    public function test_variations_created_from_all_attributes_take_no_values_from_the_request() {
+        wp_set_current_user( $this->seller_id1 );
+
+        $this->post_request(
+            "/products/{$this->product_id}/variations/generate",
+            [
+                'default_values' => [ 'regular_price' => '5' ],
+                'meta_data'      => [
+                    [
+                        'key'   => 'note',
+                        'value' => 'x',
+                    ],
+                ],
+            ]
+        );
+
+        $created = wc_get_product( max( wc_get_product( $this->product_id )->get_children() ) );
+
+        $this->assertSame( '', $created->get_regular_price() );
+        $this->assertSame( '', $created->get_meta( 'note' ) );
+    }
+
     public function test_a_batch_item_stays_inside_the_product_of_the_route() {
         wp_set_current_user( $this->seller_id2 );
 
