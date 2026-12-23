@@ -319,7 +319,12 @@ class ProductControllerV3 extends WC_REST_Products_Controller {
         $params     = $request->get_params();
         $this->populate_post_data( $params );
 
-        do_action( 'dokan_product_updated', $product_id, $params );
+        $wc_product = wc_get_product( $product_id );
+        if ( $wc_product && ! $wc_product->get_meta( '_dokan_new_product_email_sent' ) ) {
+            do_action( 'dokan_new_product_added', $product_id, $params );
+        } else {
+            do_action( 'dokan_product_updated', $product_id, $params );
+        }
 
         return $product;
     }

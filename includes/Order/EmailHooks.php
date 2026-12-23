@@ -389,19 +389,23 @@ class EmailHooks {
         }
 
         if ( 'customer_note' === $id ) {
+            $vendor_emails = [];
+
             foreach ( $order->get_items( 'line_item' ) as $item ) {
                 $product_id  = $item['product_id'];
                 $author      = get_post_field( 'post_author', $product_id );
                 $author_data = get_userdata( absint( $author ) );
 
-                // Same guard as above: a deleted product or vendor gives false here.
                 if ( ! $author_data instanceof WP_User ) {
                     continue;
                 }
 
-                $user_email = $author_data->user_email;
+                $vendor_emails[ $author_data->user_email ] = true;
+            }
 
-                $headers .= "Reply-to: <$user_email>\r\n";
+            if ( $vendor_emails ) {
+                $headers = preg_replace( '/Reply-to:.*\r?\n/i', '', $headers );
+                $headers .= 'Reply-to: <' . implode( '>, <', array_keys( $vendor_emails ) ) . ">\r\n";
             }
         }
 

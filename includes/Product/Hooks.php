@@ -36,6 +36,7 @@ class Hooks {
         add_filter( 'dokan_post_status', [ $this, 'offer_publish_status' ], 3, 2 );
         add_filter( 'dokan_get_default_product_status', [ $this, 'apply_product_status_setting' ], 10, 1 );
         add_action( 'dokan_new_product_added', [ $this, 'set_new_product_email_status' ], 1, 1 );
+        add_action( 'pending_to_publish', [ $this, 'send_notification_on_product_publish' ] );
 
         // Add WooCommerce product brands support.
         add_action( 'dokan_new_product_added', [ $this, 'update_product_brands_by_id' ], 10, 2 );
@@ -678,6 +679,23 @@ class Hooks {
         } else {
             update_post_meta( $product_id, '_dokan_new_product_email_sent', 'no' );
         }
+    }
+
+    /**
+     * @since DOKAN_SINCE
+     *
+     * @param \WP_Post $post
+     *
+     * @return void
+     */
+    public function send_notification_on_product_publish( $post ) {
+        if ( $post->post_type !== 'product' ) {
+            return;
+        }
+
+        $seller = get_user_by( 'id', $post->post_author );
+
+        do_action( 'dokan_pending_product_published_notification', $post, $seller );
     }
 
     /**

@@ -96,13 +96,15 @@ class VendorProductReview extends WC_Email {
 
         $comment = get_comment( $comment_id );
         if ( ! $comment ) {
-            // the comment does not exist
+            return;
+        }
+
+        if ( (int) $comment->comment_approved !== 1 ) {
             return;
         }
 
         $product = wc_get_product( $comment->comment_post_ID );
         if ( ! $product ) {
-            // the review is not for a product
             return;
         }
 
