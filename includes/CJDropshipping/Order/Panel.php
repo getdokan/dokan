@@ -64,12 +64,15 @@ class Panel implements Hookable {
         $count      = count( $groups );
         $index      = 0;
         $no_cover   = $fulfilment->no_cover( $order );
+        $change     = Fulfilment::change_reason( $order );
         ?>
         <div class="dokan-panel dokan-panel-default dokan-cj-panel" id="dokan-cj-panel" data-order="<?php echo esc_attr( $order->get_id() ); ?>">
             <div class="dokan-panel-heading"><strong><?php esc_html_e( 'Order this on CJ', 'dokan-lite' ); ?></strong></div>
             <div class="dokan-panel-body">
-                <?php if ( Fulfilment::changed_since_ordered( $order ) ) : ?>
-                    <div class="dokan-alert dokan-alert-warning" data-testid="cj-changed"><?php esc_html_e( 'This order changed after you ordered on CJ. Update your CJ order.', 'dokan-lite' ); ?></div>
+                <?php if ( $change ) : ?>
+                    <div class="dokan-alert dokan-alert-warning" data-testid="cj-changed"><?php echo esc_html( self::change_message( $change ) ); ?></div>
+                <?php elseif ( $order->has_status( [ 'pending', 'on-hold' ] ) && ! $fulfilment->is_fully_ordered( $order ) ) : ?>
+                    <div class="dokan-alert dokan-alert-info" data-testid="cj-unpaid"><?php esc_html_e( 'The buyer hasn\'t paid yet. Order on CJ once this order is Processing.', 'dokan-lite' ); ?></div>
                 <?php endif; ?>
 
                 <?php if ( 'country' === $no_cover ) : ?>
@@ -227,11 +230,20 @@ class Panel implements Hookable {
     public function notify_if_changed( $order_id, $order = null ): void {
         $order = $order instanceof WC_Order ? $order : wc_get_order( $order_id );
 
-        if ( ! $order instanceof WC_Order || $order->get_meta( Fulfilment::CHANGED_META ) || ! Fulfilment::changed_since_ordered( $order ) ) {
+        if ( ! $order instanceof WC_Order ) {
             return;
         }
 
-        $order->update_meta_data( Fulfilment::CHANGED_META, time() );
+        // One email per reason: an address change and a later cancellation both reach the vendor; a refund after a cancellation doesn't repeat it.
+        $reason   = Fulfilment::change_reason( $order );
+        $notified = (string) $order->get_meta( Fulfilment::CHANGED_META );
+        $stopped  = [ 'cancelled', 'refunded' ];
+
+        if ( '' === $reason || $reason === $notified || ( in_array( $reason, $stopped, true ) && in_array( $notified, $stopped, true ) ) ) {
+            return;
+        }
+
+        $order->update_meta_data( Fulfilment::CHANGED_META, $reason );
         $order->save_meta_data();
 
         $vendor = get_userdata( (int) dokan_get_seller_id_by_order( $order->get_id() ) );
@@ -241,9 +253,20 @@ class Panel implements Hookable {
         }
 
         $mailer = WC()->mailer();
-        /* translators: %s: order number */
-        $subject = sprintf( __( 'Order #%s changed after you ordered on CJ', 'dokan-lite' ), $order->get_order_number() );
-        $body    = __( 'The address or items of this order changed after you saved the CJ order number. Update your CJ order so CJ ships the right items to the right address.', 'dokan-lite' );
+
+        if ( 'changed' === $reason ) {
+            /* translators: %s: order number */
+            $subject = sprintf( __( 'Order #%s changed after you ordered on CJ', 'dokan-lite' ), $order->get_order_number() );
+            $body    = __( 'The address or items of this order changed after you saved the CJ order number. Update your CJ order so CJ ships the right items to the right address.', 'dokan-lite' );
+        } elseif ( 'refunded' === $reason ) {
+            /* translators: %s: order number */
+            $subject = sprintf( __( 'Order #%s was refunded after you ordered on CJ', 'dokan-lite' ), $order->get_order_number() );
+            $body    = self::change_message( $reason );
+        } else {
+            /* translators: %s: order number */
+            $subject = sprintf( __( 'Order #%s was cancelled after you ordered on CJ', 'dokan-lite' ), $order->get_order_number() );
+            $body    = self::change_message( $reason );
+        }
 
         // No nonce: it would belong to whoever saved the order; the email view mode is allowed.
         $link = add_query_arg(
@@ -255,6 +278,27 @@ class Panel implements Hookable {
         );
 
         $mailer->send( $vendor->user_email, $subject, $mailer->wrap_message( $subject, wpautop( esc_html( $body ) ) . '<p><a href="' . esc_url( $link ) . '">' . esc_html__( 'Open the order', 'dokan-lite' ) . '</a></p>' ) );
+    }
+
+    /**
+     * What the vendor must do on CJ after the order changed.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param string $reason Fulfilment::change_reason().
+     *
+     * @return string
+     */
+    public static function change_message( string $reason ): string {
+        if ( 'cancelled' === $reason ) {
+            return __( 'This order was cancelled after you ordered on CJ. Cancel your CJ order, or ask CJ for a refund if it has shipped.', 'dokan-lite' );
+        }
+
+        if ( 'refunded' === $reason ) {
+            return __( 'This order was refunded after you ordered on CJ. Cancel your CJ order, or ask CJ for a refund if it has shipped.', 'dokan-lite' );
+        }
+
+        return __( 'This order changed after you ordered on CJ. Update your CJ order.', 'dokan-lite' );
     }
 
     /**
@@ -335,8 +379,11 @@ class Panel implements Hookable {
 
         $fulfilment       = new Fulfilment();
         $data             = $response->get_data();
+        $ordered          = $fulfilment->is_fully_ordered( $order );
         $data['dokan_cj'] = [
-            'ordered'  => $fulfilment->is_fully_ordered( $order ),
+            'ordered'  => $ordered,
+            // "Order on CJ" only once the buyer has paid (Processing), never on unpaid, cancelled or refunded orders.
+            'to_order' => ! $ordered && $order->has_status( 'processing' ),
             'no_cover' => '' !== $fulfilment->no_cover( $order ),
         ];
         $response->set_data( $data );

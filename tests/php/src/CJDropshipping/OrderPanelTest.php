@@ -124,6 +124,96 @@ class OrderPanelTest extends DokanTestCase {
         $this->assertNotEmpty( $order->get_meta( Fulfilment::CHANGED_META ) );
     }
 
+    public function test_cancelled_or_refunded_after_ordering_on_cj_warns_and_emails_again() {
+        $sent = [];
+        add_filter(
+            'pre_wp_mail',
+            static function ( $short, $mail ) use ( &$sent ) {
+                // WooCommerce's own status emails go out too; count only the CJ ones.
+                if ( false !== strpos( $mail['subject'], 'after you ordered on CJ' ) ) {
+                    $sent[] = $mail['subject'];
+                }
+
+                return true;
+            },
+            5,
+            2
+        );
+
+        $order = $this->cj_order( $this->seller_id1 );
+        ( new Fulfilment() )->save( $order, $this->seller_id1, 'CN', 'CJ-9', '' );
+        $order = wc_get_order( $order->get_id() );
+
+        $order->set_shipping_address_1( 'Calle 2' );
+        $order->save();
+        $order = wc_get_order( $order->get_id() );
+        $this->assertSame( 'changed', Fulfilment::change_reason( $order ) );
+
+        $order->update_status( 'cancelled' );
+        $order = wc_get_order( $order->get_id() );
+
+        $this->assertSame( 'cancelled', Fulfilment::change_reason( $order ) );
+        $this->assertSame( 'cancelled', $order->get_meta( Fulfilment::CHANGED_META ) );
+        $this->assertCount( 2, $sent );
+        $this->assertStringContainsString( 'was cancelled after you ordered on CJ', $sent[1] );
+
+        wp_set_current_user( $this->seller_id1 );
+        ob_start();
+        ( new Panel() )->render( $order );
+        $this->assertStringContainsString( 'Cancel your CJ order', ob_get_clean() );
+
+        // A refund after the cancellation asks for the same thing, so no second email.
+        $order->update_status( 'refunded' );
+        $this->assertSame( 'refunded', Fulfilment::change_reason( wc_get_order( $order->get_id() ) ) );
+        $this->assertCount( 2, $sent );
+    }
+
+    public function test_cancelling_an_order_not_yet_ordered_on_cj_sends_nothing() {
+        $order = $this->cj_order( $this->seller_id1 );
+        $order->update_status( 'cancelled' );
+
+        $this->assertSame( '', Fulfilment::change_reason( wc_get_order( $order->get_id() ) ) );
+    }
+
+    public function test_order_list_asks_to_order_on_cj_only_once_paid() {
+        $order = $this->cj_order( $this->seller_id1 );
+        $flags = static fn( $o ) => ( new Panel() )->add_rest_flags( new \WP_REST_Response( [] ), wc_get_order( $o->get_id() ) )->get_data()['dokan_cj'];
+
+        $this->assertTrue( $flags( $order )['to_order'] );
+
+        foreach ( [ 'on-hold', 'pending', 'cancelled', 'refunded', 'completed' ] as $status ) {
+            $order->set_status( $status );
+            $order->save();
+            $this->assertFalse( $flags( $order )['to_order'], $status );
+        }
+
+        $order->set_status( 'processing' );
+        $order->save();
+        ( new Fulfilment() )->save( wc_get_order( $order->get_id() ), $this->seller_id1, 'CN', 'CJ-7', '' );
+        $order->update_status( 'cancelled' );
+
+        // Already ordered on CJ: the badge stays so the vendor sees the cancellation.
+        $this->assertTrue( $flags( $order )['ordered'] );
+        $this->assertFalse( $flags( $order )['to_order'] );
+    }
+
+    public function test_unpaid_order_panel_says_to_wait_for_payment() {
+        $order = $this->cj_order( $this->seller_id1 );
+        $order->set_status( 'on-hold' );
+        $order->save();
+
+        wp_set_current_user( $this->seller_id1 );
+        ob_start();
+        ( new Panel() )->render( wc_get_order( $order->get_id() ) );
+        $this->assertStringContainsString( 'cj-unpaid', ob_get_clean() );
+
+        $order->set_status( 'cancelled' );
+        $order->save();
+        ob_start();
+        ( new Panel() )->render( wc_get_order( $order->get_id() ) );
+        $this->assertStringNotContainsString( 'cj-unpaid', ob_get_clean() );
+    }
+
     public function test_cj_products_cannot_be_added_to_manual_orders() {
         $product = $this->factory()->product->create_and_get();
         ( new LinkRepository() )->link( $product->get_id(), $product->get_id(), $this->seller_id1, 'V9', 'P9' );

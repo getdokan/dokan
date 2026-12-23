@@ -57,14 +57,51 @@ class Method extends WC_Shipping_Method {
             return;
         }
 
-        $rate_id = self::ID . ':' . (int) $package['seller_id'];
+        $rate_id  = self::ID . ':' . (int) $package['seller_id'];
+        $standard = (float) $quote['price_usd'];
+        $free     = self::vendor_free_shipping( $package );
 
-        $this->add_cj_rate( $rate_id, $quote, $package, false );
+        $this->add_cj_rate( $rate_id, $quote, $package, false, $free ? 0.0 : $standard );
 
-        // Buyer chooses: a second rate when another warehouse arrives sooner.
+        // Buyer chooses: a second rate when another warehouse arrives sooner; a free-shipping coupon leaves only the difference.
         if ( ! empty( $quote['faster'] ) ) {
-            $this->add_cj_rate( $rate_id . self::FASTER, $quote['faster'], $package, true );
+            $faster = (float) $quote['faster']['price_usd'];
+
+            $this->add_cj_rate( $rate_id . self::FASTER, $quote['faster'], $package, true, $free ? max( 0.0, $faster - $standard ) : $faster );
         }
+    }
+
+    /**
+     * Whether the vendor's own free-shipping coupon covers this CJ package; admin coupons never do (B4).
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param array $package Shipping package.
+     *
+     * @return bool
+     */
+    public static function vendor_free_shipping( array $package ): bool {
+        $seller_id = (int) ( $package['seller_id'] ?? 0 );
+
+        foreach ( (array) ( $package['applied_coupons'] ?? [] ) as $code ) {
+            $coupon = new \WC_Coupon( $code );
+
+            if ( ! $coupon->get_id() || ! $coupon->get_free_shipping() ) {
+                continue;
+            }
+
+            // Dokan Pro marks marketplace coupons, including ones the admin makes for a vendor.
+            // Pro saves 'no' on vendor coupons edited in WP admin, so only 'yes' marks an admin coupon.
+            if ( 'yes' === $coupon->get_meta( 'is_admin_coupon' ) || 'yes' === $coupon->get_meta( 'admin_coupons_enabled_for_vendor' ) ) {
+                continue;
+            }
+
+            if ( $seller_id && (int) get_post_field( 'post_author', $coupon->get_id() ) === $seller_id ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -89,15 +126,16 @@ class Method extends WC_Shipping_Method {
      * @param array  $quote   Quote of this plan.
      * @param array  $package Shipping package.
      * @param bool   $faster  Whether this is the "Faster shipping" rate.
+     * @param float  $price   What the buyer pays, in USD.
      *
      * @return void
      */
-    protected function add_cj_rate( string $rate_id, array $quote, array $package, bool $faster ): void {
+    protected function add_cj_rate( string $rate_id, array $quote, array $package, bool $faster, float $price ): void {
         $this->add_rate(
             [
                 'id'      => $rate_id,
                 'label'   => self::label( $quote, $faster ),
-                'cost'    => wc_format_decimal( Settings::to_store_currency( (float) $quote['price_usd'] ), wc_get_price_decimals() ),
+                'cost'    => wc_format_decimal( Settings::to_store_currency( $price ), wc_get_price_decimals() ),
                 'package' => $package,
             ]
         );
@@ -135,8 +173,11 @@ class Method extends WC_Shipping_Method {
             $notes[] = __( 'May arrive in separate parcels.', 'dokan-lite' );
         }
 
-        if ( $quote['cross_border'] ) {
+        // One note: duties still owed for any parcel win over fees already paid (E5). Older cached quotes only know cross_border.
+        if ( $quote['duties_owed'] ?? $quote['cross_border'] ) {
             $notes[] = __( 'Import duties may apply.', 'dokan-lite' );
+        } elseif ( ! empty( $quote['import_fees'] ) ) {
+            $notes[] = __( 'Includes import fees.', 'dokan-lite' );
         }
 
         $items    = count( array_merge( ...array_column( $quote['groups'], 'vids' ) ) );

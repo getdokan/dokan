@@ -127,6 +127,29 @@ const Catalog = ( { status }: Props ) => {
                                     { __( 'CJ cost from', 'dokan-lite' ) }{ ' ' }
                                     <PriceHtml price={ item.cost } />
                                 </span>
+                                <div
+                                    className="text-xs text-gray-900"
+                                    data-testid="cj-card-estimate"
+                                >
+                                    <div className="flex items-baseline justify-between gap-2">
+                                        <span>
+                                            { __(
+                                                'Sell at about',
+                                                'dokan-lite'
+                                            ) }
+                                        </span>
+                                        <PriceHtml price={ item.sell_at } />
+                                    </div>
+                                    <div className="flex items-baseline justify-between gap-2 font-medium">
+                                        <span>
+                                            { __(
+                                                'You keep about',
+                                                'dokan-lite'
+                                            ) }
+                                        </span>
+                                        <PriceHtml price={ item.keeps } />
+                                    </div>
+                                </div>
                                 { item.delivery_cycle && (
                                     <span className="text-xs text-gray-500">
                                         { sprintf(

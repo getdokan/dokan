@@ -82,6 +82,10 @@ class Quote {
         $cached   = get_transient( 'dokan_cj_quote_' . $key );
         $negative = get_transient( 'dokan_cj_quote_fail_' . $key );
 
+        if ( is_array( $cached ) && isset( $cached['error'] ) && ! empty( $cached['vids'] ) ) {
+            return $this->item_error( $cached['error'], array_filter( $items, static fn( $item ) => in_array( (string) $item['vid'], $cached['vids'], true ) ) );
+        }
+
         if ( is_array( $cached ) ) {
             return isset( $cached['error'] ) ? new WP_Error( $cached['error'], $cached['message'] ) : $cached;
         }
@@ -105,6 +109,7 @@ class Quote {
                 [
                     'error'   => $result->get_error_code(),
                     'message' => $result->get_error_message(),
+                    'vids'    => $result->get_error_data()['vids'] ?? [],
                 ],
                 self::CACHE_TTL
             );
@@ -262,6 +267,8 @@ class Quote {
             'days'         => [ 0, 0 ],
             'groups'       => [],
             'cross_border' => false,
+            'import_fees'  => false,
+            'duties_owed'  => false,
             'required'     => [],
         ];
 
@@ -271,6 +278,9 @@ class Quote {
             $result['price_usd']   += $route['price_usd'];
             $result['days']         = [ max( $result['days'][0], $route['days'][0] ), max( $result['days'][1], $route['days'][1] ) ];
             $result['cross_border'] = $result['cross_border'] || $warehouse !== $country;
+            $result['import_fees']  = $result['import_fees'] || ( $route['fees_usd'] ?? 0 ) > 0;
+            // Duties may still be due at the door only where CJ's price has no import fees (E5).
+            $result['duties_owed'] = $result['duties_owed'] || ( $warehouse !== $country && ( $route['fees_usd'] ?? 0 ) <= 0 );
             $result['required']     = array_values( array_unique( array_merge( $result['required'], $route['required'] ) ) );
             $result['groups'][]     = [
                 'warehouse' => (string) $warehouse,
@@ -371,6 +381,8 @@ class Quote {
             $route       = [
                 'method'      => (string) ( $row['option']['enName'] ?? $row['logisticName'] ?? '' ),
                 'price_usd'   => (float) $row['totalPostageFee'],
+                // Taxes and fees already inside totalPostageFee (F5).
+                'fees_usd'    => (float) ( $row['taxesFee'] ?? 0 ) + (float) ( $row['tariff'] ?? 0 ) + (float) ( $row['clearanceOperationFee'] ?? 0 ),
                 'days'        => self::parse_days( (string) ( $row['arrivalTime'] ?? $row['logisticAging'] ?? '' ) ),
                 'recommended' => $recommended,
                 'required'    => $this->required_fields( (array) ( $row['allRuleTips'] ?? [] ) ),
@@ -459,17 +471,19 @@ class Quote {
      * @return WP_Error
      */
     protected function item_error( string $code, array $items ): WP_Error {
-        $names = implode( ', ', array_filter( wp_list_pluck( $items, 'name' ) ) );
+        $names = array_filter( wp_list_pluck( $items, 'name' ) );
+        $count = max( 1, count( $names ) );
 
         $messages = [
             /* translators: %s: product names */
-            'dokan_cj_blocked'     => __( '%s can\'t be shipped to your country.', 'dokan-lite' ),
+            'dokan_cj_blocked'     => _n( '%s can\'t be shipped to your country. Remove this item to continue.', '%s can\'t be shipped to your country. Remove these items to continue.', $count, 'dokan-lite' ),
             /* translators: %s: product names */
-            'dokan_cj_unreachable' => __( '%s can\'t be shipped to your address.', 'dokan-lite' ),
+            'dokan_cj_unreachable' => _n( '%s can\'t be shipped to your address. Remove this item to continue.', '%s can\'t be shipped to your address. Remove these items to continue.', $count, 'dokan-lite' ),
             /* translators: %s: product names */
             'dokan_cj_no_stock'    => __( '%s is out of stock in the quantity you chose.', 'dokan-lite' ),
         ];
 
-        return new WP_Error( $code, sprintf( $messages[ $code ], $names ) );
+        // The variant ids let a cached error be rebuilt in the reader's language and current wording.
+        return new WP_Error( $code, sprintf( $messages[ $code ], implode( ', ', $names ) ), [ 'vids' => array_map( 'strval', wp_list_pluck( $items, 'vid' ) ) ] );
     }
 }

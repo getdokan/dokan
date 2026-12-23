@@ -190,6 +190,27 @@ class Fulfilment {
     }
 
     /**
+     * Why the vendor must update their CJ order: 'cancelled', 'refunded', 'changed' or '' (D4).
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param WC_Order $order Order.
+     *
+     * @return string
+     */
+    public static function change_reason( WC_Order $order ): string {
+        if ( '' === (string) $order->get_meta( self::SNAPSHOT_META ) ) {
+            return '';
+        }
+
+        if ( $order->has_status( [ 'cancelled', 'refunded' ] ) ) {
+            return $order->get_status();
+        }
+
+        return self::changed_since_ordered( $order ) ? 'changed' : '';
+    }
+
+    /**
      * Whether the address or items changed since the vendor saved a CJ order number (D4).
      *
      * @since DOKAN_SINCE

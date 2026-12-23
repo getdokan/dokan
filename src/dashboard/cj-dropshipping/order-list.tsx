@@ -16,7 +16,11 @@ addFilter(
                 ...field,
                 render: ( props: {
                     item: {
-                        dokan_cj?: { ordered: boolean; no_cover?: boolean };
+                        dokan_cj?: {
+                            ordered: boolean;
+                            to_order?: boolean;
+                            no_cover?: boolean;
+                        };
                     };
                 } ) => {
                     const flags = props.item?.dokan_cj;
@@ -24,7 +28,7 @@ addFilter(
                     return (
                         <div className="flex flex-col gap-1">
                             { field.render( props ) }
-                            { flags && (
+                            { ( flags?.ordered || flags?.to_order ) && (
                                 <span data-testid="cj-order-badge">
                                     <DokanBadge
                                         variant={

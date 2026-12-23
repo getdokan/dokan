@@ -30,6 +30,9 @@ export type CJSearchItem = {
     sku: string;
     image: string;
     cost: number;
+    // Suggested price from the markup and what the vendor keeps at it, before picking a category.
+    sell_at: number;
+    keeps: number;
     inventory: number;
     delivery_cycle: string;
 };
