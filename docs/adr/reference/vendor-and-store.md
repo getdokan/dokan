@@ -209,7 +209,7 @@ flowchart TD
 
 `Shortcodes\Stores::render_shortcode()` (`lite:includes/Shortcodes/Stores.php::render_shortcode()`) accepts `per_page`, `search`, `per_row`, `featured`, `category`, `order`, `orderby`, `store_id` and `with_products_only`. It reads search input only when the `dokan_store_lists_filter_nonce` nonce verifies, searches `dokan_store_name` with `LIKE`, translates `category` into a `store_category_query` on a `store_category` taxonomy (that taxonomy is not registered by Lite; an add-on may register and consume it), passes the args through `dokan_seller_listing_args`, and renders `store-lists.php` with `dokan_store_list_args`; the final HTML goes through `dokan_seller_listing`.
 
-`Vendor\StoreListsFilter` (front end only) renders the filter bar on `dokan_store_lists_filter_form` and, on `dokan_seller_listing_args`, sets `orderby` from the request or the `store_list_sort_by` appearance setting, then hooks `pre_user_query` (priority 9) to apply SQL ordering: `most_recent` (`ID DESC`), `total_orders` (joins a per-Vendor count from `{$wpdb->dokan_orders}`), or `random` (one of five orderings, cached for five minutes in the `dokan_store_listing_random_orderby` transient). Options are filterable via `dokan_store_lists_sort_by_options`, and `dokan_before_filter_user_query` fires before the SQL is altered.
+`Vendor\StoreListsFilter` (front end only) renders the filter bar on `dokan_store_lists_filter_form` and, on `dokan_seller_listing_args`, sets `orderby` from the request or the `store_list_sort_by` appearance setting, then hooks `pre_user_query` (priority 9) to apply SQL ordering: `most_recent` (`ID DESC`), `total_orders` (joins a per-Vendor count from `{$wpdb->dokan_orders}`, ties ordered by `ID DESC`), or `random` (one of five orderings, cached for five minutes in the `dokan_store_listing_random_orderby` transient). Options are filterable via `dokan_store_lists_sort_by_options`, and `dokan_before_filter_user_query` fires before the SQL is altered.
 
 ### 4.6 Vendor setup wizard
 
@@ -452,7 +452,7 @@ The store REST controllers are covered in detail in the REST architecture docs; 
 
 | Route | Methods | Permission callback | Notes |
 |---|---|---|---|
-| `dokan/v1/stores` | GET | `__return_true` | `StoreController::get_stores`; args filterable via `dokan_rest_api_store_collection_params`, query args via `dokan_seller_listing_args` and `dokan_rest_get_stores_args`; statuses normalized by `Manager::resolve_status`. |
+| `dokan/v1/stores` | GET | `__return_true` | `StoreController::get_stores`; args filterable via `dokan_rest_api_store_collection_params`, query args via `dokan_seller_listing_args` and `dokan_rest_get_stores_args`; statuses normalized by `Manager::resolve_status`. A caller without `manage_woocommerce` always gets Approved Vendors, whatever `status` is sent. `search` returns Vendors matching a user field or the store name. |
 | `dokan/v1/stores` | POST | `StoreController::permission_check_for_manageable_part` (`manage_woocommerce`) | Creates a Vendor through `Manager::create`. |
 | `dokan/v1/stores/{id}` | GET | `__return_true` | Public store data; sensitive fields only for authorized users (per the controller's docblock). |
 | `dokan/v1/stores/{id}` | PUT/PATCH | `StoreController::update_store_permissions_check` → `VendorAuthorizable::can_access_vendor_store` | Store Admin, or the Vendor (or that Vendor's Staff) for their own Store. |

@@ -28,7 +28,9 @@
          */
         init: function() {
             $( '#dokan-store-listing-filter-wrap .sort-by #stores_orderby' ).on( 'change', this.buildSortByQuery );
-            $( '#dokan-store-listing-filter-wrap .toggle-view span' ).on( 'click', this.toggleView );
+            $( '#dokan-store-listing-filter-wrap .toggle-view span' )
+                .on( 'click', this.toggleView )
+                .on( 'keydown', this.toggleViewByKeyboard );
             $( '#dokan-store-listing-filter-wrap .dokan-store-list-filter-button, #dokan-store-listing-filter-wrap .dokan-icons, #dokan-store-listing-filter-form-wrap .apply-filter #cancel-filter-btn ' ).on( 'click', this.toggleForm );
 
             // Build query string
@@ -61,7 +63,8 @@
                     const keys = Object.keys( param );
                     const values = Object.values( param );
 
-                    if ( ! keys.includes( 'stores_orderby' ) || params.length > 1 ) {
+                    // A sort is not a filter, and it always travels with the form's nonce.
+                    if ( ! [ 'stores_orderby', '_store_filter_nonce' ].includes( keys[0] ) ) {
                         openTheForm = true;
                     }
 
@@ -158,6 +161,20 @@
         },
 
         /**
+         * Toggle store layout view with Enter or Space, as a button does
+         *
+         * @param  object event
+         *
+         * @return void
+         */
+        toggleViewByKeyboard: function( event ) {
+            if ( [ 'Enter', ' ' ].includes( event.key ) ) {
+                event.preventDefault();
+                $( event.currentTarget ).trigger( 'click' );
+            }
+        },
+
+        /**
          * Set grid or list view
          *
          * @param string view
@@ -180,6 +197,8 @@
 
             [...elements].forEach( function( value ) {
                 const element = $( value );
+
+                element.attr( 'aria-pressed', view === element.data( 'view' ) );
 
                 if ( view === element.data( 'view' ) ) {
                     element.addClass( 'active' );
