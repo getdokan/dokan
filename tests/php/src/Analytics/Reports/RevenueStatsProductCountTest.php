@@ -32,6 +32,13 @@ class RevenueStatsProductCountTest extends ReportTestCase {
     protected function get_product_count( int $user_id ): int {
         wp_set_current_user( $user_id );
 
-        return ( new Query( [] ) )->get_data()->totals->products;
+        $query = new Query(
+            [
+                'after'  => gmdate( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS ),
+                'before' => gmdate( 'Y-m-d H:i:s', time() + DAY_IN_SECONDS ),
+            ]
+        );
+
+        return $query->get_data()->totals->products;
     }
 }
