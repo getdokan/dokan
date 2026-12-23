@@ -414,9 +414,11 @@ class AdminDashboardStatsController extends DokanBaseAdminController {
                     continue;
                 }
 
+                $shop_name = $vendor_info->get_shop_name();
+
                 $result[] = [
                     'rank'             => ++$rank,
-                    'vendor_name'      => $vendor_info->get_shop_name(),
+                    'vendor_name'      => ! empty( $shop_name ) ? $shop_name : $vendor_info->get_name(),
                     'total_earning'    => (float) $vendor['total_earning'],
                     'total_orders'     => (int) $vendor['total_orders'],
                     'total_commission' => (float) $vendor['total_commission'],
@@ -439,33 +441,34 @@ class AdminDashboardStatsController extends DokanBaseAdminController {
      * @return array
      */
     public function get_most_reviewed_products() {
-        // Get products with the most reviews
         $products = wc_get_products(
             [
-                'limit'      => 5,
-                'orderby'    => 'comment_count',
-                'order'      => 'DESC',
-                'status'     => 'publish',
-                'meta_query' => [ // phpcs:ignore
-                    [
-                        'key'     => '_wc_review_count',
-                        'value'   => 0,
-                        'compare' => '>',
-                        'type'    => 'NUMERIC',
-                    ],
-                ],
+                'limit'              => 20,
+                'orderby'            => 'comment_count',
+                'order'              => 'DESC',
+                'status'             => 'publish',
+                'visibility' => 'visible',
             ]
         );
 
         $result = [];
         if ( ! empty( $products ) ) {
-            foreach ( $products as $key => $product ) {
+            $rank = 0;
+            foreach ( $products as $product ) {
+                if ( $product->get_review_count() < 1 ) {
+                    continue;
+                }
+
                 $result[] = [
-                    'rank'          => $key + 1,
+                    'rank'          => ++$rank,
                     'product_id'    => $product->get_id(),
                     'product_title' => $product->get_name(),
                     'review_count'  => $product->get_review_count(),
                 ];
+
+                if ( $rank >= 5 ) {
+                    break;
+                }
             }
         }
 
