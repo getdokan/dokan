@@ -213,14 +213,16 @@ class Settings {
     }
 
     /**
-     * Which warehouse ships when several have the items: fastest or cheapest.
+     * Which warehouse ships when several have the items: fastest, cheapest, or the buyer picks at checkout.
      *
      * @since DOKAN_SINCE
      *
-     * @return string fastest or cheapest.
+     * @return string fastest, cheapest or buyer.
      */
     public static function warehouse_choice(): string {
-        return 'cheapest' === self::get( 'warehouse_choice', 'fastest' ) ? 'cheapest' : 'fastest';
+        $choice = self::get( 'warehouse_choice', 'fastest' );
+
+        return in_array( $choice, [ 'cheapest', 'buyer' ], true ) ? $choice : 'fastest';
     }
 
     /**

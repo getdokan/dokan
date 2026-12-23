@@ -213,6 +213,96 @@ class CheckoutTest extends DokanTestCase {
         // Anything else stored counts as fastest.
         update_option( Settings::OPTION, array_merge( (array) get_option( Settings::OPTION ), [ 'warehouse_choice' => 'nearest' ] ) );
         $this->assertSame( 'fastest', Settings::warehouse_choice() );
+        $this->assertArrayNotHasKey( 'faster', $fastest, 'Only "Buyer chooses" offers a second plan' );
+    }
+
+    public function test_buyer_choice_offers_cheapest_first_and_faster_only_from_another_warehouse() {
+        update_option( Settings::OPTION, array_merge( (array) get_option( Settings::OPTION ), [ 'warehouse_choice' => 'buyer' ] ) );
+        $this->assertSame( 'buyer', Settings::warehouse_choice() );
+        $this->stock(
+            'VA', [
+				'CN' => 100,
+				'US' => 10,
+			]
+        );
+
+        // US $4.20 by day 7 is the default; CN $6.64 by day 6 is the faster option.
+        $quote = ( new Quote() )->get( $this->items( [ 'VA' => 1 ] ), 'MX', '01000' );
+        $this->assertSame( 'US', $quote['groups'][0]['warehouse'] );
+        $this->assertEquals( 4.20, $quote['price_usd'] );
+        $this->assertSame( 'CN', $quote['faster']['groups'][0]['warehouse'] );
+        $this->assertSame( 'Recommended CN', $quote['faster']['groups'][0]['method'] );
+        $this->assertEquals( 6.64, $quote['faster']['price_usd'] );
+        $this->assertSame( [ 4, 6 ], $quote['faster']['days'] );
+        $this->assertCount( 1, $this->requests, 'Both plans come from one CJ call' );
+
+        // The cheapest warehouse is also the fastest: one plan.
+        $this->routes['CN'] = [ 3.00, '4-6' ];
+        $same               = ( new Quote() )->get( $this->items( [ 'VA' => 1 ] ), 'MX', '02000' );
+        $this->assertSame( 'CN', $same['groups'][0]['warehouse'] );
+        $this->assertArrayNotHasKey( 'faster', $same );
+
+        // Only one warehouse has the item: one plan.
+        $this->stock( 'VB', [ 'CN' => 100 ] );
+        $this->assertArrayNotHasKey( 'faster', ( new Quote() )->get( $this->items( [ 'VB' => 1 ] ), 'MX', '01000' ) );
+    }
+
+    public function test_buyer_gets_two_rates_and_the_order_keeps_the_warehouse_they_picked() {
+        update_option( Settings::OPTION, array_merge( (array) get_option( Settings::OPTION ), [ 'warehouse_choice' => 'buyer' ] ) );
+        $this->stock(
+            'VA', [
+				'CN' => 100,
+				'US' => 10,
+			]
+        );
+        $product = $this->factory()->product->create_and_get( [ 'regular_price' => 9 ] );
+        ( new LinkRepository() )->link( $product->get_id(), $product->get_id(), $this->seller_id1, 'VA', 'P1' );
+        $package = [
+            'seller_id'            => $this->seller_id1,
+            Checkout::PACKAGE_KEY  => true,
+            'contents'             => [
+                'k' => [
+					'product_id'   => $product->get_id(),
+					'variation_id' => 0,
+					'quantity'     => 1,
+					'line_total'   => 9,
+					'data'         => $product,
+				],
+            ],
+            'destination'          => [
+				'country'  => 'MX',
+				'postcode' => '03000',
+			],
+        ];
+
+        $method = new Method();
+        $method->calculate_shipping( $package );
+        $standard = Method::ID . ':' . $this->seller_id1;
+        $faster   = $standard . Method::FASTER;
+
+        $this->assertSame( [ $standard, $faster ], array_keys( $method->rates ), 'Cheapest first, so it is selected by default' );
+        $this->assertSame( 'Standard shipping', $method->rates[ $standard ]->get_label() );
+        $this->assertSame( '3–7 days', $method->rates[ $standard ]->get_delivery_time() );
+        $this->assertSame( 'Faster shipping', $method->rates[ $faster ]->get_label() );
+        $this->assertSame( '4–6 days', $method->rates[ $faster ]->get_delivery_time() );
+        $this->assertTrue( Method::is_faster( $faster ) );
+        $this->assertFalse( Method::is_faster( $standard ) );
+        $this->assertFalse( Method::is_faster( 'flat_rate:1:faster' ) );
+
+        // The order's CJ route follows the rate in the buyer's session.
+        WC()->initialize_session();
+        $picks = [
+            $faster   => 'CN',
+            $standard => 'US',
+            ''        => 'US',
+        ];
+        foreach ( $picks as $chosen => $warehouse ) {
+            WC()->session->set( 'chosen_shipping_methods', [ 0 => $chosen ] );
+            $item = new \WC_Order_Item_Shipping();
+            ( new Checkout() )->add_shipping_item_meta( $item, 0, $package );
+            $this->assertSame( $warehouse, $item->get_meta( '_dokan_cj_groups' )[0]['warehouse'], "rate '$chosen'" );
+            $this->assertSame( $warehouse, Checkout::quote_for_rate( $package, $chosen )['groups'][0]['warehouse'] );
+        }
     }
 
     public function test_cart_no_single_warehouse_can_fill_is_split_and_summed() {

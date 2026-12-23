@@ -46,7 +46,7 @@ class Quote {
      * @param string $country Destination country.
      * @param string $zip     Destination postcode.
      *
-     * @return array|WP_Error price_usd, days (min, max), groups[], cross_border, required[].
+     * @return array|WP_Error price_usd, days (min, max), groups[], cross_border, required[], no_cover; plus 'faster' (same shape) when the buyer chooses.
      */
     public function get( array $items, string $country, string $zip = '' ) {
         $country = strtoupper( $country );
@@ -201,6 +201,7 @@ class Quote {
         }
 
         $routes = $this->best_routes( $this->catalog->freight( $requests ) );
+        $faster = [];
 
         if ( isset( $plans['single'] ) ) {
             $options = array_intersect_key( $routes, $groups );
@@ -209,17 +210,22 @@ class Quote {
                 return $this->item_error( 'dokan_cj_unreachable', $items );
             }
 
-            // Admin's choice: fastest (cheaper on a tie) or cheapest (faster on a tie). An unknown delivery time is never the fastest.
+            // Fastest: cheaper on a tie. Cheapest: faster on a tie. An unknown delivery time is never the fastest.
             $slowest  = static fn( $route ) => $route['days'][1] > 0 ? $route['days'][1] : PHP_INT_MAX;
-            $cheapest = 'cheapest' === Settings::warehouse_choice();
-            uasort(
-                $options,
-                static fn( $a, $b ) => $cheapest
-                    ? [ $a['price_usd'], $slowest( $a ) ] <=> [ $b['price_usd'], $slowest( $b ) ]
-                    : [ $slowest( $a ), $a['price_usd'] ] <=> [ $slowest( $b ), $b['price_usd'] ]
-            );
-            $warehouse = (string) array_key_first( $options );
-            $chosen    = [ $warehouse => $groups[ $warehouse ] ];
+            $by_speed = $options;
+            $by_price = $options;
+            uasort( $by_speed, static fn( $a, $b ) => [ $slowest( $a ), $a['price_usd'] ] <=> [ $slowest( $b ), $b['price_usd'] ] );
+            uasort( $by_price, static fn( $a, $b ) => [ $a['price_usd'], $slowest( $a ) ] <=> [ $b['price_usd'], $slowest( $b ) ] );
+            $fastest  = (string) array_key_first( $by_speed );
+            $cheapest = (string) array_key_first( $by_price );
+            $choice   = Settings::warehouse_choice();
+            $first    = 'fastest' === $choice ? $fastest : $cheapest;
+            $chosen   = [ $first => $groups[ $first ] ];
+
+            // Buyer chooses: the cheapest is the default rate, the fastest is offered only when it's another warehouse.
+            if ( 'buyer' === $choice && $fastest !== $cheapest ) {
+                $faster = [ $fastest => $groups[ $fastest ] ];
+            }
         } else {
             $chosen = $groups;
 
@@ -230,6 +236,27 @@ class Quote {
             }
         }
 
+        $result = $this->summarise( $chosen, $routes, $country );
+
+        if ( $faster ) {
+            $result['faster'] = $this->summarise( $faster, $routes, $country );
+        }
+
+        return $result;
+    }
+
+    /**
+     * Price, delivery range and per-warehouse groups of one shipping plan.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param array  $chosen  Warehouse => vids.
+     * @param array  $routes  best_routes() result.
+     * @param string $country Destination.
+     *
+     * @return array
+     */
+    protected function summarise( array $chosen, array $routes, string $country ): array {
         $result = [
             'price_usd'    => 0.0,
             'days'         => [ 0, 0 ],
