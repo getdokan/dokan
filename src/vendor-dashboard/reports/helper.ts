@@ -36,6 +36,24 @@ export const mapToDashboardRoute = ( url: string ): string => {
 };
 
 /**
+ * Get the vendor dashboard link of a report.
+ *
+ * @since DOKAN_SINCE
+ *
+ * @param {string} path Report path made by getNewPath(), which points to wp-admin.
+ *
+ * @return {string} The link, or an empty string when there are no report pages to open (they come with Dokan Pro).
+ */
+export const getReportLink = ( path: string ): string => {
+    const hasNoReportPages = applyFilters(
+        'dokan_should_convert_anchors',
+        true
+    );
+
+    return hasNoReportPages ? '' : mapToDashboardRoute( path );
+};
+
+/**
  * Determines if navigation should be blocked and handles redirects.
  *
  * @since DOKAN_LITE_SINCE

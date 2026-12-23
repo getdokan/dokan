@@ -30,6 +30,7 @@ class Settings implements Hookable {
         $settings['lastDayOfTheMonth']  = dokan_current_datetime()->format( 'Y-m-d' );
         $settings['firstDayOfTheMonth'] = dokan_current_datetime()->modify( 'first day of this month' )->format( 'Y-m-d' );
         $settings['preloadOptions']     = $this->get_preload_options();
+        $settings['currentUserData']    = $this->get_current_user_data();
         $settings = array_merge( $settings, $this->load_data_endpoints() );
 
         return $settings;
@@ -69,6 +70,29 @@ class Settings implements Hookable {
         }
 
         return $preloaded;
+    }
+
+    /**
+     * Get the current user with their saved dashboard preferences, e.g. the chart interval and the visible cards.
+     *
+     * WordPress loads the current user without these preferences, so the dashboard would start from its defaults on every visit.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return array User data as the REST API returns it, or an empty array when it is not available.
+     */
+    protected function get_current_user_data(): array {
+        $analytics = \Automattic\WooCommerce\Internal\Admin\Analytics::get_instance();
+
+        // WooCommerce adds its report preferences to the user data only in wp-admin and REST requests.
+        add_filter( 'woocommerce_admin_get_user_data_fields', [ $analytics, 'add_user_data_fields' ] );
+
+        $endpoint = '/wp/v2/users/me?context=edit';
+        $preload  = rest_preload_api_request( [], $endpoint );
+
+        remove_filter( 'woocommerce_admin_get_user_data_fields', [ $analytics, 'add_user_data_fields' ] );
+
+        return $preload[ $endpoint ]['body'] ?? [];
     }
 
     /**

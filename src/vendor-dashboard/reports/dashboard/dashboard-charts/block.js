@@ -11,13 +11,13 @@ import {
   getNewPath,
   getPersistedQuery,
 } from "@woocommerce/navigation";
-import { getAdminLink } from "@woocommerce/settings";
 import { Text } from "@woocommerce/experimental";
 
 /**
  * Internal dependencies
  */
 import ReportChart from "../../analytics/components/report-chart";
+import { getReportLink } from "../../helper";
 // import './block.scss';
 
 class ChartBlock extends Component {
@@ -37,6 +37,7 @@ class ChartBlock extends Component {
       return null;
     }
 
+    const reportLink = getReportLink(this.getChartPath(selectedChart));
     const LEGEND_HANDLER_FILTER = 'dokan_handle_chart_legends_availability',
       CHART_REDIRECTION_HANDLER_FILTER = 'dokan_handle_chart_redirection';
 
@@ -59,16 +60,15 @@ class ChartBlock extends Component {
             </Text>
           </CardHeader>
           <CardBody size={null}>
-            <a
-              className="screen-reader-text"
-              href={getAdminLink(this.getChartPath(selectedChart))}
-            >
-              {sprintf(
-                /* translators: %s is the chart type */
-                __("%s Report", 'dokan-lite'),
-                selectedChart.label
-              )}
-            </a>
+            {reportLink && (
+              <a className="screen-reader-text" href={reportLink}>
+                {sprintf(
+                  /* translators: %s is the chart type */
+                  __("%s Report", 'dokan-lite'),
+                  selectedChart.label
+                )}
+              </a>
+            )}
             <ReportChart
               charts={charts}
               endpoint={endpoint}

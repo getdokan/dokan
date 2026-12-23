@@ -72,6 +72,11 @@ class DataStoreModifier implements Hookable {
 			$wc_stores['report-orders-stats'] = \WeDevs\Dokan\Analytics\Reports\Orders\Stats\WcDataStore::class;
 		}
 
+		// The revenue report reads the same table through its own store name; without this its product and coupon counts cover every vendor.
+		if ( isset( $wc_stores['report-revenue-stats'] ) ) {
+			$wc_stores['report-revenue-stats'] = \WeDevs\Dokan\Analytics\Reports\Orders\Stats\WcDataStore::class;
+		}
+
 		if ( isset( $wc_stores['report-coupons-stats'] ) ) {
 			$wc_stores['report-coupons-stats'] = \WeDevs\Dokan\Analytics\Reports\Coupons\Stats\WcDataStore::class;
 		}

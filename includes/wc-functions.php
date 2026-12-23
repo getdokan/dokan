@@ -848,7 +848,7 @@ function dokan_save_account_details() {
 
     $account_first_name = ! empty( $_POST['account_first_name'] ) ? wc_clean( wp_unslash( $_POST['account_first_name'] ) ) : '';
     $account_last_name  = ! empty( $_POST['account_last_name'] ) ? wc_clean( wp_unslash( $_POST['account_last_name'] ) ) : '';
-    $account_email      = ! empty( $_POST['account_email'] ) ? sanitize_email( wp_unslash( $_POST['account_email'] ) ) : '';
+    $account_email      = ! empty( $_POST['account_email'] ) ? wc_clean( wp_unslash( $_POST['account_email'] ) ) : '';
     $pass_cur           = ! empty( $_POST['password_current'] ) ? wp_unslash( $_POST['password_current'] ) : ''; // phpcs:ignore
     $pass1              = ! empty( $_POST['password_1'] ) ? wp_unslash( $_POST['password_1'] ) : ''; // phpcs:ignore
     $pass2              = ! empty( $_POST['password_2'] ) ? wp_unslash( $_POST['password_2'] ) : ''; // phpcs:ignore
@@ -876,6 +876,9 @@ function dokan_save_account_details() {
     }
 
     if ( $account_email ) {
+        // Sanitized only here, as WooCommerce does: sanitize_email() empties an invalid address, which would skip this check.
+        $account_email = sanitize_email( $account_email );
+
         if ( ! is_email( $account_email ) ) {
             wc_add_notice( __( 'Please provide a valid email address.', 'dokan-lite' ), 'error' );
         } elseif ( email_exists( $account_email ) && $account_email !== $current_user->user_email ) {
