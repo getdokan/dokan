@@ -305,7 +305,7 @@ class StoreController extends WP_REST_Controller {
             $args['status'] = sanitize_text_field( $params['status'] );
         }
 
-        // A vendor who is not approved is not public, so only a store admin can list them.
+        // "status" picks which vendors are listed: anyone but a store admin gets approved vendors only, whatever status they ask for.
         if ( ! current_user_can( 'manage_woocommerce' ) ) {
             $args['status'] = 'approved';
         }
