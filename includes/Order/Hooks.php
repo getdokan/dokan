@@ -59,7 +59,7 @@ class Hooks {
         // Orders saved through the REST API are hooked here, once, not in each REST order controller version.
         add_filter( 'woocommerce_new_order_data', [ $this, 'set_rest_order_author' ] );
         add_filter( 'woocommerce_rest_pre_insert_shop_order_object', [ $this, 'mark_rest_order_as_parent' ], 10, 3 );
-        add_action( 'woocommerce_rest_insert_shop_order_object', [ $this, 'split_rest_order' ] );
+        add_action( 'woocommerce_rest_insert_shop_order_object', [ $this, 'split_rest_order' ], 10, 3 );
 
         // order table synced for WooCommerce update order meta
         add_action( 'woocommerce_checkout_update_order_meta', 'dokan_sync_insert_order', 20 );
@@ -589,12 +589,24 @@ class Hooks {
      * Split an order saved through the REST API.
      *
      * @since 5.3.9
+     * @since DOKAN_SINCE An update keeps the existing sub-orders.
      *
-     * @param WC_Order $order
+     * @param WC_Order              $order
+     * @param \WP_REST_Request|null $request
+     * @param bool                  $creating
      *
      * @return void
      */
-    public function split_rest_order( $order ) {
+    public function split_rest_order( $order, $request = null, $creating = true ) {
+        if ( ! $creating && dokan()->order->get_child_orders( $order ) ) {
+            // Like WooCommerce, an update edits the order in place: sub-orders keep their ID, status and notes, and are recalculated only for item or address changes.
+            $recalculate = isset( $request['line_items'] ) || isset( $request['billing'] ) || isset( $request['shipping'] );
+
+            dokan()->order->update_sub_orders( $order, $recalculate );
+
+            return;
+        }
+
         dokan()->order->maybe_split_orders( $order->get_id() );
     }
 
