@@ -143,11 +143,10 @@ class VendorsQuery extends AbstractVendorAbility {
             'status' => [ $status ],
         ];
 
-        $user_field_matches = dokan()->vendor->get_vendors( $args + [ 'search' => '*' . $search . '*' ] );
-
-        // WordPress would require both to match in one query, so the store name is searched on its own.
-        $store_name_matches = dokan()->vendor->get_vendors(
-            $args + [
+        $user_field_args = array_merge( $args, [ 'search' => '*' . $search . '*' ] );
+        $store_name_args = array_merge(
+            $args,
+            [
                 'meta_query' => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
                     [
                         'key'     => 'dokan_store_name',
@@ -157,6 +156,10 @@ class VendorsQuery extends AbstractVendorAbility {
                 ],
             ]
         );
+
+        // WordPress would require both to match in one query, so the store name is searched on its own.
+        $user_field_matches = dokan()->vendor->get_vendors( $user_field_args );
+        $store_name_matches = dokan()->vendor->get_vendors( $store_name_args );
 
         $matches = array_unique( array_map( 'absint', array_merge( $user_field_matches, $store_name_matches ) ) );
 
