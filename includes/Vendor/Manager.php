@@ -452,10 +452,8 @@ class Manager {
             $vendor->set_phone( $data['phone'] );
         }
 
-        if ( isset( $data['show_email'] ) && dokan_validate_boolean( $data['show_email'] ) ) {
-            $vendor->set_show_email( 'yes' );
-        } else {
-            $vendor->set_show_email( 'no' );
+        if ( isset( $data['show_email'] ) ) {
+            $vendor->set_show_email( dokan_validate_boolean( $data['show_email'] ) ? 'yes' : 'no' );
         }
 
         if ( isset( $data['gravatar_id'] ) && is_numeric( $data['gravatar_id'] ) ) {
@@ -467,11 +465,12 @@ class Manager {
         }
 
         // for backward compatibility we'll allow both `enable_tnc` and `toc_enabled` to set store trams and condition settings
-        if ( ( isset( $data['enable_tnc'] ) && dokan_validate_boolean( $data['enable_tnc'] ) )
-            || ( isset( $data['toc_enabled'] ) && dokan_validate_boolean( $data['toc_enabled'] ) ) ) {
-            $vendor->set_enable_tnc( 'on' );
-        } else {
-            $vendor->set_enable_tnc( 'off' );
+        if ( isset( $data['enable_tnc'] ) || isset( $data['toc_enabled'] ) ) {
+            if ( dokan_validate_boolean( $data['enable_tnc'] ?? false ) || dokan_validate_boolean( $data['toc_enabled'] ?? false ) ) {
+                $vendor->set_enable_tnc( 'on' );
+            } else {
+                $vendor->set_enable_tnc( 'off' );
+            }
         }
 
         if ( ! empty( $data['store_tnc'] ) ) {

@@ -265,8 +265,12 @@ class Rewrites {
             if ( ! empty( $store_name ) ) {
                 $seller = get_user_by( 'slug', $store_name );
 
-                //redirect to 404 if no seller found
-                if ( ! $seller ) {
+                if ( ! $seller || ! dokan_is_user_seller( $seller->ID ) ) {
+                    return get_404_template();
+                }
+
+                $vendor = dokan()->vendor->get( $seller->ID );
+                if ( ! $vendor->toc_enabled() ) {
                     return get_404_template();
                 }
 
