@@ -321,6 +321,20 @@ class Hooks {
         // escaping keyword
         $keyword_escaped = '%' . $wpdb->esc_like( $keyword ) . '%';
 
+        $visibility_terms = wc_get_product_visibility_term_ids();
+        $exclude_term_ids = [ $visibility_terms['exclude-from-search'] ];
+
+        if ( 'yes' === get_option( 'woocommerce_hide_out_of_stock_items' ) ) {
+            $exclude_term_ids[] = $visibility_terms['outofstock'];
+        }
+
+        $exclude_placeholders = implode( ',', array_fill( 0, count( $exclude_term_ids ), '%d' ) );
+
+        $query_args   = array_merge(
+            [ $keyword_escaped, $keyword_escaped, $keyword_escaped, $store_id ],
+            $exclude_term_ids
+        );
+
         $querystr = $wpdb->prepare(
             "SELECT DISTINCT posts.ID
                 FROM $wpdb->posts as posts, $wpdb->postmeta as postmeta
@@ -335,11 +349,12 @@ class Hooks {
                 AND posts.post_status = 'publish'
                 AND posts.post_type   = 'product'
                 AND posts.post_author = %d
+                AND posts.ID NOT IN (
+                    SELECT object_id FROM $wpdb->term_relationships
+                    WHERE term_taxonomy_id IN ($exclude_placeholders)
+                )
                 ORDER BY posts.post_date DESC LIMIT 100",
-            $keyword_escaped,
-            $keyword_escaped,
-            $keyword_escaped,
-            $store_id
+            ...$query_args
         );
 
         $query_results = apply_filters( 'dokan_store_product_search_results', $wpdb->get_results( $querystr ), $store_id, $keyword ); // phpcs:ignore
@@ -351,7 +366,8 @@ class Hooks {
 
         foreach ( $query_results as $result ) {
             $product    = wc_get_product( $result->ID );
-            $price      = wc_price( $product->get_price() );
+            $regular_price = $product->get_regular_price();
+            $price         = wc_price( '' !== $regular_price ? $regular_price : $product->get_price() );
             $price_sale = $product->get_sale_price();
             $stock      = $product->get_stock_status();
             $sku        = $product->get_sku();
@@ -437,8 +453,9 @@ class Hooks {
             <form class="dokan-store-products-ordeby" method="get">
                 <input type="text" name="product_name" class="product-name-search dokan-store-products-filter-search"
                         placeholder="<?php esc_attr_e( 'Enter product name', 'dokan-lite' ); ?>" autocomplete="off"
+                        value="<?php echo isset( $_GET['product_name'] ) ? esc_attr( wc_clean( wp_unslash( $_GET['product_name'] ) ) ) : ''; ?>"
                         data-store_id="<?php echo esc_attr( $store_id ); ?>">
-                <div id="dokan-store-products-search-result" class="dokan-ajax-store-products-search-result"></div>
+                <div id="dokan-store-products-search-result" class="dokan-ajax-store-products-search-result" role="listbox" aria-live="polite"></div>
                 <input type="submit" name="search_store_products" class="search-store-products dokan-btn-theme"
                         value="<?php esc_attr_e( 'Search', 'dokan-lite' ); ?>">
 
