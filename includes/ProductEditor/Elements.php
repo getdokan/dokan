@@ -92,6 +92,13 @@ class Elements {
     const DOWNLOADS = 'downloads';
     const DOWNLOAD_LIMIT = 'download_limit';
     const DOWNLOAD_EXPIRY = 'download_expiry';
+
+    /**
+     * Fields where a blank value means "no limit".
+     *
+     * @since DOKAN_SINCE
+     */
+    const UNLIMITED_WHEN_BLANK = [ self::DOWNLOAD_LIMIT, self::DOWNLOAD_EXPIRY ];
     const EXTERNAL_URL = 'external_url';
     const BUTTON_TEXT = 'button_text';
     const GROUPED_PRODUCTS = 'grouped_products';

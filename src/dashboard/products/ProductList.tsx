@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from '@wordpress/element';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 import { useToast } from '@getdokan/dokan-ui';
 import { addAction, applyFilters, removeAction } from '@wordpress/hooks';
 import { Fill } from '@wordpress/components';
@@ -856,10 +856,38 @@ function ProductList() {
                     }
 
                     try {
-                        await updateProductsStatus(
+                        const saved = await updateProductsStatus(
                             toPublish.map( ( i ) => i.id ),
                             'publish'
                         );
+
+                        // A vendor who can't publish directly is held for review, so don't report those products as published.
+                        const inReview = saved.filter(
+                            ( item ) => item?.status === 'pending'
+                        ).length;
+                        const published = saved.length - inReview;
+
+                        if ( inReview > 0 ) {
+                            toast( {
+                                type: 'info',
+                                title: sprintf(
+                                    /* translators: %d: number of products submitted for review */
+                                    _n(
+                                        '%d product submitted for review.',
+                                        '%d products submitted for review.',
+                                        inReview,
+                                        'dokan-lite'
+                                    ),
+                                    inReview
+                                ),
+                                subtitle: _n(
+                                    'It will be published once the marketplace approves it.',
+                                    'They will be published once the marketplace approves them.',
+                                    inReview,
+                                    'dokan-lite'
+                                ),
+                            } );
+                        }
 
                         if ( skipped > 0 ) {
                             toast( {
@@ -870,15 +898,15 @@ function ProductList() {
                                         '%1$d product(s) published. %2$d product(s) could not be published due to your subscription limit.',
                                         'dokan'
                                     ),
-                                    toPublish.length,
+                                    published,
                                     skipped
                                 ),
                             } );
-                        } else {
+                        } else if ( published > 0 ) {
                             toast( {
                                 type: 'success',
                                 title:
-                                    toPublish.length === 1
+                                    published === 1
                                         ? __(
                                               'Product published successfully.',
                                               'dokan-lite'

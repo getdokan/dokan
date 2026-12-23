@@ -1040,6 +1040,13 @@ class FormSchema {
             }
 
             $value = $this->resolve_field_value( $field['id'], $product );
+
+            // WooCommerce stores "no limit" as -1; the vendor sees it as a blank field.
+            if ( in_array( $field['id'], Elements::UNLIMITED_WHEN_BLANK, true ) && -1 === (int) $value ) {
+                $values[ $field['id'] ] = '';
+                continue;
+            }
+
             $value = $this->format_field_value( $value, $field['variant'] ?? 'text' );
 
             if ( empty( $value ) && isset( $field['value'] ) ) {
@@ -1147,7 +1154,8 @@ class FormSchema {
                 if ( $product->get_status() === 'auto-draft' ) {
                     return '';
                 }
-                return $product->get_name();
+                // Titles are stored with HTML entities, e.g. "&amp;", which a text field would show as typed text.
+                return html_entity_decode( $product->get_name(), ENT_QUOTES, get_bloginfo( 'charset' ) );
             case Elements::CREATE_SCHEDULE_FOR_DISCOUNT:
                 return ! empty( $product->get_date_on_sale_to() ) || ! empty( $product->get_date_on_sale_from() );
             case Elements::DATE_ON_SALE_FROM:

@@ -59,7 +59,7 @@ class ProductAttributeController extends WC_REST_Product_Attributes_V1_Controlle
                     'methods'             => WP_REST_Server::EDITABLE,
                     'callback'            => array( $this, 'update_product_default_attribute' ),
                     'permission_callback' => array( $this, 'update_product_attribute_permissions_check' ),
-                    'args'                => $this->get_product_update_collection_params(),
+                    'args'                => $this->get_product_default_attribute_params(),
                 ),
             )
         );
@@ -291,6 +291,29 @@ class ProductAttributeController extends WC_REST_Product_Attributes_V1_Controlle
                 ],
             ],
         ];
+    }
+
+    /**
+     * Get the params for setting a product's default attributes.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return array
+     */
+    public function get_product_default_attribute_params() {
+        $params     = $this->get_product_update_collection_params();
+        $properties = &$params['attributes']['items']['properties'];
+
+        $properties['option'] = [
+            'description' => __( 'Default attribute value.', 'dokan-lite' ),
+            'type'        => 'string',
+            'context'     => [ 'edit' ],
+        ];
+
+        // Kept for clients that already send `options`; its first value is used when `option` is missing.
+        $properties['options']['required'] = false;
+
+        return $params;
     }
 
     /**

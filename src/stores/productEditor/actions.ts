@@ -219,7 +219,13 @@ export const actions = {
                 }
 
                 if ( productId ) {
-                    const variations = select.getVariations( productId ) || [];
+                    // Only read variations the page already asked for: the selector fetches them, and Lite has no such route.
+                    const variations =
+                        ( select.hasStartedResolution( 'getVariations', [
+                            productId,
+                        ] ) &&
+                            select.getVariations( productId ) ) ||
+                        [];
                     const expandedVariations = variations.filter(
                         ( v: VariationType ) => select.hasForm( v.id )
                     );
