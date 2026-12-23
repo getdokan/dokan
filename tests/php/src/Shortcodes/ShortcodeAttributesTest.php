@@ -78,10 +78,11 @@ class ShortcodeAttributesTest extends DokanTestCase {
         add_action( 'pre_user_query', $capture, 20 );
         do_shortcode( '[dokan-stores orderby="total_orders"]' );
         do_shortcode( '[dokan-stores orderby="total_orders" order="ASC"]' );
+        do_shortcode( '[dokan-stores orderby="total_orders" order="ASC, SLEEP(1)"]' );
         remove_action( 'pre_user_query', $capture, 20 );
 
-        $this->assertContains( 'ORDER BY orders_count DESC', $queries );
-        $this->assertContains( 'ORDER BY orders_count ASC', $queries );
+        // Any other value falls back to DESC and never reaches the SQL.
+        $this->assertSame( [ 'ORDER BY orders_count DESC', 'ORDER BY orders_count ASC', 'ORDER BY orders_count DESC' ], $queries );
     }
 
     public function test_sort_picked_by_the_visitor_ignores_the_stores_order(): void {

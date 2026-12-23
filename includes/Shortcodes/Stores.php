@@ -39,8 +39,13 @@ class Stores extends DokanShortcode {
          */
         $attr   = shortcode_atts( apply_filters( 'dokan_store_listing_per_page', $defaults ), $atts );
         $paged  = (int) is_front_page() ? max( 1, get_query_var( 'page' ) ) : max( 1, get_query_var( 'paged' ) );
-        // A page size of zero or text cannot be paginated, so the default is used and the page still loads.
-        $limit  = (int) $attr['per_page'] ? (int) $attr['per_page'] : $defaults['per_page'];
+        $limit  = (int) $attr['per_page'];
+
+        // Zero or text is not a valid page size, so use the default.
+        if ( ! $limit ) {
+            $limit = $defaults['per_page'];
+        }
+
         $offset = ( $paged - 1 ) * $limit;
 
         // prepare filter data

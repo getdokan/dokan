@@ -24,13 +24,13 @@ class StoreListsFilter {
     private $orderby;
 
     /**
-     * Sort direction, ASC or DESC
+     * Sort direction used in the SQL query, only ever ASC or DESC
      *
      * @since DOKAN_SINCE
      *
      * @var string
      */
-    private $order = 'DESC';
+    protected $order = 'DESC';
 
     /**
      * Boot method
@@ -168,8 +168,9 @@ class StoreListsFilter {
             $args['orderby'] = ( ! array_key_exists( $sort_by, self::sort_by_options() ) ) ? 'most_recent' : $sort_by;
         }
 
-        // The direction set for the listing applies until the visitor picks a sort option, e.g. "Most Recent" always means newest first.
-        $this->order = empty( $request['stores_orderby'] ) && 'ASC' === strtoupper( $args['order'] ?? '' ) ? 'ASC' : 'DESC';
+        // A sort option picked by the visitor is always descending, e.g. "Most Recent" means newest first.
+        $is_ascending = empty( $request['stores_orderby'] ) && 'ASC' === strtoupper( $args['order'] ?? '' );
+        $this->order  = $is_ascending ? 'ASC' : 'DESC';
 
         add_action( 'pre_user_query', array( $this, 'filter_user_query' ), 9 );
 
