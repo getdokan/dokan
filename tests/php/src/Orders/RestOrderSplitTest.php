@@ -145,6 +145,78 @@ class RestOrderSplitTest extends DokanTestCase {
         $this->assertSame( 1, $updated[ $vendor3 ]->get_item_count() );
     }
 
+    public function test_order_details_update_reaches_the_suborders(): void {
+        $order_id = $this->create_rest_order( [ $this->seller_id1, $this->seller_id2 ] )->get_data()['id'];
+        $customer = $this->factory()->user->create( [ 'role' => 'customer' ] );
+
+        $this->put_request(
+            "orders/$order_id",
+            [
+                'customer_id'    => $customer,
+                'customer_note'  => 'Leave at the door',
+                'payment_method' => 'cod',
+                'shipping'       => [ 'address_1' => '9 New Street' ],
+            ]
+        );
+
+        foreach ( $this->get_suborders_by_vendor( $order_id ) as $suborder ) {
+            $this->assertSame( $customer, $suborder->get_customer_id() );
+            $this->assertSame( 'Leave at the door', $suborder->get_customer_note() );
+            $this->assertSame( 'cod', $suborder->get_payment_method() );
+            $this->assertSame( '9 New Street', $suborder->get_shipping_address_1() );
+        }
+
+        $this->assertSame( 3, $this->created_orders );
+    }
+
+    /**
+     * @dataProvider product_changes
+     *
+     * @param bool $delete
+     *
+     * @return void
+     */
+    public function test_item_stays_in_its_suborder_after_its_product_changes( bool $delete ): void {
+        $response = $this->create_rest_order( [ $this->seller_id1, $this->seller_id2 ] );
+        $order_id = $response->get_data()['id'];
+        $items    = $response->get_data()['line_items'];
+
+        if ( $delete ) {
+            wp_delete_post( $items[1]['product_id'], true );
+        } else {
+            wp_update_post(
+                [
+                    'ID'          => $items[1]['product_id'],
+                    'post_author' => $this->factory()->seller->create(),
+                ]
+            );
+        }
+
+        $this->put_request(
+            "orders/$order_id",
+            [
+                'line_items' => [
+                    [
+                        'id'       => $items[0]['id'],
+                        'quantity' => 2,
+                    ],
+                ],
+            ]
+        );
+
+        $suborders = $this->get_suborders_by_vendor( $order_id );
+
+        $this->assertCount( 2, $suborders );
+        $this->assertCount( 1, $suborders[ $this->seller_id2 ]->get_items() );
+    }
+
+    public function product_changes(): array {
+        return [
+            'deleted'                 => [ true ],
+            'moved to another vendor' => [ false ],
+        ];
+    }
+
     /**
      * Get the Suborders of an order, keyed by vendor.
      *

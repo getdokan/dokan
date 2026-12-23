@@ -599,10 +599,10 @@ class Hooks {
      */
     public function split_rest_order( $order, $request = null, $creating = true ) {
         if ( ! $creating && dokan()->order->get_child_orders( $order ) ) {
-            // Like WooCommerce, an update edits the items in place, so vendors keep their sub-order's ID, status and notes.
-            if ( isset( $request['line_items'] ) ) {
-                dokan()->order->update_sub_orders( $order );
-            }
+            // Like WooCommerce, an update edits the order in place: sub-orders keep their ID, status and notes, and are recalculated only for item or address changes.
+            $recalculate = isset( $request['line_items'] ) || isset( $request['billing'] ) || isset( $request['shipping'] );
+
+            dokan()->order->update_sub_orders( $order, $recalculate );
 
             return;
         }

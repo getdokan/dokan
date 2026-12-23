@@ -1017,71 +1017,92 @@ class Manager {
     }
 
     /**
-     * Copy a parent order's line items to its existing sub-orders, and create a sub-order for a newly added vendor.
+     * Copy a parent order's details to its existing sub-orders, and its line items when they are to be updated too.
      *
      * @since DOKAN_SINCE
      *
      * @param WC_Order $parent_order
+     * @param bool     $update_items Whether the line items and totals are updated as well.
      *
      * @return void
      */
-    public function update_sub_orders( WC_Order $parent_order ): void {
-        $vendors = dokan_get_sellers_by( $parent_order );
+    public function update_sub_orders( WC_Order $parent_order, bool $update_items = true ): void {
+        $details    = wp_array_slice_assoc( $parent_order->get_data(), [ 'customer_id', 'billing', 'shipping', 'customer_note', 'payment_method', 'payment_method_title' ] );
+        $sub_orders = [];
 
         foreach ( $this->get_child_orders( $parent_order ) as $sub_order ) {
-            $seller_id = (int) $sub_order->get_meta( '_dokan_vendor_id' );
+            // Vendors ship and get paid from the sub-order, so it follows the order's customer, addresses and payment method.
+            $sub_order->set_props( $details );
 
-            $this->update_line_items( $sub_order, $vendors[ $seller_id ] ?? [] );
-            unset( $vendors[ $seller_id ] );
+            $sub_orders[ (int) $sub_order->get_meta( '_dokan_vendor_id' ) ] = $sub_order;
         }
 
-        foreach ( $vendors as $seller_id => $seller_products ) {
-            $this->create_sub_order( $parent_order, $seller_id, $seller_products );
+        if ( $update_items ) {
+            $this->update_line_items( $sub_orders, $parent_order );
+        }
+
+        foreach ( $sub_orders as $sub_order ) {
+            if ( $update_items ) {
+                $sub_order->calculate_totals();
+            } elseif ( $sub_order->get_changes() ) {
+                $sub_order->save();
+            }
         }
     }
 
     /**
-     * Update a sub-order's line items to match its vendor's items on the parent order.
+     * Update the sub-orders' line items to match the parent order's, and create a sub-order for a newly added vendor.
      *
      * @since DOKAN_SINCE
      *
-     * @param WC_Order                 $sub_order
-     * @param \WC_Order_Item_Product[] $products
+     * @param WC_Order[] $sub_orders   Sub-orders keyed by vendor ID.
+     * @param WC_Order   $parent_order
      *
      * @return void
      */
-    private function update_line_items( WC_Order $sub_order, array $products ): void {
-        $props     = [ 'name', 'product_id', 'variation_id', 'quantity', 'tax_class', 'subtotal', 'subtotal_tax', 'total', 'total_tax', 'taxes' ];
-        $new_items = [];
+    private function update_line_items( array $sub_orders, WC_Order $parent_order ): void {
+        $props        = [ 'name', 'product_id', 'variation_id', 'quantity', 'tax_class', 'subtotal', 'subtotal_tax', 'total', 'total_tax', 'taxes' ];
+        $parent_items = $parent_order->get_items();
+        $new_items    = $parent_items;
 
-        foreach ( $products as $product ) {
-            $new_items[ $product->get_id() ] = $product;
+        foreach ( $sub_orders as $sub_order ) {
+            foreach ( $sub_order->get_items() as $item_id => $item ) {
+                $parent_item_id = (int) $item->get_meta( '_dokan_parent_order_item_id' );
+                $parent_item    = $parent_items[ $parent_item_id ] ?? null;
+
+                // An item leaves its sub-order only when the order no longer has it, so a sale stays with its vendor after the product is deleted or moved.
+                if ( ! $parent_item ) {
+                    $sub_order->remove_item( $item_id );
+                    continue;
+                }
+
+                $item->set_props( wp_array_slice_assoc( $parent_item->get_data(), $props ) );
+
+                // WooCommerce already adjusted the stock on the parent item, so only its count is copied.
+                $reduced_stock = $parent_item->get_meta( '_reduced_stock' );
+                if ( '' !== $reduced_stock ) {
+                    $item->update_meta_data( '_reduced_stock', $reduced_stock );
+                }
+
+                $item->save();
+                unset( $new_items[ $parent_item_id ] );
+            }
         }
 
-        foreach ( $sub_order->get_items() as $item_id => $item ) {
-            $parent_item_id = (int) $item->get_meta( '_dokan_parent_order_item_id' );
-            $parent_item    = $new_items[ $parent_item_id ] ?? null;
+        foreach ( dokan_get_sellers_by( $parent_order ) as $seller_id => $seller_items ) {
+            // Only items no sub-order has yet are added, to their vendor's sub-order or to a new one.
+            $seller_items = array_filter( $seller_items, fn( $item ) => isset( $new_items[ $item->get_id() ] ) );
 
-            if ( ! $parent_item ) {
-                $sub_order->remove_item( $item_id );
+            if ( ! $seller_items ) {
                 continue;
             }
 
-            $item->set_props( wp_array_slice_assoc( $parent_item->get_data(), $props ) );
-
-            // WooCommerce already adjusted the stock on the parent item, so only its count is copied.
-            $reduced_stock = $parent_item->get_meta( '_reduced_stock' );
-            if ( '' !== $reduced_stock ) {
-                $item->update_meta_data( '_reduced_stock', $reduced_stock );
+            if ( isset( $sub_orders[ $seller_id ] ) ) {
+                $this->create_line_items( $sub_orders[ $seller_id ], $seller_items );
+            } else {
+                $this->create_sub_order( $parent_order, $seller_id, $seller_items );
             }
-
-            $item->save();
-            unset( $new_items[ $parent_item_id ] );
         }
-
-        $this->create_line_items( $sub_order, $new_items );
-
-        $sub_order->calculate_totals();
     }
 
     /**
