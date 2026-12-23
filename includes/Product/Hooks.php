@@ -247,9 +247,17 @@ class Hooks {
      * @return mixed
      */
     public function keep_vendor_to_own_products_on_wc_rest( $response, $handler, $request ) {
-        $is_read = in_array( $request->get_method(), [ 'GET', 'HEAD' ], true );
+        $controller = is_array( $handler['callback'] ?? null ) ? $handler['callback'][0] : null;
+        $method     = $controller ? (string) $handler['callback'][1] : '';
 
-        if ( $is_read || is_wp_error( $response ) || ! preg_match( '#^/wc/v\d+/products/(\d+)/(variations|duplicate)\b#', $request->get_route(), $route ) ) {
+        // WooCommerce serves these controllers under several namespaces and in any letter case, so the handler decides, not the path.
+        $is_variation_route = is_a( $controller, 'WC_REST_Product_Variations_V2_Controller' ) || is_a( $controller, 'WC_REST_Product_Variations_V1_Controller' );
+        $is_duplicate_route = is_a( $controller, 'WC_REST_Products_Controller' ) && 'duplicate_product' === $method;
+        // Dokan's own controllers extend WooCommerce's and check the vendor themselves.
+        $is_dokan_route = is_object( $controller ) && 0 === strpos( get_class( $controller ), 'WeDevs\\' );
+        $is_read        = in_array( $request->get_method(), [ 'GET', 'HEAD' ], true );
+
+        if ( is_wp_error( $response ) || $is_read || $is_dokan_route || ! ( $is_variation_route || $is_duplicate_route ) ) {
             return $response;
         }
 
@@ -258,10 +266,10 @@ class Hooks {
             return $response;
         }
 
-        $is_variation_route = 'variations' === $route[2];
-        $variation_id       = $is_variation_route ? absint( $request['id'] ) : 0;
+        $id_key       = $is_variation_route ? 'product_id' : 'id';
+        $variation_id = $is_variation_route ? absint( $request['id'] ) : 0;
         // WooCommerce reads the product from the body or the query string before the URL, so each one has to be the vendor's.
-        $post_ids = [ absint( $route[1] ), absint( $request[ $is_variation_route ? 'product_id' : 'id' ] ) ];
+        $post_ids = [ absint( $request->get_url_params()[ $id_key ] ?? 0 ), absint( $request[ $id_key ] ) ];
 
         if ( $variation_id ) {
             // A variation belongs to its own product, whichever product the request names next to it.
@@ -280,7 +288,7 @@ class Hooks {
         }
 
         // New variations start blank for a vendor, as they do on Dokan's own route.
-        if ( 'generate' === basename( $request->get_route() ) ) {
+        if ( 'generate' === $method ) {
             unset( $request['default_values'], $request['meta_data'] );
         }
 

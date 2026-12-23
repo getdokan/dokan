@@ -175,6 +175,9 @@ class VariableProductTest extends DokanTestCase {
             [ 'DELETE', "/wc/v3/products/{$this->product_id}/variations/{$this->variation_id}", [] ],
             [ 'POST', "/wc/v3/products/{$this->product_id}/variations/generate", [] ],
             [ 'POST', "/wc/v3/products/{$this->product_id}/duplicate", [] ],
+            // WordPress matches a route in any letter case.
+            [ 'POST', "/WC/V3/products/{$this->product_id}/variations", [ 'regular_price' => '1' ] ],
+            [ 'POST', "/wc/v3/products/{$this->product_id}/DUPLICATE", [] ],
         ];
 
         foreach ( $requests as [ $method, $route, $body ] ) {
@@ -189,7 +192,7 @@ class VariableProductTest extends DokanTestCase {
         $this->assertSame( '10', wc_get_product( $this->variation_id )->get_regular_price() );
 
         // Their own product stays open to them, and its new variations take no values from the request.
-        $request = new \WP_REST_Request( 'POST', "/wc/v3/products/{$own_product_id}/variations/generate" );
+        $request = new \WP_REST_Request( 'POST', "/wc/v3/products/{$own_product_id}/variations/GENERATE" );
         $request->set_header( 'content-type', 'application/json' );
         $request->set_body( wp_json_encode( [ 'default_values' => [ 'regular_price' => '5' ] ] ) );
 
