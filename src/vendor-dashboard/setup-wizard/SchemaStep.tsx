@@ -12,14 +12,13 @@ import {
     qualifyDependencyKeys,
     rekeyServerErrors,
 } from '@src/dashboard/settings/shared/server-errors';
-import decodeLabels from './decode-labels';
 import WizardFooter from './WizardFooter';
 import type { WizardPayload } from './types';
 
 // Renders any step with a schema. A step without an endpoint has nothing to save.
 export default function SchemaStep( { payload }: { payload: WizardPayload } ) {
     const [ schema ] = useState< SettingsElement[] >( () =>
-        qualifyDependencyKeys( decodeLabels( payload.schema ?? [] ) )
+        qualifyDependencyKeys( payload.schema ?? [] )
     );
     const [ saving, setSaving ] = useState< boolean >( false );
     const saveRef = useRef< ( () => void ) | null >( null );

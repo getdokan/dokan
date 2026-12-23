@@ -34,6 +34,11 @@ class SetupWizardCompat {
             $bag[ (string) $field['legacy_post_key'] ] = array_key_exists( $field_id, $sanitized ) ? $sanitized[ $field_id ] : ( $field['value'] ?? null );
         }
 
+        // A Pro version without the wizard's category field resets the store category when the key is missing.
+        if ( ! isset( $bag['dokan_store_categories'] ) && taxonomy_exists( 'store_category' ) ) {
+            $bag['dokan_store_categories'] = wp_get_object_terms( $vendor_id, 'store_category', [ 'fields' => 'ids' ] );
+        }
+
         $this->fire( 'dokan_seller_wizard_store_field_save', $vendor_id, $bag );
     }
 

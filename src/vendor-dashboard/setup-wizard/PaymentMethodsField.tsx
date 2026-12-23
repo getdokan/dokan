@@ -2,6 +2,7 @@ import { useState } from '@wordpress/element';
 import type { ChangeEvent } from 'react';
 import { __ } from '@wordpress/i18n';
 import { decodeEntities } from '@wordpress/html-entities';
+import { isEmail } from '@wordpress/url';
 import {
     useSettings,
     Input,
@@ -49,6 +50,29 @@ const PaymentMethodsField = ( { element }: { element: SettingsElement } ) => {
             },
         } );
     };
+
+    // The server returns one error for the whole list, so find the email it is about.
+    const isBadEmail = (
+        gateway: GatewayConfig,
+        field: GatewayFieldConfig
+    ) => {
+        const current = String( value[ gateway.id ]?.[ field.key ] ?? '' );
+
+        return (
+            !! element.validationError &&
+            'email' === field.key &&
+            '' !== current &&
+            ! isEmail( current )
+        );
+    };
+    // A closed row hides its fields, so the error then stays below the list.
+    const errorIsInline = gateways.some(
+        ( gateway ) =>
+            open[ gateway.id ] &&
+            ( gateway.fields || [] ).some( ( field ) =>
+                isBadEmail( gateway, field )
+            )
+    );
 
     const renderControl = (
         gateway: GatewayConfig,
@@ -130,6 +154,17 @@ const PaymentMethodsField = ( { element }: { element: SettingsElement } ) => {
                     { field.required && <RequiredBadge /> }
                 </span>
                 { renderControl( gateway, field, id, current ) }
+                { isBadEmail( gateway, field ) && (
+                    <span
+                        className="text-xs font-normal text-red-500"
+                        role="alert"
+                    >
+                        { __(
+                            'Please enter a valid email address.',
+                            'dokan-lite'
+                        ) }
+                    </span>
+                ) }
             </label>
         );
     };
@@ -244,7 +279,7 @@ const PaymentMethodsField = ( { element }: { element: SettingsElement } ) => {
                 </div>
             ) ) }
 
-            { element.validationError && (
+            { element.validationError && ! errorIsInline && (
                 <p
                     className="m-0 border-t border-gray-200 px-4 py-3 text-sm whitespace-pre-line text-red-500"
                     role="alert"

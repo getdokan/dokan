@@ -491,6 +491,17 @@ body.dokan-vendor-setup-wizard.dokan-vsw {
             overflow: hidden;
         }
 
+        // A step printed by PHP (an add-on, a Pro version without the React step) has no scroller of its own.
+        .wc-setup-content:not(:has(#dokan-setup-wizard-step)) {
+            display: block;
+            padding: 32px;
+            overflow-y: auto;
+
+            @media (max-width: 640px) {
+                padding: 20px;
+            }
+        }
+
         #dokan-setup-wizard-step {
             display: flex;
             flex-direction: column;

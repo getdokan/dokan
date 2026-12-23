@@ -712,6 +712,33 @@ class VendorOnboardingControllerTest extends DokanTestCase {
     }
 
     /**
+     * Without a category field in the schema, the legacy handler gets the vendor's current store categories.
+     *
+     * @test
+     */
+    public function store_save_replays_the_current_store_categories() {
+        wp_set_current_user( $this->seller_id1 );
+
+        register_taxonomy( 'store_category', 'dokan_seller' );
+        $term_id = self::factory()->term->create( [ 'taxonomy' => 'store_category' ] );
+        wp_set_object_terms( $this->seller_id1, [ $term_id ], 'store_category' );
+
+        $seen = null;
+        add_action(
+            'dokan_seller_wizard_store_field_save',
+            function () use ( &$seen ) {
+                // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Asserting the compat bag verbatim.
+                $seen = $_POST['dokan_store_categories'] ?? null;
+            }
+        );
+
+        $this->assertSame( 200, $this->dispatch_put( [ 'address' => $this->owned_field_values()['address'] ] )->get_status() );
+        $this->assertSame( [ $term_id ], $seen );
+
+        unregister_taxonomy( 'store_category' );
+    }
+
+    /**
      * Quotes in payment details are saved as typed, also after a later store save.
      *
      * @test

@@ -99,13 +99,15 @@ export class VendorSetupWizardPage {
     // Pro adds a Verification step when its module has an enabled method; Lite goes straight to Ready.
     async skipVerificationIfShown(): Promise<void> {
         if (/step=verifications/.test(this.page.url())) {
-            await this.page.getByRole('button', { name: 'Skip', exact: true }).click();
+            // A Pro version without the React step prints its own page, which ends in a Continue link.
+            await this.page.getByRole('button', { name: 'Skip', exact: true }).or(this.page.getByRole('link', { name: 'Continue', exact: true })).click();
         }
         await expect(this.page).toHaveURL(/step=next_steps/);
     }
 
     async goBackToPayment(): Promise<void> {
-        await this.goBack();
+        // The browser's Back: the Ready card and an older Pro's verification page have no Back button.
+        await this.page.goBack();
         await expect(this.page.getByRole('heading', { name: 'Payment', exact: true })).toBeVisible();
     }
 
@@ -152,10 +154,6 @@ export class VendorSetupWizardPage {
     // Total is left open: Pro adds steps (verification), so only the position is pinned.
     async expectStepRail(position: number): Promise<void> {
         await expect(this.page.getByText(new RegExp(`Step ${position} of \\d+`))).toBeVisible();
-    }
-
-    async goBack(): Promise<void> {
-        await this.page.getByRole('button', { name: 'Back' }).click();
     }
 
     // The SPA keeps the URL honest without a page load: the marker survives a step change.
