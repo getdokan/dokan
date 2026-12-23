@@ -268,6 +268,8 @@ abstract class AbstractStep extends Settings implements StepInterface, Hookable 
         $allowed = array_flip( $this->get_field_ids() );
         $slice   = is_array( $data ) ? array_intersect_key( $data, $allowed ) : [];
 
+        $slice = $this->sanitize_values( $slice );
+
         dokan_get_container()
             ->get( SettingsRepository::class )
             ->update( $slice );
@@ -278,6 +280,33 @@ abstract class AbstractStep extends Settings implements StepInterface, Hookable 
         $this->mark_as_complete();
 
         return true;
+    }
+
+    /**
+     * @since DOKAN_SINCE
+     *
+     * @param array $values canonical_field_id => value map.
+     *
+     * @return array
+     */
+    protected function sanitize_values( array $values ): array {
+        if ( isset( $values['withdraw_limit'] ) ) {
+            $limit = $values['withdraw_limit'];
+            $values['withdraw_limit'] = is_numeric( $limit ) && (float) $limit >= 0
+                ? wc_format_decimal( $limit )
+                : 0;
+        }
+
+        if ( isset( $values['admin_commission'] ) && is_array( $values['admin_commission'] ) ) {
+            if ( isset( $values['admin_commission']['admin_percentage'] ) ) {
+                $pct = (float) $values['admin_commission']['admin_percentage'];
+                if ( $pct < 0 || $pct > 100 ) {
+                    $values['admin_commission']['admin_percentage'] = '';
+                }
+            }
+        }
+
+        return $values;
     }
 
     /**
