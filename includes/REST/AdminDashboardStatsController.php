@@ -414,9 +414,11 @@ class AdminDashboardStatsController extends DokanBaseAdminController {
                     continue;
                 }
 
+                $shop_name = $vendor_info->get_shop_name();
+
                 $result[] = [
                     'rank'             => ++$rank,
-                    'vendor_name'      => $vendor_info->get_shop_name(),
+                    'vendor_name'      => $shop_name ?: $vendor_info->get_name(),
                     'total_earning'    => (float) $vendor['total_earning'],
                     'total_orders'     => (int) $vendor['total_orders'],
                     'total_commission' => (float) $vendor['total_commission'],
@@ -439,33 +441,34 @@ class AdminDashboardStatsController extends DokanBaseAdminController {
      * @return array
      */
     public function get_most_reviewed_products() {
-        // Get products with the most reviews
         $products = wc_get_products(
             [
-                'limit'      => 5,
-                'orderby'    => 'comment_count',
-                'order'      => 'DESC',
-                'status'     => 'publish',
-                'meta_query' => [ // phpcs:ignore
-                    [
-                        'key'     => '_wc_review_count',
-                        'value'   => 0,
-                        'compare' => '>',
-                        'type'    => 'NUMERIC',
-                    ],
-                ],
+                'limit'              => 20,
+                'orderby'            => 'comment_count',
+                'order'              => 'DESC',
+                'status'             => 'publish',
+                'catalog_visibility' => 'visible',
             ]
         );
 
         $result = [];
         if ( ! empty( $products ) ) {
-            foreach ( $products as $key => $product ) {
+            $rank = 0;
+            foreach ( $products as $product ) {
+                if ( $product->get_review_count() < 1 ) {
+                    continue;
+                }
+
                 $result[] = [
-                    'rank'          => $key + 1,
+                    'rank'          => ++$rank,
                     'product_id'    => $product->get_id(),
                     'product_title' => $product->get_name(),
                     'review_count'  => $product->get_review_count(),
                 ];
+
+                if ( $rank >= 5 ) {
+                    break;
+                }
             }
         }
 
@@ -683,9 +686,9 @@ class AdminDashboardStatsController extends DokanBaseAdminController {
         $current_month_start = dokan_current_datetime()->modify( "$year-$month-01" )->format( 'Y-m-01' );
 
         if ( $is_current_running_month ) {
-            $current_month_end = $current_datetime->format( 'Y-m-d' );
+            $current_month_end = $current_datetime->format( 'Y-m-d 23:59:59' );
         } else {
-            $current_month_end = dokan_current_datetime()->modify( "$year-$month-01" )->format( 'Y-m-t' );
+            $current_month_end = dokan_current_datetime()->modify( "$year-$month-01" )->format( 'Y-m-t 23:59:59' );
         }
 
         // Calculate the start and end dates for the previous month
@@ -698,9 +701,9 @@ class AdminDashboardStatsController extends DokanBaseAdminController {
             $days_in_previous_month = (int) $previous_month_datetime->format( 't' );
             $target_day = min( $current_day, $days_in_previous_month );
 
-            $previous_month_end = sprintf( '%04d-%02d-%02d', $previous_month_year, $previous_month_num, $target_day );
+            $previous_month_end = sprintf( '%04d-%02d-%02d 23:59:59', $previous_month_year, $previous_month_num, $target_day );
         } else {
-            $previous_month_end = dokan_current_datetime()->modify( "$year-$month-01 -1 month" )->format( 'Y-m-t' );
+            $previous_month_end = dokan_current_datetime()->modify( "$year-$month-01 -1 month" )->format( 'Y-m-t 23:59:59' );
         }
 
         return apply_filters(

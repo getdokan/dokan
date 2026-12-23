@@ -97,8 +97,12 @@ class AdminReportController extends DokanRESTAdminController {
         $to        = isset( $params['to'] ) ? sanitize_text_field( $params['to'] ) : '';
         $seller_id = isset( $params['seller_id'] ) ? (int) $params['seller_id'] : '';
 
-        $start_date    = new DateTime( $from );
-        $end_date      = new DateTime( $to );
+        try {
+            $start_date = new DateTime( $from );
+            $end_date   = new DateTime( $to );
+        } catch ( \Exception $e ) {
+            return new \WP_Error( 'invalid_date', __( 'Invalid date format.', 'dokan-lite' ), [ 'status' => 400 ] );
+        }
 
         $date_modifier = $start_date->diff( $end_date )->m >= 11 ? '+1 month' : '+1 day';
         $group_by      = $date_modifier === '+1 month' ? 'month' : 'day';
