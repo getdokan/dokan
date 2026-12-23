@@ -325,7 +325,7 @@ class StoreController extends WP_REST_Controller {
         $args = apply_filters( 'dokan_rest_get_stores_args', $args, $request );
 
         if ( ! empty( $args['search'] ) ) {
-            $args['include'] = $this->search_store_ids( $args, sanitize_text_field( $params['search'] ) );
+            $args['include'] = $this->search_store_ids( $args );
             unset( $args['search'], $args['search_columns'] );
         }
 
@@ -349,12 +349,11 @@ class StoreController extends WP_REST_Controller {
      *
      * @since DOKAN_SINCE
      *
-     * @param array  $args        Listing arguments, with the user field search in `search` and `search_columns`.
-     * @param string $search_text Text to find in the store name.
+     * @param array $args Listing arguments, with the user field search in `search` and `search_columns`.
      *
      * @return int[]
      */
-    protected function search_store_ids( array $args, string $search_text ): array {
+    protected function search_store_ids( array $args ): array {
         $args['fields'] = 'ID';
         $args['number'] = -1;
         $args['offset'] = 0;
@@ -362,10 +361,11 @@ class StoreController extends WP_REST_Controller {
         $user_field_matches = dokan()->vendor->get_vendors( $args );
 
         // WordPress would require both to match in one query, so the store name is searched on its own.
+        $store_name = trim( $args['search'], '*' );
         unset( $args['search'], $args['search_columns'] );
         $args['meta_query'][] = [
             'key'     => 'dokan_store_name',
-            'value'   => $search_text,
+            'value'   => $store_name,
             'compare' => 'LIKE',
         ];
 
