@@ -69,9 +69,9 @@ const DokanAI = ( { className, value, onChange }: DokanAIProps ) => {
         if ( value ) {
             setResponseHistory( value );
             const hasContent =
-                value.post_title.length > 0 ||
-                value.post_content.length > 0 ||
-                value.post_excerpt.length > 0;
+                value.post_title.some( ( s ) => s.trim() !== '' ) ||
+                value.post_content.some( ( s ) => s.trim() !== '' ) ||
+                value.post_excerpt.some( ( s ) => s.trim() !== '' );
             setIsEditMode( hasContent );
             setPrompt( value.post_title?.[ 0 ] || '' );
             resetIndex();
@@ -321,9 +321,9 @@ const DokanAI = ( { className, value, onChange }: DokanAIProps ) => {
 
     useEffect( () => {
         const hasContent =
-            responseHistory.post_title.length > 0 ||
-            responseHistory.post_content.length > 0 ||
-            responseHistory.post_excerpt.length > 0;
+            responseHistory.post_title.some( ( s ) => s.trim() !== '' ) ||
+            responseHistory.post_content.some( ( s ) => s.trim() !== '' ) ||
+            responseHistory.post_excerpt.some( ( s ) => s.trim() !== '' );
 
         setIsEditMode( hasContent );
     }, [
