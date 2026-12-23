@@ -134,13 +134,14 @@ class VendorsQuery extends AbstractVendorAbility {
      * @param string $search Text to look for.
      * @param string $status One of `approved`, `pending`, `all`.
      *
-     * @return int[] Vendor IDs; `[ 0 ]` when nothing matches.
+     * @return array Vendor IDs for the `include` argument, always with 0.
      */
     protected static function search_vendor_ids( string $search, string $status ): array {
         $args = [
-            'fields' => 'ID',
-            'number' => -1,
-            'status' => [ $status ],
+            'fields'      => 'ID',
+            'number'      => -1,
+            'count_total' => false,
+            'status'      => [ $status ],
         ];
 
         $user_field_args = array_merge( $args, [ 'search' => '*' . $search . '*' ] );
@@ -161,10 +162,8 @@ class VendorsQuery extends AbstractVendorAbility {
         $user_field_matches = dokan()->vendor->get_vendors( $user_field_args );
         $store_name_matches = dokan()->vendor->get_vendors( $store_name_args );
 
-        $matches = array_unique( array_map( 'absint', array_merge( $user_field_matches, $store_name_matches ) ) );
-
-        // An empty list would mean "every vendor", so 0 stands for no match.
-        return $matches ? array_values( $matches ) : [ 0 ];
+        // An empty list would mean "every vendor", so 0 is always in it: no user has that ID.
+        return array_merge( [ 0 ], $user_field_matches, $store_name_matches );
     }
 
     /**

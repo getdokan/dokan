@@ -133,7 +133,7 @@ class Server implements Hookable {
             $input = $data['inputSchema'] ?? null;
 
             // Dokan's own tools are named "dokan-..."; another plugin's tool is not changed (ADR-0114).
-            if ( ! $input instanceof \stdClass || 0 !== strpos( (string) ( $data['name'] ?? '' ), 'dokan-' ) || 'object' !== ( $input->type ?? '' ) || [] !== ( $input->default ?? null ) ) {
+            if ( [] !== ( $input->default ?? null ) || 0 !== strpos( $data['name'], 'dokan-' ) ) {
                 continue;
             }
 
