@@ -1,22 +1,22 @@
-import { SimpleInput } from '@getdokan/dokan-ui';
+// eslint-disable-next-line
+import { __experimentalNumberControl as NumberControl } from '@wordpress/components';
 import CustomField, { getValidationError } from './CustomField';
 
 const NumberEdit = ( { data, field, onChange, validity }: any ) => (
     <CustomField field={ field } error={ getValidationError( validity ) }>
-        <SimpleInput
-            input={ {
-                id: field.id,
-                type: 'number',
-                min: 0,
-                placeholder: field.placeholder,
-            } }
+        <NumberControl
+            __next40pxDefaultSize
+            hideLabelFromVision
+            label={ field.rawLabel }
+            id={ field.id }
+            min={ 0 }
+            placeholder={ field.placeholder }
             value={ data[ field.id ] ?? '' }
-            onChange={ ( e ) => {
-                const { value } = e.target;
+            onChange={ ( value = '' ) =>
                 onChange( {
                     [ field.id ]: value === '' ? '' : Number( value ),
-                } );
-            } }
+                } )
+            }
         />
     </CustomField>
 );

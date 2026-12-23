@@ -301,17 +301,16 @@ class ProductAttributeController extends WC_REST_Product_Attributes_V1_Controlle
      * @return array
      */
     public function get_product_default_attribute_params() {
-        $params     = $this->get_product_update_collection_params();
-        $properties = &$params['attributes']['items']['properties'];
+        $params = $this->get_product_update_collection_params();
 
-        $properties['option'] = [
+        $params['attributes']['items']['properties']['option'] = [
             'description' => __( 'Default attribute value.', 'dokan-lite' ),
             'type'        => 'string',
             'context'     => [ 'edit' ],
         ];
 
         // Kept for clients that already send `options`; its first value is used when `option` is missing.
-        $properties['options']['required'] = false;
+        $params['attributes']['items']['properties']['options']['required'] = false;
 
         return $params;
     }

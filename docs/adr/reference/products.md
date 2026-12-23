@@ -343,7 +343,8 @@ Dokan Lite creates **no custom table** for products. Everything lives in WooComm
 | `dokan/v1/products/summary` | GET | `dokan_view_product_status_report` | Status counts |
 | `dokan/v1/products/{id}/related`, `/top_rated`, `/best_selling`, `/featured`, `/latest` | GET | `__return_true` | Public storefront collections |
 | `dokan/v1/products/multistep-categories` | GET | `get_product_permissions_check` | Category tree |
-| `dokan/v2/products` (+ `/filter-by-data`) | GET | `get_product_permissions_check` | v2 listing; non-admins are forced to `author = dokan_get_current_user_id()` |
+| `dokan/v2/products` | GET | `get_product_permissions_check` | v2 listing; non-admins are forced to `author = dokan_get_current_user_id()` |
+| `dokan/v2/products/filter-by-data` | GET | `get_product_permissions_check` | Months the current user has products in (`allDates`), for the listing's date filter |
 | `dokan/v2/products`, `dokan/v2/products/{id}` and the other v1 routes under `dokan/v2` | as v1 | as v1 | `ProductControllerV2::register_routes()` calls the v1 `register_routes()` with the `dokan/v2` namespace (`lite:includes/REST/ProductControllerV2.php::register_routes()`), so create, update and delete exist under v2 too. Its `create_item()` / `update_item()` then re-derive `chosen_product_cat` from the saved terms (`lite:includes/REST/ProductControllerV2.php::create_item()`, `::update_item()`); the posted `chosen_cat` is read from an undefined `$request` inside `::set_chosen_categories()` and is always ignored. |
 | `dokan/v1/blocks/products/{id}` | GET | `get_single_product_permissions_check` | Block-UI product payload (`ProductBlockController`) |
 | `dokan/v1/products/categories` (+ `/tree`, `/{id}`) | GET | `VendorProductCategoriesController::get_items_permissions_check` (`dokandar`) | Vendor-facing category listing |

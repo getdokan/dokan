@@ -865,7 +865,11 @@ function ProductList() {
                         const inReview = saved.filter(
                             ( item ) => item?.status === 'pending'
                         ).length;
-                        const published = saved.length - inReview;
+                        const published = saved.filter(
+                            ( item ) => item?.status === 'publish'
+                        ).length;
+                        // A vendor over the subscription limit gets the product back as a draft.
+                        skipped += saved.length - inReview - published;
 
                         if ( inReview > 0 ) {
                             toast( {

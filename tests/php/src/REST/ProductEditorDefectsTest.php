@@ -109,15 +109,33 @@ class ProductEditorDefectsTest extends DokanTestCase {
         $this->assertStringContainsString( 'not enabled for selling', $response->get_data()['message'] );
     }
 
-    public function test_title_is_shown_without_html_entities(): void {
-        wp_update_post(
-            [
-                'ID'         => $this->product_id,
-                'post_title' => 'Salt &amp; Pepper',
-            ]
-        );
+    /**
+     * @dataProvider titles
+     *
+     * @param string $stored
+     * @param string $shown
+     *
+     * @return void
+     */
+    public function test_title_is_readable_and_unchanged_by_a_save( string $stored, string $shown ): void {
+        global $wpdb;
 
-        $this->assertSame( 'Salt & Pepper', $this->get_field_value( Elements::NAME ) );
+        $wpdb->update( $wpdb->posts, [ 'post_title' => $stored ], [ 'ID' => $this->product_id ] );
+        clean_post_cache( $this->product_id );
+
+        $this->assertSame( $shown, $this->get_field_value( Elements::NAME ) );
+
+        $this->save_product( [ Elements::NAME => $shown ] );
+        $this->assertSame( $stored, get_post_field( 'post_title', $this->product_id, 'raw' ) );
+    }
+
+    public function titles(): array {
+        return [
+            'ampersand'         => [ 'Salt &amp; Pepper', 'Salt & Pepper' ],
+            'less than'         => [ 'Kids &lt;10 years', 'Kids &lt;10 years' ],
+            'text in brackets'  => [ 'Shirt &lt;Large&gt; red', 'Shirt &lt;Large&gt; red' ],
+            'typed entity code' => [ 'Use &amp;lt; here', 'Use &amp;lt; here' ],
+        ];
     }
 
     public function test_unlimited_downloads_are_blank_and_a_cleared_limit_is_unlimited(): void {
@@ -134,7 +152,7 @@ class ProductEditorDefectsTest extends DokanTestCase {
     }
 
     /**
-     * Save the download limit and expiry the way the product editor does.
+     * Save the download limit and expiry of a downloadable product.
      *
      * @param int|string $limit
      * @param int|string $expiry
@@ -142,29 +160,35 @@ class ProductEditorDefectsTest extends DokanTestCase {
      * @return void
      */
     protected function save_download_limits( $limit, $expiry ): void {
-        // The editor sends JSON, and only a JSON body goes through the payload resolver.
+        $this->save_product(
+            [
+                'downloadable'            => true,
+                'downloads'               => [
+                    [
+                        'id'   => '',
+                        'name' => 'File',
+                        'file' => content_url( 'uploads/file.pdf' ),
+                    ],
+                ],
+                Elements::DOWNLOAD_LIMIT  => $limit,
+                Elements::DOWNLOAD_EXPIRY => $expiry,
+            ]
+        );
+    }
+
+    /**
+     * Save the product the way the editor does: only a JSON body goes through the payload resolver.
+     *
+     * @param array $data
+     *
+     * @return void
+     */
+    protected function save_product( array $data ): void {
         $request = new WP_REST_Request( 'PUT', $this->get_route( "products/{$this->product_id}" ) );
         $request->add_header( 'Content-Type', 'application/json' );
-        $request->set_body(
-            wp_json_encode(
-                [
-                    'downloadable'            => true,
-                    'downloads'               => [
-                        [
-                            'id'   => '',
-                            'name' => 'File',
-                            'file' => content_url( 'uploads/file.pdf' ),
-                        ],
-                    ],
-                    Elements::DOWNLOAD_LIMIT  => $limit,
-                    Elements::DOWNLOAD_EXPIRY => $expiry,
-                ]
-            )
-        );
+        $request->set_body( wp_json_encode( $data ) );
 
-        $response = $this->server->dispatch( $request );
-
-        $this->assertSame( 200, $response->get_status() );
+        $this->assertSame( 200, $this->server->dispatch( $request )->get_status() );
     }
 
     /**

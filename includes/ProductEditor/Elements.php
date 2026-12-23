@@ -99,6 +99,7 @@ class Elements {
      * @since DOKAN_SINCE
      */
     const UNLIMITED_WHEN_BLANK = [ self::DOWNLOAD_LIMIT, self::DOWNLOAD_EXPIRY ];
+
     const EXTERNAL_URL = 'external_url';
     const BUTTON_TEXT = 'button_text';
     const GROUPED_PRODUCTS = 'grouped_products';

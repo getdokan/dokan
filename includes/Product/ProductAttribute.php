@@ -321,8 +321,8 @@ class ProductAttribute {
                 $_attribute = $attributes[ $attribute_name ];
 
                 if ( $_attribute['is_variation'] ) {
-                    $value = $attribute['option'] ?? current( (array) ( $attribute['options'] ?? [] ) );
-                    $value = is_scalar( $value ) ? wc_clean( stripslashes( (string) $value ) ) : '';
+                    $option = $attribute['option'] ?? $attribute['options'][0] ?? '';
+                    $value  = is_scalar( $option ) ? wc_clean( stripslashes( $option ) ) : '';
 
                     if ( ! empty( $_attribute['is_taxonomy'] ) ) {
                         // If dealing with a taxonomy, we need to get the slug from the name posted to the API.
