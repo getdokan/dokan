@@ -210,7 +210,12 @@ $next_text        = \WeDevs\Dokan\Blocks\Styles::text( $card['next_text'], __( '
                     ];
                 }
 
+                // The links repeat the visitor's query string, so encode its brackets to keep it from being read as a shortcode.
+                $encode_brackets = static fn( $link ) => str_replace( [ '[', ']' ], [ '%5B', '%5D' ], $link );
+
+                add_filter( 'paginate_links', $encode_brackets, PHP_INT_MAX );
                 $page_links = paginate_links( $pagination_args );
+                remove_filter( 'paginate_links', $encode_brackets, PHP_INT_MAX );
 
                 if ( $page_links ) {
                     $pagination_links = '<div class="pagination-wrap">';
