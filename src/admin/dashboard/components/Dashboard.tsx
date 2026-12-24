@@ -127,6 +127,45 @@ const getAdminRoutes = () => {
     return routes;
 };
 
+/**
+ * Creates the hash router and gives plain hash links a history index.
+ *
+ * WP admin menu links change the hash without the router, so their history entry
+ * has no `idx`. React Router needs it to undo a blocked Back: without it the
+ * undo becomes `history.go( 0 )`, which reloads the page and loses the changes
+ * a `useBlocker` guard was protecting.
+ *
+ * @param routes Route objects for the router.
+ */
+const createIndexedHashRouter = (
+    routes: Parameters< typeof createHashRouter >[ 0 ]
+) => {
+    let lastIndex = 0;
+    let lastUrl = window.location.href;
+    const remember = () => {
+        lastIndex = window.history.state?.idx ?? lastIndex;
+        lastUrl = window.location.href;
+    };
+
+    // Registered before the router's own popstate listener, so the router reads the index set here.
+    window.addEventListener( 'popstate', () => {
+        const state = window.history.state;
+        if ( typeof state?.idx !== 'number' ) {
+            // A hash link adds one entry after the current one; the same URL again replaces the entry.
+            const idx =
+                window.location.href === lastUrl ? lastIndex : lastIndex + 1;
+            window.history.replaceState( { ...state, idx }, '' );
+        }
+        remember();
+    } );
+
+    const router = createHashRouter( routes );
+    remember();
+    router.subscribe( remember );
+
+    return router;
+};
+
 const Dashboard = () => {
     const routes = getAdminRoutes();
 
@@ -143,7 +182,7 @@ const Dashboard = () => {
         };
     } );
 
-    const router = createHashRouter( mapedRoutes );
+    const router = createIndexedHashRouter( mapedRoutes );
 
     return (
         <>
