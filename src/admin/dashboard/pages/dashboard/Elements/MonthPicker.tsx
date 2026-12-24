@@ -95,7 +95,11 @@ function MonthPicker( {
     // Comparison date calculation functions
     const getComparisonDateRanges = () => {
         if ( ! value?.month || ! value?.year ) {
-            return { currentPeriod: '', previousPeriod: '' };
+            return {
+                currentPeriod: '',
+                previousPeriod: '',
+                isCurrentMonth: false,
+            };
         }
 
         const selectedMonth = parseInt( value.month );
@@ -139,23 +143,27 @@ function MonthPicker( {
             }
 
             const prevMonthName = months[ prevMonth - 1 ];
-
-            if ( isCurrentMonth ) {
-                // For current running month, show same day range in previous month
-                return `${ prevMonthName } 1 - ${ currentDay }, ${ prevYear }`;
-            }
-            // For past months, show full previous month
             const daysInPrevMonth = new Date(
                 prevYear,
                 prevMonth,
                 0
             ).getDate();
+
+            if ( isCurrentMonth ) {
+                // Same day range in the previous month, which can be shorter than today's day number.
+                return `${ prevMonthName } 1 - ${ Math.min(
+                    currentDay,
+                    daysInPrevMonth
+                ) }, ${ prevYear }`;
+            }
+            // For past months, show full previous month
             return `${ prevMonthName } 1 - ${ daysInPrevMonth }, ${ prevYear }`;
         };
 
         return {
             currentPeriod: getCurrentPeriodRange(),
             previousPeriod: getPreviousPeriodRange(),
+            isCurrentMonth,
         };
     };
 
@@ -165,7 +173,8 @@ function MonthPicker( {
             return null;
         }
 
-        const { currentPeriod, previousPeriod } = getComparisonDateRanges();
+        const { currentPeriod, previousPeriod, isCurrentMonth } =
+            getComparisonDateRanges();
 
         if ( ! currentPeriod || ! previousPeriod ) {
             return null;
@@ -175,7 +184,11 @@ function MonthPicker( {
             <div className="text-sm text-gray-600">
                 <div className="flex flex-col text-xs text-right text-[#9A9A9A]">
                     <div className={ `font-semibold` }>
-                        <span>{ __( 'Month to Date', 'dokan-lite' ) }</span>{ ' ' }
+                        <span>
+                            { isCurrentMonth
+                                ? __( 'Month to Date', 'dokan-lite' )
+                                : __( 'Full Month', 'dokan-lite' ) }
+                        </span>{ ' ' }
                         <span>({ currentPeriod })</span>
                     </div>
                     <div className={ `font-normal` }>
