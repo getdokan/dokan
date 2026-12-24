@@ -1,3 +1,4 @@
+// Keep require(): an import would switch this file to strict mode and break its undeclared variables.
 const DOMPurify = require( 'dompurify' );
 
 ( function ( $ ) {
@@ -85,7 +86,10 @@ const DOMPurify = require( 'dompurify' );
                 // Clean the row before adding it to the page.
                 const row = DOMPurify.sanitize(
                     `<table>${ $( this ).data( 'row' ) }</table>`,
-                    { RETURN_FRAGMENT: true }
+                    {
+                        RETURN_FRAGMENT: true,
+                        FORBID_TAGS: [ 'form', 'style' ],
+                    }
                 );
 
                 $( this )
