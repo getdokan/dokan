@@ -1,19 +1,4 @@
-const { sanitizeHTML } = require( '@src/utilities/SanitizeHtml' );
-
-// A new download file row only needs these cells, fields and links.
-const FILE_ROW_MARKUP = {
-    tags: [ 'table', 'tbody', 'tr', 'td', 'p', 'span', 'a', 'input' ],
-    attr: [
-        'class',
-        'type',
-        'name',
-        'value',
-        'placeholder',
-        'href',
-        'style',
-        'width',
-    ],
-};
+const DOMPurify = require( 'dompurify' );
 
 ( function ( $ ) {
     const variantsHolder = $( '#variants-holder' );
@@ -97,15 +82,16 @@ const FILE_ROW_MARKUP = {
 
             // File inputs
             $( 'body' ).on( 'click', 'a.insert-file-row', function () {
-                const row = sanitizeHTML(
+                // Clean the row before adding it to the page.
+                const row = DOMPurify.sanitize(
                     `<table>${ $( this ).data( 'row' ) }</table>`,
-                    FILE_ROW_MARKUP
+                    { RETURN_FRAGMENT: true }
                 );
 
                 $( this )
                     .closest( 'table' )
                     .find( 'tbody' )
-                    .append( $( '<div>' ).html( row ).find( 'tr' ) );
+                    .append( $( row ).find( 'tr' ) );
                 return false;
             } );
 
