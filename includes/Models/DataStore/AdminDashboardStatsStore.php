@@ -183,21 +183,21 @@ class AdminDashboardStatsStore extends BaseDataStore {
             'select',
             $wpdb->prepare(
                 'SUM(CASE WHEN u.user_registered BETWEEN %s AND %s THEN 1 ELSE 0 END) as current_count,',
-                $date_range['current_month_start'],
-                $date_range['current_month_end']
+                $date_range['current_month_start'] . ' 00:00:00',
+                $date_range['current_month_end'] . ' 23:59:59'
             )
         );
         $this->add_sql_clause(
             'select',
             $wpdb->prepare(
                 'SUM(CASE WHEN u.user_registered BETWEEN %s AND %s THEN 1 ELSE 0 END) as previous_count',
-                $date_range['previous_month_start'],
-                $date_range['previous_month_end']
+                $date_range['previous_month_start'] . ' 00:00:00',
+                $date_range['previous_month_end'] . ' 23:59:59'
             )
         );
         $this->add_sql_clause( 'from', "{$wpdb->users} u" );
         $this->add_sql_clause( 'join', "JOIN {$wpdb->usermeta} um ON u.ID = um.user_id" );
-        $this->add_sql_clause( 'where', $wpdb->prepare( ' AND u.user_registered BETWEEN %s AND %s', $date_range['previous_month_start'], $date_range['current_month_end'] ) );
+        $this->add_sql_clause( 'where', $wpdb->prepare( ' AND u.user_registered BETWEEN %s AND %s', $date_range['previous_month_start'] . ' 00:00:00', $date_range['current_month_end'] . ' 23:59:59' ) );
         $this->add_sql_clause( 'where', $wpdb->prepare( ' AND um.meta_key = %s', $wpdb->prefix . 'capabilities' ) );
         $this->add_sql_clause( 'where', $wpdb->prepare( ' AND um.meta_value LIKE %s', '%customer%' ) );
 
@@ -228,55 +228,22 @@ class AdminDashboardStatsStore extends BaseDataStore {
      * @return array Order cancellation rate data.
      */
     public function get_order_cancellation_rate_data( array $date_range ): array {
-        global $wpdb;
-
-        $this->clear_all_clauses();
-        $this->add_sql_clause(
-            'select',
-            $wpdb->prepare(
-                'CASE 
-                    WHEN post_date BETWEEN %s AND %s THEN \'current\'
-                    WHEN post_date BETWEEN %s AND %s THEN \'previous\'
-                END as period,',
-                $date_range['current_month_start'], $date_range['current_month_end'],
-                $date_range['previous_month_start'], $date_range['previous_month_end']
-            )
-        );
-        $this->add_sql_clause( 'select', 'COUNT(*) as total_orders,' );
-        $this->add_sql_clause( 'select', 'SUM(CASE WHEN post_status = \'wc-cancelled\' THEN 1 ELSE 0 END) as cancelled_orders' );
-        $this->add_sql_clause( 'from', $this->get_table_name_with_prefix() );
-        $this->add_sql_clause( 'where', " AND post_type = 'shop_order'" );
-        $this->add_sql_clause(
-            'where',
-            $wpdb->prepare(
-                ' AND ((post_date BETWEEN %s AND %s) OR (post_date BETWEEN %s AND %s))',
-                $date_range['current_month_start'],
-                $date_range['current_month_end'],
-                $date_range['previous_month_start'],
-                $date_range['previous_month_end']
-            )
-        );
-        $this->add_sql_clause( 'group_by', 'period' );
-
-        $query_statement = $this->get_query_statement();
-        $stats = $wpdb->get_results( $query_statement ); // phpcs:ignore
-
-        // Initialize order stats with default values.
-        $order_stats = [
-            'current' => [
-                'total_orders'     => 0,
-                'cancelled_orders' => 0,
-            ],
-            'previous' => [
-                'total_orders'     => 0,
-                'cancelled_orders' => 0,
-            ],
+        // Counted through WooCommerce, so it works wherever the store keeps its orders.
+        $args = [
+            'type'     => 'shop_order',
+            'limit'    => 1,
+            'paginate' => true,
+            'return'   => 'ids',
         ];
 
-        foreach ( $stats as $stat ) {
-            $order_stats[ $stat->period ] = [
-                'total_orders'     => (int) ( $stat->total_orders ?? 0 ),
-                'cancelled_orders' => (int) ( $stat->cancelled_orders ?? 0 ),
+        $order_stats = [];
+
+        foreach ( [ 'current', 'previous' ] as $period ) {
+            $args['date_created'] = $date_range[ "{$period}_month_start" ] . '...' . $date_range[ "{$period}_month_end" ];
+
+            $order_stats[ $period ] = [
+                'total_orders'     => (int) wc_get_orders( $args )->total,
+                'cancelled_orders' => (int) wc_get_orders( array_merge( $args, [ 'status' => 'wc-cancelled' ] ) )->total,
             ];
         }
 
