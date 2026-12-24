@@ -3,6 +3,7 @@
 namespace WeDevs\Dokan\Upgrade\Upgrades;
 
 use WeDevs\Dokan\Abstracts\DokanUpgrader;
+use WeDevs\Dokan\Install\Installer;
 
 /**
  * Upgrade class for version 5.0.0.
@@ -48,6 +49,10 @@ class V_5_0_0 extends DokanUpgrader {
         // One statement: the table is rebuilt at most once, and the columns are added together or not at all.
         $wpdb->query( "ALTER TABLE `{$table_name}` " . implode( ', ', $changes ) );
         // @codingStandardsIgnoreEnd
+
+        // An order synced before these columns existed has no row here, so the backfill is marked as owed and rebuilds the data if a row is missing.
+        update_option( Installer::BACKFILL_PENDING_OPTION, 0, false );
+        ( new Installer() )->maybe_backfill_order_stats();
     }
 
     /**
