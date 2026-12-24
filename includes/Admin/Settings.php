@@ -1226,8 +1226,9 @@ class Settings {
     public function sanitize_custom_store_url( $value ) {
         $value = sanitize_text_field( $value );
 
+        // An empty base breaks every store page, so fall back to the default.
         if ( empty( $value ) ) {
-            return $value;
+            return 'store';
         }
 
         $reserved_slugs = dokan_get_reserved_url_slugs();

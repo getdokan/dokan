@@ -189,6 +189,7 @@ class SettingsSchema {
                 'default'         => 'store',
                 'legacy_key'      => 'dokan_general.custom_store_url',
                 'validations'     => [
+                    [ 'not_empty' => esc_html__( 'Vendor Store URL cannot be empty.', 'dokan-lite' ) ],
                     [ 'not_in' => dokan_get_reserved_url_slugs() ],
                 ],
                 'validation_func' => function ( $value ) {
@@ -1128,7 +1129,8 @@ class SettingsSchema {
                         'rules'   => 'sum_max',
                         'message' => esc_html__( 'Monthly billing date (when billing type is monthly) plus grace period must not exceed 28.', 'dokan-lite' ),
                         'params'  => [
-							'field' => 'reverse_withdrawal_due_period',
+							// The settings page keeps the second entry numeric only while billing is monthly; the rule is skipped otherwise.
+							'fields' => [ 'reverse_withdrawal_due_period', 'reverse_withdrawal_is_monthly' ],
 							'max' => 28,
 						],
                     ],
@@ -1182,7 +1184,8 @@ class SettingsSchema {
                         'rules'   => 'sum_max',
                         'message' => esc_html__( 'Monthly billing date (when billing type is monthly) plus grace period must not exceed 28.', 'dokan-lite' ),
                         'params'  => [
-							'field' => 'reverse_withdrawal_monthly_billing_day',
+							// The settings page keeps the second entry numeric only while billing is monthly; the rule is skipped otherwise.
+							'fields' => [ 'reverse_withdrawal_monthly_billing_day', 'reverse_withdrawal_is_monthly' ],
 							'max' => 28,
 						],
                     ],
@@ -1722,6 +1725,9 @@ class SettingsSchema {
                 'default'     => 12,
                 'min_value'   => 1,
                 'step'        => 1,
+                'validations' => [
+                    [ 'min_value' => 1 ],
+                ],
                 'legacy_key' => [
                     'option' => 'dokan_general',
                     'field' => 'store_products_per_page',
