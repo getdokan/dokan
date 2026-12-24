@@ -440,7 +440,7 @@ flowchart TD
 | 3.5.1 | `V_3_5_1` | Creates `dokan_reverse_withdrawal` and the base product |
 | 3.13.0 | `V_3_13_0::resync_wc_order_stats_to_sync_dokan_stats` | Creates `dokan_order_stats` and triggers a WooCommerce Analytics resync |
 | 3.14.0 | `V_3_14_0` | Rewrites the Commission settings in `dokan_selling`; background jobs migrate product, Vendor and category Commission meta |
-| 5.0.0 | `V_5_0_0::alter_dokan_order_stats_table_and_regenerate` | Adds the five tax and earning columns to `dokan_order_stats` and updates the `order_type` column comment |
+| 5.0.0 | `V_5_0_0::alter_dokan_order_stats_table_and_regenerate` | Adds the five tax and earning columns to `dokan_order_stats` and updates the `order_type` column comment, then asks `Installer::maybe_backfill_order_stats()` to rebuild the report data if a WooCommerce stats row has no row in `dokan_order_stats` |
 
 Some upgraders run as background processes. Their class name and file path are saved in the `dokan_background_processes` option, and `WeDevs_Dokan::after_plugins_loaded()` (`lite:dokan-class.php::after_plugins_loaded()`) re-instantiates them on every load until they finish.
 
@@ -459,7 +459,7 @@ Some upgraders run as background processes. Their class name and file path are s
 | `dokan_pages_created` | `Installer::setup_pages` | Guard so pages are created only once |
 | `dokan_pages` | `Installer::setup_pages` (through `dokan_save_legacy_settings_section`), `V_5_0_0::create_vendor_onboarding_page` | Page ids keyed `dashboard`, `store_listing`, `my_orders`, `vendor_onboarding` |
 | `dokan_admin_setup_wizard_ready` | `Installer::do_install` | Set to `false` on fresh install |
-| `dokan_order_stats_backfill_pending` | `Installer::maybe_backfill_order_stats` (`BACKFILL_PENDING_OPTION`) | Number of refused `dokan_order_stats` backfill attempts; present only while a retry is pending (§4.5) |
+| `dokan_order_stats_backfill_pending` | `Installer::maybe_backfill_order_stats` (`BACKFILL_PENDING_OPTION`), `V_5_0_0::alter_dokan_order_stats_table_and_regenerate` (sets it to 0) | Number of refused `dokan_order_stats` backfill attempts; present only while a retry is pending (§4.5) |
 | `dokan_new_settings_page_enabled` | `Installer::do_install` (`lite:includes/Admin/Dashboard/LegacySwitcher.php::NEW_SETTINGS_OPTION`) | Enables the new admin settings page on fresh installs |
 | `dokan_admin_settings` | `SettingsRepository` (`lite:includes/Admin/Settings/Repository/SettingsRepository.php::OPTION_KEY`) | Canonical flat settings store (ADR-0002) |
 | `dokan_admin_settings_legacy_snapshot` | `LegacyMirror` (`SNAPSHOT_KEY`) | Snapshot used to reconcile the legacy mirror on `admin_init` (ADR-0003) |
