@@ -219,8 +219,8 @@ $next_text        = \WeDevs\Dokan\Blocks\Styles::text( $card['next_text'], __( '
                     $pagination_links .= "</li>\n</ul>\n";
                     $pagination_links .= '</div>';
 
-                    // The links repeat the query string of the request, so its square brackets are encoded to stay plain text.
-                    echo wp_kses_post( str_replace( [ '[', ']' ], [ '%5B', '%5D' ], $pagination_links ) );
+                    // The links repeat the query string of the request, so its square brackets, also as entities, are encoded to stay plain text.
+                    echo str_replace( [ '[', ']', '&#91;', '&#93;' ], [ '%5B', '%5D', '%5B', '%5D' ], wp_kses_post( $pagination_links ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by wp_kses_post().
                 }
 
                 echo '</div>';

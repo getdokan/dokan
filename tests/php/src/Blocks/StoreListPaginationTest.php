@@ -71,6 +71,21 @@ class StoreListPaginationTest extends DokanTestCase {
     /**
      * @test
      */
+    public function page_links_hold_no_square_brackets_written_as_entities() {
+        $query = 'a=1&%23a%26%2391%3Bdokan_probe/x%26%2393%3B';
+
+        foreach ( [ '<!-- wp:dokan/store-list {"perPage":1} /-->', '[dokan-stores per_page="1"]' ] as $content ) {
+            $html = $this->render_page( $query, $content );
+
+            $this->assertStringContainsString( 'dokan_probe/x', $html );
+            $this->assertStringNotContainsString( '[dokan_probe', $html );
+            $this->assertStringNotContainsString( '&#91;dokan_probe', $html );
+        }
+    }
+
+    /**
+     * @test
+     */
     public function page_links_keep_the_visitors_filters() {
         $html = $this->render_page( 'stores_orderby=random' );
 
