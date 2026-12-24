@@ -126,47 +126,6 @@ class Manager implements Hookable {
     }
 
     /**
-     * Render a store list template, with square brackets encoded in its page links.
-     *
-     * The page links repeat the query string of the request, and `esc_url()` leaves
-     * square brackets in some of them. The store list must not print them.
-     *
-     * @since DOKAN_SINCE
-     *
-     * @param string $template Template name: `store-lists` or `store-lists-loop`.
-     * @param array  $args     Arguments of the template.
-     *
-     * @return void
-     */
-    public static function render_store_lists_template( string $template, $args ): void {
-        // Runs last, so no later callback puts a square bracket back.
-        add_filter( 'paginate_links', [ self::class, 'encode_page_link_brackets' ], PHP_INT_MAX );
-
-        try {
-            dokan_get_template_part( $template, false, $args );
-        } finally {
-            remove_filter( 'paginate_links', [ self::class, 'encode_page_link_brackets' ], PHP_INT_MAX );
-        }
-    }
-
-    /**
-     * Encode the square brackets in a page link.
-     *
-     * @since DOKAN_SINCE
-     *
-     * @param string $link Page link.
-     *
-     * @return string
-     */
-    public static function encode_page_link_brackets( $link ) {
-        // An IPv6 host is written in square brackets, so only the part after the host is encoded.
-        $host   = (string) wp_parse_url( $link, PHP_URL_HOST );
-        $offset = '' === $host ? 0 : strpos( $link, $host ) + strlen( $host );
-
-        return substr( $link, 0, $offset ) . str_replace( [ '[', ']' ], [ '%5B', '%5D' ], substr( $link, $offset ) );
-    }
-
-    /**
      * Register all block types from the built metadata collections.
      *
      * @since 5.3.7

@@ -125,7 +125,7 @@ class Stores extends DokanShortcode {
         );
 
         ob_start();
-        \WeDevs\Dokan\Blocks\Manager::render_store_lists_template( 'store-lists', $template_args );
+        dokan_get_template_part( 'store-lists', false, $template_args );
         $content = ob_get_clean();
 
         return apply_filters( 'dokan_seller_listing', $content, $attr );
