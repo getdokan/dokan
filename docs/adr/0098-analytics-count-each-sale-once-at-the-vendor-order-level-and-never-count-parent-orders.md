@@ -64,7 +64,7 @@ The Store Admin's WooCommerce Analytics revenue report shows total sales 100.00 
 - **A customer sees one order, the Store Admin's Analytics shows two.** Order counts are Vendor-order counts, which is what the Commission and Earning columns relate to.
 - **Refunds made directly on a parent Order** (type 3) never appear in any Dokan-filtered Analytics report. CONTEXT.md already puts such refunds outside the model.
 - **Single-vendor Orders for products the marketplace owner sells** are type 1 like any other single-vendor Order and are counted.
-- **Orders with no `dokan_order_stats` row** drop out of every report because the join is an inner `JOIN`. On activation Dokan schedules a full WooCommerce import when the table is empty and orders exist (see [ADR-0111](./0111-the-vendor-dashboard-shows-woocommerce-analytics-when-it-is-enabled-and-legacy-counters-and-charts-otherwise.md)); rows missing from a table that is not empty need WooCommerce's "Import historical data".
+- **Orders with no `dokan_order_stats` row** drop out of every report because the join is an inner `JOIN`. On activation Dokan schedules a full WooCommerce import when the table is empty and orders exist (see [ADR-0111](./0111-the-vendor-dashboard-shows-woocommerce-analytics-when-it-is-enabled-and-legacy-counters-and-charts-otherwise.md)); the 5.0.0 data update schedules the same import when a row is missing. Otherwise rows missing from a table that is not empty need WooCommerce's "Import historical data".
 
 ## Why
 
