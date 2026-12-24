@@ -1281,7 +1281,7 @@ class SettingsSchema {
             'title'              => esc_html__( 'Order Status for Withdraw', 'dokan-lite' ),
             'description'        => esc_html__( 'Order status for which vendor can make a withdraw request.', 'dokan-lite' ),
             'options'            => $options,
-            'default'            => [ 'wc-processing' ],
+            'default'            => [ 'wc-completed' ],
             'legacy_key'         => $legacy_key,
             'legacy_transformer' => \WeDevs\Dokan\Admin\Settings\Migration\Transformer\MulticheckArrayTransformer::for_slots( $slot_keys ),
         ];

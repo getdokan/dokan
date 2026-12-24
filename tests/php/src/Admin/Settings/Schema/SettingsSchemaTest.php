@@ -2,6 +2,7 @@
 
 namespace WeDevs\Dokan\Test\Admin\Settings\Schema;
 
+use WeDevs\Dokan\Admin\Settings\Repository\SettingsRepository;
 use WeDevs\Dokan\Admin\Settings\Schema\SchemaValidator;
 use WeDevs\Dokan\Admin\Settings\Schema\SettingsSchema;
 use WeDevs\Dokan\Test\DokanTestCase;
@@ -263,15 +264,18 @@ class SettingsSchemaTest extends DokanTestCase {
     // =========================================================================
 
     public function test_schema_is_filterable(): void {
-        add_filter( 'dokan_get_admin_settings_schema', function ( $elements ) {
-            $elements[] = [
-                'id'       => 'custom_page',
-                'type'     => 'page',
-                'title'    => 'Custom',
-                'priority' => 999,
-            ];
-            return $elements;
-        } );
+        add_filter(
+            'dokan_get_admin_settings_schema',
+            function ( $elements ) {
+                $elements[] = [
+                    'id'       => 'custom_page',
+                    'type'     => 'page',
+                    'title'    => 'Custom',
+                    'priority' => 999,
+                ];
+                return $elements;
+            }
+        );
 
         // Reset cache.
         $this->schema = null;
@@ -352,5 +356,24 @@ class SettingsSchemaTest extends DokanTestCase {
                 "Number field '{$field['id']}' default should be numeric, got: " . var_export( $field['default'], true )
             );
         }
+    }
+
+    // =========================================================================
+    // Order Status for Withdraw (getdokan/dokan-pro#6644)
+    // =========================================================================
+
+    public function test_withdraw_order_status_default_matches_the_statuses_used_while_unsaved(): void {
+        $repo     = dokan_get_container()->get( SettingsRepository::class );
+        $settings = $repo->all();
+        unset( $settings['withdraw_order_status'] );
+        $repo->replace( $settings );
+        delete_option( 'dokan_withdraw' );
+
+        // `wc-refunded` is always added at runtime and is not an option on the screen.
+        $runtime = array_values( array_diff( dokan_withdraw_get_active_order_status(), [ 'wc-refunded' ] ) );
+        $field   = $this->find_element( 'withdraw_order_status', 'field' );
+
+        $this->assertSame( [ 'wc-completed' ], $runtime );
+        $this->assertSame( $runtime, $field['default'] );
     }
 }
