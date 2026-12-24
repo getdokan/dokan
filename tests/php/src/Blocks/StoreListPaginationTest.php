@@ -6,26 +6,27 @@ use WeDevs\Dokan\Blocks\Manager;
 use WeDevs\Dokan\Test\DokanTestCase;
 
 /**
- * The Store List block prints page links that repeat the query string of the request.
+ * The store list prints page links that repeat the query string of the request.
  *
  * @group blocks
  */
 class StoreListPaginationTest extends DokanTestCase {
 
     /**
-     * Render a page holding the Store List block, as the front end does.
+     * Render a page holding the store list, as the front end does.
      *
-     * @param string $query Raw query string of the request.
+     * @param string $query   Raw query string of the request.
+     * @param string $content Page content. Defaults to the Store List block.
      *
      * @return string
      */
-    protected function render_page( string $query ): string {
+    protected function render_page( string $query, string $content = '<!-- wp:dokan/store-list {"perPage":1} /-->' ): string {
         $this->factory()->seller->create_many( 2, [ 'enabled' => true ] );
 
         $page_id = $this->factory()->post->create(
             [
                 'post_type'    => 'page',
-                'post_content' => '<!-- wp:dokan/store-list {"perPage":1} /-->',
+                'post_content' => $content,
             ]
         );
 
@@ -60,6 +61,16 @@ class StoreListPaginationTest extends DokanTestCase {
     /**
      * @test
      */
+    public function the_shortcode_page_links_hold_no_square_brackets() {
+        $html = $this->render_page( 'q[' . home_url( '/' ) . '[dokan_probe/x]=1&z]=9', '[dokan-stores per_page="1"]' );
+
+        $this->assertStringContainsString( '%5Bdokan_probe/x%5D', $html );
+        $this->assertStringNotContainsString( '[dokan_probe/x]', $html );
+    }
+
+    /**
+     * @test
+     */
     public function page_links_keep_the_visitors_filters() {
         $html = $this->render_page( 'stores_orderby=random' );
 
@@ -69,7 +80,7 @@ class StoreListPaginationTest extends DokanTestCase {
     /**
      * @test
      */
-    public function the_encoding_applies_only_while_the_block_renders() {
+    public function the_encoding_applies_only_while_the_store_list_renders() {
         $this->render_page( 'stores_orderby=random' );
 
         $this->assertFalse( has_filter( 'paginate_links', [ Manager::class, 'encode_page_link_brackets' ] ) );

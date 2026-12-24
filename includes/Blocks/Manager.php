@@ -126,23 +126,24 @@ class Manager implements Hookable {
     }
 
     /**
-     * Render the store list for a block, with square brackets encoded in its page links.
+     * Render a store list template, with square brackets encoded in its page links.
      *
      * The page links repeat the query string of the request, and `esc_url()` leaves
-     * square brackets in some of them. A block's output must not carry them.
+     * square brackets in some of them. The store list must not print them.
      *
      * @since DOKAN_SINCE
      *
-     * @param array $args Arguments of the `store-lists-loop` template.
+     * @param string $template Template name: `store-lists` or `store-lists-loop`.
+     * @param array  $args     Arguments of the template.
      *
      * @return void
      */
-    public static function render_store_lists_loop( array $args ): void {
+    public static function render_store_lists_template( string $template, $args ): void {
         // Runs last, so no later callback puts a square bracket back.
         add_filter( 'paginate_links', [ self::class, 'encode_page_link_brackets' ], PHP_INT_MAX );
 
         try {
-            dokan_get_template_part( 'store-lists-loop', false, $args );
+            dokan_get_template_part( $template, false, $args );
         } finally {
             remove_filter( 'paginate_links', [ self::class, 'encode_page_link_brackets' ], PHP_INT_MAX );
         }
