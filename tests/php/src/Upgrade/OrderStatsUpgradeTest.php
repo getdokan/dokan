@@ -160,9 +160,13 @@ class OrderStatsUpgradeTest extends DokanTestCase {
     }
 
     public function test_the_rebuild_is_retried_when_woocommerce_refuses_it() {
+        // One order keeps its row: on an empty table the installer would start the rebuild by itself.
+        $this->create_single_vendor_order();
+        $this->run_all_pending_queue();
         $this->create_order_synced_before_the_update();
         // A new order whose own WooCommerce import is still queued.
         $this->create_single_vendor_order();
+        $this->assertTrue( ReportsSync::is_importing() );
         $rebuilds = did_action( 'woocommerce_analytics_regenerate_init' );
 
         V_5_0_0::alter_dokan_order_stats_table_and_regenerate();
