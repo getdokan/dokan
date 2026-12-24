@@ -210,9 +210,7 @@ $wrapper_attributes = get_block_wrapper_attributes(
     /** This action is documented in templates/store-lists.php */
     do_action( 'dokan_before_seller_listing_loop', $sellers );
 
-    dokan_get_template_part(
-        'store-lists-loop',
-        false,
+    \WeDevs\Dokan\Blocks\Manager::render_store_lists_loop(
         [
             'sellers'            => $sellers,
             'limit'              => $limit,
