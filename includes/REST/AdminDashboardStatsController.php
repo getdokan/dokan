@@ -188,7 +188,7 @@ class AdminDashboardStatsController extends DokanBaseAdminController {
         $is_legacy_withdraw_page = get_transient( 'dokan_legacy_withdraw_page' );
 
         // If the legacy pages are not set, then set them to false.
-        $legacy_vendors_url  = $is_legacy_vendors_page ? 'dokan#/vendors?status=pending' : 'dokan-dashboard#/vendors';
+        $legacy_vendors_url  = $is_legacy_vendors_page ? 'dokan#/vendors?status=pending' : 'dokan-dashboard#/vendors?status=pending';
         $legacy_withdraw_url = $is_legacy_withdraw_page ? 'dokan#/withdraw?status=pending' : 'dokan-dashboard#/withdraw';
 
         $data = apply_filters(

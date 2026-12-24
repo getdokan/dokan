@@ -47,7 +47,10 @@ const VendorsPage = ( props ) => {
         fields: [ 'phone', 'registered', 'status' ],
     } );
     const [ search, setSearch ] = useState( '' );
-    const [ status, setStatus ] = useState< string >( 'all' );
+    // A link such as the dashboard's "Vendor Approvals" names the tab to open.
+    const [ status, setStatus ] = useState< string >(
+        searchParams.get( 'status' ) || 'all'
+    );
 
     const getListFilterFields = () => {
         // returns array of React nodes
