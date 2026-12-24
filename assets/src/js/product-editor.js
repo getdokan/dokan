@@ -1,3 +1,5 @@
+const { sanitizeHTML } = require( '@src/utilities/SanitizeHtml' );
+
 ( function ( $ ) {
     const variantsHolder = $( '#variants-holder' );
     let product_gallery_frame;
@@ -80,10 +82,41 @@
 
             // File inputs
             $( 'body' ).on( 'click', 'a.insert-file-row', function () {
+                // The row arrives as markup in a data attribute, so only cells, fields and links are kept from it.
+                const row = sanitizeHTML(
+                    '<table><tbody>' +
+                        $( this ).data( 'row' ) +
+                        '</tbody></table>',
+                    {
+                        tags: [
+                            'table',
+                            'tbody',
+                            'tr',
+                            'td',
+                            'p',
+                            'span',
+                            'a',
+                            'input',
+                        ],
+                        attr: [
+                            'class',
+                            'type',
+                            'name',
+                            'value',
+                            'placeholder',
+                            'href',
+                            'style',
+                            'width',
+                        ],
+                    }
+                );
+
                 $( this )
                     .closest( 'table' )
                     .find( 'tbody' )
-                    .append( $( this ).data( 'row' ) );
+                    .append(
+                        $( '<div>' ).html( row ).find( '> table > tbody > tr' )
+                    );
                 return false;
             } );
 
