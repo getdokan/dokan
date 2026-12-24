@@ -122,6 +122,8 @@ class AdminDashboardStatsStore extends BaseDataStore {
         $this->add_sql_clause( 'from', "{$wpdb->prefix}wc_order_stats os1" );
         $this->add_sql_clause( 'where', " AND os1.status NOT IN ( '" . implode( "','", $exclude_order_statuses ) . "' )" );
         $this->add_sql_clause( 'where', " AND os1.customer_id > 0" );
+        // A sub-order is part of the same purchase as its parent order, so only top-level orders count as a purchase.
+        $this->add_sql_clause( 'where', ' AND os1.parent_id = 0' );
         $this->add_sql_clause(
             'where',
             $wpdb->prepare(
@@ -133,19 +135,17 @@ class AdminDashboardStatsStore extends BaseDataStore {
             )
         );
 
-        // Only include customers who had orders the comparison periods ago
+        // Only include customers who had already purchased before that order.
         $this->add_sql_clause(
             'where',
-            $wpdb->prepare(
-                "AND os1.customer_id IN (
-                SELECT DISTINCT customer_id
+            "AND EXISTS (
+                SELECT 1
                 FROM {$wpdb->prefix}wc_order_stats os2
-                WHERE os2.status NOT IN ( '" . implode( "','", $exclude_order_statuses ) . "' )
-                AND os2.customer_id > 0
-                AND DATE(os2.date_created) < %s
-            )",
-                $date_range['previous_month_start']
-            )
+                WHERE os2.customer_id = os1.customer_id
+                AND os2.parent_id = 0
+                AND os2.status NOT IN ( '" . implode( "','", $exclude_order_statuses ) . "' )
+                AND os2.date_created < os1.date_created
+            )"
         );
 
         $query_statement = $this->get_query_statement();
