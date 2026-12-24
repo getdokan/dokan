@@ -19,9 +19,9 @@ An order has three dates that matter for reporting: when it was created, when it
 - Recurring customers (`lite:includes/Models/DataStore/AdminDashboardStatsStore.php::get_recurring_customers_data()`).
 - Report rows and counts with a date range (`lite:includes/Models/DataStore/VendorOrderStatsStore.php::apply_date_filter()`), and the `order_date` they return (`::get_report_data()`).
 
-These queries also differ from WooCommerce Analytics in which rows they read: the sales chart and the top-performing Vendors list add no order-type condition, so a multi-vendor checkout is counted as its parent Order and again as its Suborders, and the sales chart keeps only rows with `total_sales > 0`, so refunds never reduce it (see [ADR-0102](./0102-the-admin-dashboard-sales-chart-adds-parent-orders-and-suborders-together.md) and [ADR-0112](./0112-top-performing-vendors-are-ranked-by-earning-on-orders-created-in-the-month-whatever-their-status.md)).
+These queries also differ from WooCommerce Analytics in which rows they read: the sales chart keeps only rows with `total_sales > 0`, so refunds never reduce it (see [ADR-0102](./0102-the-admin-dashboard-sales-chart-counts-each-sale-once-and-leaves-out-parent-orders.md) and [ADR-0112](./0112-top-performing-vendors-are-ranked-by-earning-on-their-own-orders-in-counted-statuses.md)).
 
-The order cancellation rate uses `posts.post_date` directly (`lite:includes/Models/DataStore/AdminDashboardStatsStore.php::get_order_cancellation_rate_data()`).
+The order cancellation rate counts orders by their creation date, through `wc_get_orders()` (`lite:includes/Models/DataStore/AdminDashboardStatsStore.php::get_order_cancellation_rate_data()`).
 
 **Legacy (pre-Analytics) reports** use the order's creation date: `post_date` in the Vendor sales chart (`lite:includes/reports.php::dokan_get_order_report_data()`, `::dokan_sales_overview_chart_data()`) and `post_date` or HPOS `date_created_gmt` in the legacy admin report (`lite:includes/Admin/functions.php::dokan_admin_report_data()`).
 
@@ -40,7 +40,7 @@ Settings: date type left at `date_paid`; excluded statuses at the default; only 
 Vendor A receives single-vendor Order #301 for 80.00 created on 30 June, paid by bank transfer and marked processing on 2 July.
 
 - Vendor A's Reports → Revenue for June: 0.00. For July: 80.00 total sales, Earning 72.00.
-- The Store Admin's dashboard sales chart (Dokan query, creation date) for June: 80.00 for this order; for July: nothing. (Had #301 been a Suborder, the chart would also add its parent Order's row on 30 June.)
+- The Store Admin's dashboard sales chart (Dokan query, creation date) for June: 80.00 for this order; for July: nothing.
 - On 5 August Vendor A refunds 20.00 of the line item. WooCommerce's refund row (−20.00) is dated 5 August: the August revenue report shows −20.00 of sales. The Earning on the July row is recalculated to 54.00 (see [ADR-0100](./0100-commission-and-earning-in-analytics-are-the-vendor-orders-figures-after-refunds-while-refunds-reduce-sales-as-separate-rows.md)). The dashboard sales chart shows nothing for August, because it drops refund rows, and still shows 80.00 total sales for 30 June.
 
 ## Edge cases

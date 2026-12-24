@@ -291,7 +291,6 @@ const SalesChartSection = () => {
         data: salesData,
         loading: salesLoading,
         error: salesError,
-        refetch,
     } = useDashboardApiData< SalesChartData >( {
         fetchFunction: fetchSalesChart,
         dependencies: [ selectedMonth ],
@@ -301,6 +300,7 @@ const SalesChartSection = () => {
         ),
     } );
 
+    // The hook above requests the chart again whenever selectedMonth changes.
     const handleMonthChange = ( value: { month: number | null; year: number | null } ) => {
         // Handle null values when month picker is cleared
         if ( value.month === null || value.year === null ) {
@@ -311,12 +311,8 @@ const SalesChartSection = () => {
                 year: currentDate.getFullYear(),
             };
             setSelectedMonth( fallbackValue );
-            const dateParam = formatDateForApi( fallbackValue.month, fallbackValue.year );
-            refetch( dateParam );
         } else {
             setSelectedMonth( value );
-            const dateParam = formatDateForApi( value.month, value.year );
-            refetch( dateParam );
         }
     };
 

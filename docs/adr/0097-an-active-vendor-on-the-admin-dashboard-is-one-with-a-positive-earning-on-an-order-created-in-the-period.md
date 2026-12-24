@@ -1,6 +1,6 @@
 # An active Vendor on the admin dashboard is one with a positive Earning on an order created in the period
 
-Status: Accepted (retroactive — documents existing code)
+Status: Accepted
 
 ## Context
 
@@ -19,9 +19,8 @@ So for the running month the overview compares month-to-date with the same numbe
 
 - are not in an excluded status;
 - have `vendor_earning > 0`;
-- have `wc_order_stats.date_created BETWEEN <start> AND <end>`, where start and end are plain dates.
-
-The query has no order-type condition, so parent Order rows are read too.
+- have `vendor_id > 0`, so parent Order rows and orders without a Vendor are not counted;
+- have `DATE(wc_order_stats.date_created)` between the start and the end date inclusive.
 
 The tooltip describes this as "Vendors sold minimum 1 product" (`lite:includes/Models/DataStore/AdminDashboardStatsStore.php::get_active_vendors_data()`); the count is filterable through `dokan_admin_dashboard_active_vendors_count`.
 
@@ -29,9 +28,9 @@ The tooltip describes this as "Vendors sold minimum 1 product" (`lite:includes/M
 
 - New Products: published products created in the period, excluding subscription-pack and `subscription` product types and the advertisement product (`::get_new_products_data()`; types filter `dokan_rest_admin_dashboard_exclude_product_types`).
 - New Vendor Registration: users registered in the period whose capabilities contain `seller` (`::get_new_vendor_registration_data()`).
-- New Customers: users registered in the period whose capabilities contain `customer` (`::get_new_customers_data()`). The period is compared with the same plain dates, so a Customer who registers during the last day of the range is not counted.
-- Order Cancellation Rate: share of `shop_order` posts created in the period with status `wc-cancelled`, counting parent Orders and Suborders alike (`::get_order_cancellation_rate_data()`). It reads the `wp_posts` table, so a store that keeps its orders in WooCommerce's order tables (HPOS) without compatibility mode has no such posts and the rate shows 0.00 %.
-- Recurring Customers: distinct customers with a non-excluded order in the period who also ordered before the previous period began (`::get_recurring_customers_data()`).
+- New Customers: users registered in the period whose capabilities contain `customer` (`::get_new_customers_data()`). The whole last day of each period is included.
+- Order Cancellation Rate: share of orders created in the period with status `wc-cancelled`, counting parent Orders and Suborders alike (`::get_order_cancellation_rate_data()`). The orders are counted through `wc_get_orders()`, so the rate is the same with either order storage ([ADR-0018](./0018-orders-are-storage-agnostic-through-woocommerce-crud.md)). Only orders in a registered order status are counted, which leaves out drafts and trashed orders.
+- Recurring Customers: distinct customers with a non-excluded order in the period who had already placed an earlier one (`::get_recurring_customers_data()`). Only top-level orders are compared (`parent_id` 0), so the Suborders of one multi-vendor checkout are not a second purchase.
 
 ## Settings that change it
 
@@ -45,18 +44,18 @@ Settings: defaults; global Commission `fixed` 10 % + 0 flat. Today is 15 June; t
 
 - Current period: 1–15 June. Previous period: 1–15 May.
 - On 10 June one processing multi-vendor checkout produced Suborders for Vendor A (Earning 54.00) and Vendor B (Earning 36.00); its parent Order row has `vendor_id` 0 and Earning 90.00. Vendor C's only order is pending payment.
-- Active Vendors = distinct {A, B, 0} = **3**, although two Vendors sold. Vendor C is excluded by status. The `0` comes from the parent Order row (see below).
-- Vendor D's first order is placed on 15 June at 10:00. It does not make D active today; from 16 June the range ends on the 16th and D counts.
+- Active Vendors = distinct {A, B} = **2**. The parent Order row has no Vendor, and Vendor C is excluded by status.
+- Vendor D's first order is placed on 15 June at 10:00. It makes D active the same day: Active Vendors is then **3**.
 
 ## Edge cases
 
-- **Parent Order rows count as a Vendor "0".** Parent Orders are stored with `vendor_id = 0` and a full Earning (`lite:includes/Analytics/Reports/Orders/Stats/DataStore.php::update()`, `::get_vendor_id_from_order()`), so any period that contains a multi-vendor checkout counts one more.
-- **The end date is a plain date.** `BETWEEN '2026-06-01' AND '2026-06-15'` stops at 15 June 00:00:00, so orders created later on the last day are not counted. For the running month this means today's orders do not yet make a Vendor active.
+- **Parent Order rows are not a Vendor.** Parent Orders are stored with `vendor_id = 0` and a full Earning (`lite:includes/Analytics/Reports/Orders/Stats/DataStore.php::update()`, `::get_vendor_id_from_order()`); the count reads only rows that have a Vendor.
+- **The whole last day counts.** The period is compared by date, so an order created at any time on the last day, or today for the running month, makes its Vendor active.
 - **Refunded-to-zero orders**: once a full refund is imported the row's Earning is 0, so that order no longer makes its Vendor active.
 
 ## Why
 
-The "minimum one sale" definition is stated in the tooltip.
+The "minimum one sale" definition is stated in the tooltip. Vendor 0 is not a Vendor and the last day belongs to the period, so both follow what the tooltip and the period label say. The Recurring Customers rule follows its tooltip too: "Customers who returned and purchased again in the time period".
 
 ## Consequences & risks
 
@@ -66,4 +65,4 @@ None recorded.
 
 None.
 
-_Verified against Lite @863e6f9c5 / WooCommerce 11.2.1 — 2026-11-19._
+_Verified against WooCommerce 11.4.1 — 2026-12-24._

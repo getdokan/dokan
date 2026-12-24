@@ -20,11 +20,11 @@ Dokan has two kinds of report: the WooCommerce Analytics reports it filters (rev
 | Admin dashboard active Vendors | always | `::get_active_vendors_count()` |
 | Admin dashboard recurring customers | always | `lite:includes/Models/DataStore/AdminDashboardStatsStore.php::get_recurring_customers_data()` |
 | Report rows, row count and summary | only when the caller passes `exclude_statuses = true` | `lite:includes/Models/DataStore/VendorOrderStatsStore.php::get_report_data()`, `::get_report_count()`, `::get_report_summary()` |
-| Admin dashboard top-performing Vendors | **never** | `::get_top_performing_vendors()` |
+| Admin dashboard top-performing Vendors | always | `::get_top_performing_vendors()` |
 
-The status setting is the only filter these queries share with WooCommerce Analytics. They do not apply the Vendor-order type list from [ADR-0098](./0098-analytics-count-each-sale-once-at-the-vendor-order-level-and-never-count-parent-orders.md):
+These queries do not use the Vendor-order type list from [ADR-0098](./0098-analytics-count-each-sale-once-at-the-vendor-order-level-and-never-count-parent-orders.md), but they count a multi-vendor checkout once too:
 
-- The sales chart, active Vendors and top-performing Vendors read every row, parent Orders included, so a multi-vendor checkout is counted once as its parent and again as its Suborders ([ADR-0102](./0102-the-admin-dashboard-sales-chart-adds-parent-orders-and-suborders-together.md), [ADR-0097](./0097-an-active-vendor-on-the-admin-dashboard-is-one-with-a-positive-earning-on-an-order-created-in-the-period.md), [ADR-0112](./0112-top-performing-vendors-are-ranked-by-earning-on-orders-created-in-the-month-whatever-their-status.md)). The sales chart also keeps only rows with `total_sales > 0`, so refund rows never offset it.
+- The sales chart leaves out parent Orders, and active Vendors and top-performing Vendors read only rows that have a Vendor, so a multi-vendor checkout is counted through its Suborders ([ADR-0102](./0102-the-admin-dashboard-sales-chart-counts-each-sale-once-and-leaves-out-parent-orders.md), [ADR-0097](./0097-an-active-vendor-on-the-admin-dashboard-is-one-with-a-positive-earning-on-an-order-created-in-the-period.md), [ADR-0112](./0112-top-performing-vendors-are-ranked-by-earning-on-their-own-orders-in-counted-statuses.md)). The sales chart also keeps only rows with `total_sales > 0`, so refund rows never offset it.
 - `get_report_summary()`, which an add-on's admin earnings report reads, adds no order-type, Vendor or date condition at all: its `commission`, `net_earning` and `total_earnings` sum every row in the table, parent Orders included, so multi-vendor checkouts count twice there too. Its `net_earning` also counts the admin fees of advertisement and Vendor subscription orders twice ([ADR-0096](./0096-advertisement-and-vendor-subscription-orders-are-recorded-in-analytics-without-a-vendor-and-with-only-their-fees-as-admin-earning.md)).
 
 So the figures agree with WooCommerce Analytics only for single-vendor Orders.
@@ -50,7 +50,7 @@ In one month Vendor A has three single-vendor Orders: #201 completed 50.00, #202
 - The Store Admin's dashboard sales chart for that month adds the same 80.00 for Vendor A's orders.
 - If the Store Admin removes "Pending payment" from the excluded list, #203 is counted: 100.00 total sales and 3 orders in both places.
 
-Variant: if #201 had been Vendor A's Suborder of a 50.00 + 30.00 multi-vendor checkout, Vendor A's analytics would still show 50.00 for it, while the dashboard sales chart would add the 80.00 parent row on top of the 50.00 and 30.00 Suborder rows.
+Variant: if #201 had been Vendor A's Suborder of a 50.00 + 30.00 multi-vendor checkout, Vendor A's analytics would still show 50.00 for it, and the dashboard sales chart would add the 50.00 and 30.00 Suborder rows, not the 80.00 parent row.
 
 ## Edge cases
 

@@ -93,7 +93,10 @@ class VendorOrderStatsStore extends BaseDataStore {
         }
 
         $this->add_sql_clause( 'where', ' AND dos.vendor_earning > 0' );
-        $this->add_sql_clause( 'where', $wpdb->prepare( ' AND wos.date_created BETWEEN %s AND %s', $start_date, $end_date ) );
+        // Parent orders and orders without a vendor are stored under vendor 0, which is not a vendor.
+        $this->add_sql_clause( 'where', ' AND dos.vendor_id > 0' );
+        // Compared by date, so an order placed during the last day of the period is counted.
+        $this->add_sql_clause( 'where', $wpdb->prepare( ' AND DATE(wos.date_created) BETWEEN %s AND %s', $start_date, $end_date ) );
 
         $query_statement = $this->get_query_statement();
         $count           = $wpdb->get_var( $query_statement );
@@ -129,7 +132,19 @@ class VendorOrderStatsStore extends BaseDataStore {
         $this->add_sql_clause( 'from', $this->get_table_name_with_prefix() . ' dos' );
         $this->add_sql_clause( 'join', "JOIN {$wpdb->prefix}wc_order_stats wos ON dos.order_id = wos.order_id" );
         $this->add_sql_clause( 'where', $wpdb->prepare( ' AND DATE(wos.date_created) BETWEEN %s AND %s', $start_date, $end_date ) );
-        
+
+        // Vendors are ranked on counted sales: no cancelled, failed or pending orders, as in the other dashboard figures.
+        $exclude_order_statuses = ReportUtil::get_exclude_order_statuses();
+        if ( ! empty( $exclude_order_statuses ) ) {
+            $placeholders = implode( ', ', array_fill( 0, count( $exclude_order_statuses ), '%s' ) );
+            $this->add_sql_clause( 'where', $wpdb->prepare( " AND wos.status NOT IN ( $placeholders )", ...$exclude_order_statuses ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- $placeholders holds only %s.
+        }
+
+        // Only a vendor's own orders: refund rows are not orders, and vendor 0 (parent orders, orders without a vendor) is not a vendor.
+        $order_types = implode( ', ', ( new OrderType() )->get_vendor_order_types_excluding_refunds() );
+        $this->add_sql_clause( 'where', " AND dos.order_type IN ( $order_types )" );
+        $this->add_sql_clause( 'where', ' AND dos.vendor_id > 0' );
+
         $this->add_sql_clause( 'group_by', 'dos.vendor_id' );
         $this->add_sql_clause( 'order_by', 'total_earning DESC' );
         $this->add_sql_clause( 'limit', 'LIMIT ' . $limit );
@@ -176,6 +191,8 @@ class VendorOrderStatsStore extends BaseDataStore {
         }
 
         $this->add_sql_clause( 'where', 'AND wos.total_sales > 0' );
+        // A parent order repeats the totals of its sub-orders.
+        $this->add_sql_clause( 'where', $wpdb->prepare( 'AND dos.order_type != %d', OrderType::DOKAN_PARENT_ORDER ) );
         $this->add_sql_clause(
             'where',
             $wpdb->prepare(

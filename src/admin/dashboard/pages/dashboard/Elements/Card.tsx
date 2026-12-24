@@ -27,7 +27,7 @@ function Card( {
                 <div className="bg-[#F8F6FE] w-10 h-10 rounded flex items-center justify-center text-[#7047EB]">
                     { icon }
                 </div>
-                { count ? (
+                { count && countDirection !== 'neutral' ? (
                     <div
                         className={ twMerge(
                             'text-sm flex',

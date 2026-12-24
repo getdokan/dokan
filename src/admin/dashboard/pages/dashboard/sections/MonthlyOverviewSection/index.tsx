@@ -98,8 +98,8 @@ const MonthlyOverviewSection = () => {
         let direction: TrendDirection;
 
         // Handle edge cases
-        if ( prevValue === 0 && currValue === 0 ) {
-            // Both are 0 - no change
+        if ( prevValue === currValue ) {
+            // Same value in both periods - no change
             percentageChange = 0;
             direction = 'neutral';
         } else if ( prevValue === 0 && currValue !== 0 ) {
