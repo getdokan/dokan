@@ -443,10 +443,10 @@ class AdminDashboardStatsController extends DokanBaseAdminController {
     public function get_most_reviewed_products() {
         $products = wc_get_products(
             [
-                'limit'              => 20,
-                'orderby'            => 'comment_count',
-                'order'              => 'DESC',
-                'status'             => 'publish',
+                'limit'      => 20,
+                'orderby'    => 'comment_count',
+                'order'      => 'DESC',
+                'status'     => 'publish',
                 'visibility' => 'visible',
             ]
         );

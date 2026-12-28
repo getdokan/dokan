@@ -147,7 +147,7 @@ class AdminReportController extends DokanRESTAdminController {
                     'fill'            => false,
                     'data'            => array_values( $order_amounts ),
                     'tooltipLabel'    => __( 'Total', 'dokan-lite' ),
-                    'tooltipPrefix'   => html_entity_decode( get_woocommerce_currency_symbol() ),
+                    'tooltipPrefix'   => html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 ),
                 ),
                 array(
                     'label'           => __( 'Number of orders', 'dokan-lite' ),
@@ -161,7 +161,7 @@ class AdminReportController extends DokanRESTAdminController {
                     'borderColor'     => '#73a724',
                     'fill'            => false,
                     'data'            => array_values( $order_commision ),
-                    'tooltipPrefix'   => html_entity_decode( get_woocommerce_currency_symbol() ),
+                    'tooltipPrefix'   => html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 ),
                 ),
             ),
         );
