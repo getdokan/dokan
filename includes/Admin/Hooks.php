@@ -41,23 +41,6 @@ class Hooks {
     }
 
     /**
-     * Send notification to the seller once a product is published from pending
-     *
-     * @param WP_Post $post
-     *
-     * @return void
-     */
-    public function send_notification_on_product_publish( $post ) {
-        if ( $post->post_type !== 'product' ) {
-            return;
-        }
-
-        $seller = get_user_by( 'id', $post->post_author );
-
-        do_action( 'dokan_pending_product_published_notification', $post, $seller );
-    }
-
-    /**
      * Remove default author metabox and added new one for dokan seller
      *
      * @since  1.0.0

@@ -682,6 +682,8 @@ class Hooks {
     }
 
     /**
+     * Send notification to the seller once a product is published from pending
+     *
      * @since DOKAN_SINCE
      *
      * @param \WP_Post $post
@@ -690,6 +692,11 @@ class Hooks {
      */
     public function send_notification_on_product_publish( $post ) {
         if ( $post->post_type !== 'product' ) {
+            return;
+        }
+
+        // Re-enabling a vendor restores all their products at once; that is not an approval, so don't email each one.
+        if ( doing_action( 'dokan_product_status_changer_async' ) ) {
             return;
         }
 
