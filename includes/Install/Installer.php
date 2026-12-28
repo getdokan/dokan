@@ -261,18 +261,9 @@ class Installer {
             return;
         }
 
-        // schedule daily cron job
-        $hook = 'dokan_daily_midnight_cron';
-
-        // check if we've defined the cron hook
-        $cron_schedule = as_next_scheduled_action( $hook ); // this method will return false if the hook is not scheduled
-        if ( $cron_schedule ) {
-            as_unschedule_all_actions( $hook );
-        }
-
-        // schedule recurring cron action
-        $now = dokan_current_datetime()->modify( 'midnight' )->getTimestamp();
-        WC()->queue()->schedule_cron( $now, '0 0 * * *', $hook, [], 'dokan' );
+        // Activation starts the daily cron from a clean schedule.
+        as_unschedule_all_actions( 'dokan_daily_midnight_cron' );
+        $this->ensure_cron_jobs();
 
         // add cron jobs as needed
     }

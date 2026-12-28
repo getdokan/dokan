@@ -183,4 +183,12 @@ class InstallerDailyCronTest extends DokanTestCase {
             'admin_init fallback'         => [ 'admin_init', 'ensure_cron_jobs_from_admin' ],
         ];
     }
+
+    public function test_activation_leaves_one_daily_schedule(): void {
+        $installer = new Installer();
+        $installer->do_install();
+        $installer->do_install();
+
+        $this->assertCount( 1, $this->pending_ids() );
+    }
 }
