@@ -45,7 +45,8 @@ class Manager {
         $balance_cents = round( (float) $balance * 100 );
         $amount_cents  = round( (float) $amount * 100 );
 
-        if ( $amount_cents > $balance_cents ) {
+        // An amount beyond the float range is formatted as "inf", which reads as 0 cents, so it is refused here as well.
+        if ( ! is_numeric( $amount ) || $amount_cents > $balance_cents ) {
             return new WP_Error( 'dokan_withdraw_not_enough_balance', __( 'You don\'t have enough balance for this request', 'dokan-lite' ) );
         }
 

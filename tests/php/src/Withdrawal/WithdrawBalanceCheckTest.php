@@ -38,8 +38,10 @@ class WithdrawBalanceCheckTest extends DokanTestCase {
 
     /**
      * Whether the request is refused for an insufficient balance.
+     *
+     * @param string|float $amount The amount as text, or as the float a request handler passes on.
      */
-    protected function is_rejected_for_balance( int $seller_id, string $amount ): bool {
+    protected function is_rejected_for_balance( int $seller_id, $amount ): bool {
         $result = dokan()->withdraw->is_valid_approval_request(
             [
                 'user_id' => $seller_id,
@@ -63,10 +65,82 @@ class WithdrawBalanceCheckTest extends DokanTestCase {
         $this->assertTrue( $this->is_rejected_for_balance( $this->seller_id1, '617.01' ) );
     }
 
+    public function test_an_amount_beyond_the_float_range_is_rejected(): void {
+        $this->set_balance( $this->seller_id1, '617.00' );
+
+        // A number of 309 digits or more becomes INF once a request handler casts it to a float.
+        $this->assertTrue( $this->is_rejected_for_balance( $this->seller_id1, (float) str_repeat( '9', 400 ) ) );
+        $this->assertTrue( $this->is_rejected_for_balance( $this->seller_id1, INF ) );
+    }
+
     public function test_an_amount_within_or_equal_to_the_balance_passes_the_balance_check(): void {
         $this->set_balance( $this->seller_id1, '617.10' );
 
         $this->assertFalse( $this->is_rejected_for_balance( $this->seller_id1, '100' ) );
         $this->assertFalse( $this->is_rejected_for_balance( $this->seller_id1, '617.10' ) );
+    }
+
+    /**
+     * Let the seller request a withdraw: an active PayPal method, selling enabled and the withdraw capability.
+     */
+    protected function allow_withdraw_requests( int $seller_id ): void {
+        $settings = (array) get_user_meta( $seller_id, 'dokan_profile_settings', true );
+
+        $settings['payment']['paypal']['email'] = 'vendor@example.com';
+
+        update_user_meta( $seller_id, 'dokan_profile_settings', $settings );
+        update_user_meta( $seller_id, 'dokan_enable_selling', 'yes' );
+        get_userdata( $seller_id )->add_cap( 'dokan_manage_withdraw' );
+        wp_set_current_user( $seller_id );
+    }
+
+    /**
+     * Send the request the vendor dashboard sends, with the amount written as it is in the JSON body.
+     */
+    protected function request_withdraw_over_rest( string $amount ): \WP_REST_Response {
+        $request = new \WP_REST_Request( 'POST', '/dokan/v1/withdraw' );
+
+        $request->set_header( 'content-type', 'application/json' );
+        $request->set_body( '{"amount":' . $amount . ',"method":"paypal"}' );
+
+        return rest_get_server()->dispatch( $request );
+    }
+
+    protected function count_withdraw_requests( int $seller_id ): int {
+        global $wpdb;
+
+        return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}dokan_withdraw WHERE user_id = %d", $seller_id ) );
+    }
+
+    /**
+     * @dataProvider amounts_above_the_balance
+     */
+    public function test_the_rest_route_saves_no_request_above_the_balance( string $amount ): void {
+        $this->set_balance( $this->seller_id1, '617.10' );
+        $this->allow_withdraw_requests( $this->seller_id1 );
+
+        $response = $this->request_withdraw_over_rest( $amount );
+
+        $this->assertSame( 400, $response->get_status() );
+        $this->assertSame( "You don't have enough balance for this request", $response->get_data()['message'] );
+        $this->assertSame( 0, $this->count_withdraw_requests( $this->seller_id1 ) );
+    }
+
+    public function amounts_above_the_balance(): array {
+        return [
+            'one cent above'              => [ '617.11' ],
+            'too large for integer cents' => [ '100000000000000000' ],
+            'beyond the float range'      => [ '1e999' ],
+        ];
+    }
+
+    public function test_the_rest_route_saves_a_request_for_the_exact_balance(): void {
+        $this->set_balance( $this->seller_id1, '617.10' );
+        $this->allow_withdraw_requests( $this->seller_id1 );
+
+        $response = $this->request_withdraw_over_rest( '617.10' );
+
+        $this->assertSame( 201, $response->get_status() );
+        $this->assertSame( 1, $this->count_withdraw_requests( $this->seller_id1 ) );
     }
 }
