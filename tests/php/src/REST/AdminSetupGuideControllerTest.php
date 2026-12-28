@@ -170,6 +170,20 @@ class AdminSetupGuideControllerTest extends DokanTestCase {
     }
 
     /**
+     * The withdraw step carries the rule the screen uses to stop a negative limit before it is sent.
+     *
+     * @return void
+     */
+    public function test_withdraw_step_carries_the_negative_limit_rule(): void {
+        $fields = $this->server->dispatch( new WP_REST_Request( 'GET', $this->route . '/withdraw' ) )->get_data();
+        $limit  = current( wp_list_filter( $fields, [ 'id' => 'minimum_withdraw_limit' ] ) );
+
+        $this->assertSame( 'min_value', $limit['validations'][0]['rules'] );
+        $this->assertSame( 0, $limit['validations'][0]['params']['min'] );
+        $this->assertSame( "Minimum Withdraw Limit can't be negative value.", $limit['validations'][0]['message'] );
+    }
+
+    /**
      * The values a step loads with can be saved back unchanged.
      *
      * @dataProvider step_ids

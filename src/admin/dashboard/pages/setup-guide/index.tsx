@@ -103,9 +103,14 @@ const SetupGuide = () => {
             method: 'POST',
             data: { values: flatValues },
         } ).catch( ( error ) => {
+            // The REST message does not say which value was refused, so show the field's own reason.
+            const fieldError = Object.values(
+                error?.data?.errors ?? {}
+            ).flat()[ 0 ];
             toast( {
                 type: 'error',
                 title:
+                    fieldError ||
                     error?.message ||
                     __( 'Failed to save settings.', 'dokan-lite' ),
             } );
