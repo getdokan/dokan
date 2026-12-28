@@ -196,7 +196,8 @@ test.describe('Admin Setup Guide wizard functionality', () => {
                 calls += 1;
                 if (calls === 1 && route.request().method() === 'GET') {
                     await new Promise(r => setTimeout(r, 31000));
-                    await route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+                    // The wizard gives up on this request after 30s, so the late answer may have nowhere to go.
+                    await route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }).catch(() => {});
                     return;
                 }
                 await route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
