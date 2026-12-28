@@ -327,7 +327,7 @@ Every controller here extends `DokanBaseAdminController`, either directly or thr
 | `dokan/current-vendor` | `__return_true` | none | The caller's user ID, Vendor ID and store name, plus `is_vendor`, `is_staff` and `is_admin` flags |
 | `dokan/vendor-stats-get` | `AbstractVendorAbility::check_permission` | `dokan_view_sales_overview` | Balance and withdraw summary for `dokan_get_current_user_id()` |
 | `dokan/withdraws-query` | `AbstractVendorAbility::check_permission` | `dokan_manage_withdraw` | Paginated withdraw requests for the acting Vendor (`per_page` clamped to 1–100) |
-| `dokan/vendors-query` | `__return_true` | none | Paginated Vendor directory. Statuses other than `approved` are coerced to `approved` for non-Store-Admins. |
+| `dokan/vendors-query` | `__return_true` | none | Paginated Vendor directory. Statuses other than `approved` are coerced to `approved` for non-Store-Admins. `search` matches the store name or a user field (name, email, login). |
 
 All four are registered in the `dokan` category with `show_in_rest => true` and `mcp.public => true` (`AbstractVendorAbility::base_meta`).
 
