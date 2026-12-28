@@ -5,7 +5,7 @@ import {
     DokanModal,
 } from '@dokan/components';
 import { SimpleInput, TextArea } from '@getdokan/dokan-ui';
-import { useEffect, useState } from '@wordpress/element';
+import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { generateAiContent } from '../utils/api';
 import { updateWordPressField } from '../utils/dom';
@@ -29,6 +29,12 @@ type DokanAIProps = {
     value?: typeof initialContent;
     onChange?: ( value: any ) => void;
 };
+
+// The product editor sends every field as a one-item list, so an empty product is a list of empty strings.
+const hasText = ( content: typeof initialContent ): boolean =>
+    Object.values( content )
+        .flat()
+        .some( ( text ) => !! text?.trim() );
 
 const DokanAI = ( { className, value, onChange }: DokanAIProps ) => {
     const [ isOpen, setIsOpen ] = useState( false );
@@ -68,11 +74,7 @@ const DokanAI = ( { className, value, onChange }: DokanAIProps ) => {
 
         if ( value ) {
             setResponseHistory( value );
-            const hasContent =
-                value.post_title.some( ( s ) => typeof s === 'string' && s.trim() !== '' ) ||
-                value.post_content.some( ( s ) => typeof s === 'string' && s.trim() !== '' ) ||
-                value.post_excerpt.some( ( s ) => typeof s === 'string' && s.trim() !== '' );
-            setIsEditMode( hasContent );
+            setIsEditMode( hasText( value ) );
             setPrompt( value.post_title?.[ 0 ] || '' );
             resetIndex();
             return;
@@ -107,6 +109,7 @@ const DokanAI = ( { className, value, onChange }: DokanAIProps ) => {
             previousData.post_content = [ postContent.innerHTML ];
         }
         setResponseHistory( previousData );
+        setIsEditMode( hasText( previousData ) );
         resetIndex();
     };
 
@@ -115,6 +118,7 @@ const DokanAI = ( { className, value, onChange }: DokanAIProps ) => {
         setError( '' );
         setRegenerateModal( false );
         setResponseHistory( initialContent );
+        setIsEditMode( false );
         resetIndex();
     };
 
@@ -140,6 +144,7 @@ const DokanAI = ( { className, value, onChange }: DokanAIProps ) => {
                     post_excerpt: [ content.short_description ],
                     post_content: [ content.long_description ],
                 } );
+                setIsEditMode( true );
             } else {
                 setError(
                     __(
@@ -318,20 +323,6 @@ const DokanAI = ( { className, value, onChange }: DokanAIProps ) => {
         );
         onClose();
     };
-
-    useEffect( () => {
-        if ( ! isOpen ) {
-            return;
-        }
-        const hasContent =
-            responseHistory.post_title.some( ( s ) => typeof s === 'string' && s.trim() !== '' ) ||
-            responseHistory.post_content.some( ( s ) => typeof s === 'string' && s.trim() !== '' ) ||
-            responseHistory.post_excerpt.some( ( s ) => typeof s === 'string' && s.trim() !== '' );
-
-        if ( hasContent ) {
-            setIsEditMode( true );
-        }
-    }, [ isOpen ] ); // eslint-disable-line react-hooks/exhaustive-deps
 
     return (
         <>
