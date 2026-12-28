@@ -60,7 +60,10 @@
                 '.dokan-store-filter-bar-block .toggle-view span'
             )
             .forEach( ( span ) => {
-                span.classList.toggle( 'active', span.dataset.view === view );
+                const isActive = span.dataset.view === view;
+
+                span.classList.toggle( 'active', isActive );
+                span.setAttribute( 'aria-pressed', isActive );
             } );
 
         if ( isEditor() ) {
@@ -195,6 +198,21 @@
         },
         true
     );
+
+    // The view icons are buttons, so Enter and Space work on them too.
+    document.addEventListener( 'keydown', function ( event ) {
+        if (
+            legacyDrivesPage() ||
+            ! closestBar( event.target ) ||
+            ! event.target.matches( '.toggle-view span' ) ||
+            ! [ 'Enter', ' ' ].includes( event.key )
+        ) {
+            return;
+        }
+
+        event.preventDefault();
+        event.target.click();
+    } );
 
     document.addEventListener( 'change', function ( event ) {
         if ( legacyDrivesPage() || ! closestBar( event.target ) ) {

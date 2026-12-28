@@ -82,7 +82,7 @@ class ShortcodeAttributesTest extends DokanTestCase {
         remove_action( 'pre_user_query', $capture, 20 );
 
         // Any other value falls back to DESC and never reaches the SQL.
-        $this->assertSame( [ 'ORDER BY orders_count DESC', 'ORDER BY orders_count ASC', 'ORDER BY orders_count DESC' ], $queries );
+        $this->assertSame( [ 'ORDER BY orders_count DESC, ID DESC', 'ORDER BY orders_count ASC, ID DESC', 'ORDER BY orders_count DESC, ID DESC' ], $queries );
     }
 
     public function test_sort_picked_by_the_visitor_ignores_the_stores_order(): void {

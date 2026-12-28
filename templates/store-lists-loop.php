@@ -123,16 +123,16 @@ $next_text        = \WeDevs\Dokan\Blocks\Styles::text( $card['next_text'], __( '
                                                 <?php
                                                     printf(
                                                         // translators: 1) seller rating
-                                                        esc_attr__( 'Rated %s out of 5', 'dokan-lite' ), esc_html( number_format_i18n( $store_rating['rating'] ) )
+                                                        esc_attr__( 'Rated %s out of 5', 'dokan-lite' ), esc_html( number_format_i18n( $store_rating['rating'], 2 ) )
                                                     );
                                                 ?>
                                                 ">
                                                 <?php echo wp_kses_post( dokan_generate_ratings( $store_rating['rating'], 5 ) ); ?>
                                                 <p class="rating">
                                                     <?php
-                                                    echo esc_html(
+                                                    printf(
                                                         // translators: 1) seller rating
-                                                        sprintf( __( '%s out of 5', 'dokan-lite' ), number_format_i18n( $store_rating['rating'] ) )
+                                                        esc_html__( '%s out of 5', 'dokan-lite' ), esc_html( number_format_i18n( $store_rating['rating'], 2 ) )
                                                     );
                                                     ?>
                                                 </p>

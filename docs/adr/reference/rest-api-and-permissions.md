@@ -243,7 +243,7 @@ All routes below are relative to `/wp-json/`. Unless stated, the permission call
 
 | Controller (file) | Route | Methods | Permission callback → rule |
 |---|---|---|---|
-| `StoreController` (`lite:includes/REST/StoreController.php`) | `dokan/v1/stores` | GET | `__return_true` |
+| `StoreController` (`lite:includes/REST/StoreController.php`) | `dokan/v1/stores` | GET | `__return_true` (lists Approved Vendors only unless the caller has `manage_woocommerce`) |
 | | `dokan/v1/stores` | POST | `permission_check_for_manageable_part` → `manage_woocommerce` |
 | | `dokan/v1/stores/{id}` | GET | `__return_true` (fields hidden through `dokan_rest_store_restricted_fields_for_view`) |
 | | `dokan/v1/stores/{id}` | PUT/PATCH | `update_store_permissions_check` → `can_access_vendor_store()` (section 4.2) |

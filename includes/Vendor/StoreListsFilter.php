@@ -226,7 +226,8 @@ class StoreListsFilter {
      */
     private function filter_query_orderby() {
         if ( 'total_orders' === $this->orderby ) {
-            $this->query->query_orderby = "ORDER BY orders_count {$this->order}";
+            // Vendors with the same number of orders need a fixed order, or a store can repeat on the next page.
+            $this->query->query_orderby = "ORDER BY orders_count {$this->order}, ID DESC";
             return;
         }
 
