@@ -47,7 +47,7 @@
     "less-loader": "^6.0.0",
     "lodash": "^4.17.21",
     "mini-css-extract-plugin": "^2.7.6",
-    "papaparse": "^5.4.1",
+    "papaparse": "^5.7.1",
     "replace-in-file": "^6.3.5",
     "tailwind-merge": "^2.6.0",
     "tailwind-scrollbar-hide": "^4.0.0",
