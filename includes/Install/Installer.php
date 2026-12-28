@@ -130,7 +130,11 @@ class Installer {
             }
 
             $attempts = 0;
-        } elseif ( ! $wpdb->get_var( "SELECT s.order_id FROM {$wpdb->prefix}wc_order_stats s LEFT JOIN {$table} d ON d.order_id = s.order_id WHERE d.order_id IS NULL LIMIT 1" ) ) { // phpcs:ignore WordPress.DB
+        } elseif (
+            ! $wpdb->get_var( "SELECT s.order_id FROM {$wpdb->prefix}wc_order_stats s LEFT JOIN {$table} d ON d.order_id = s.order_id WHERE d.order_id IS NULL LIMIT 1" ) // phpcs:ignore WordPress.DB
+            // A row written before 5.0.0 has a commission and nothing in the columns that version added.
+            && ! $wpdb->get_var( "SELECT order_id FROM {$table} WHERE admin_commission <> 0 AND admin_earning = 0 LIMIT 1" ) // phpcs:ignore WordPress.DB
+        ) {
             // A retry found every WC report row already synced, e.g. by an import that ran meanwhile.
             delete_option( self::BACKFILL_PENDING_OPTION );
             return;
