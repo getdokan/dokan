@@ -143,4 +143,34 @@ class WithdrawBalanceCheckTest extends DokanTestCase {
         $this->assertSame( 201, $response->get_status() );
         $this->assertSame( 1, $this->count_withdraw_requests( $this->seller_id1 ) );
     }
+
+    public function test_a_zero_amount_saves_no_request_when_no_minimum_is_set(): void {
+        $this->set_balance( $this->seller_id1, '617.10' );
+        $this->allow_withdraw_requests( $this->seller_id1 );
+
+        $this->assertEmpty( dokan()->withdraw->get_withdraw_limit() );
+
+        $response = $this->request_withdraw_over_rest( '0' );
+
+        $this->assertSame( 400, $response->get_status() );
+        $this->assertStringContainsString( 'Withdraw amount required', $response->get_data()['message'] );
+        $this->assertSame( 0, $this->count_withdraw_requests( $this->seller_id1 ) );
+    }
+
+    public function test_an_admin_can_approve_a_request_for_the_exact_balance(): void {
+        $this->set_balance( $this->seller_id1, '617.10' );
+        $this->allow_withdraw_requests( $this->seller_id1 );
+
+        $withdraw_id = $this->request_withdraw_over_rest( '617.10' )->get_data()['id'];
+
+        wp_set_current_user( $this->admin_id );
+
+        $request = new \WP_REST_Request( 'PUT', '/dokan/v1/withdraw/' . $withdraw_id );
+        $request->set_param( 'status', 'approved' );
+
+        $response = rest_get_server()->dispatch( $request );
+
+        $this->assertSame( 200, $response->get_status() );
+        $this->assertSame( 'approved', $response->get_data()['status'] );
+    }
 }

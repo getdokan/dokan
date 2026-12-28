@@ -37,7 +37,8 @@ class Manager {
         $all_withdraw_charges = dokan_withdraw_get_method_charges();
         $charge_data = $all_withdraw_charges[ $method ];
 
-        if ( empty( $amount ) ) {
+        // A zero amount is formatted as "0.00", which empty() does not catch.
+        if ( empty( $amount ) || ( is_numeric( $amount ) && 0.0 === (float) $amount ) ) {
             return new WP_Error( 'dokan_withdraw_empty', __( 'Withdraw amount required ', 'dokan-lite' ) );
         }
 
