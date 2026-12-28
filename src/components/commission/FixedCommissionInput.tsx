@@ -22,6 +22,7 @@ const FixedCommissionInput = ( {
     display = true,
     debounceDelay = 500,
     validationError,
+    keepOutOfRange = false,
 }: CombineInputProps ) => {
     const [ localValues, setLocalValues ] =
         useState< FixedCommissionInputValues >( values );
@@ -79,9 +80,11 @@ const FixedCommissionInput = ( {
 
             if ( unformatted !== '' ) {
                 const numValue = parseFloat( unformatted );
-                if ( ! isNaN( numValue ) ) {
-                    validatedValue = Math.min( 100, Math.max( 0, numValue ) );
-                }
+                const outOfRange = numValue < 0 || numValue > 100;
+                validatedValue =
+                    isNaN( numValue ) || ( outOfRange && ! keepOutOfRange )
+                        ? ''
+                        : numValue;
             }
 
             const newValues = {
@@ -92,7 +95,7 @@ const FixedCommissionInput = ( {
             setLocalValues( newValues );
             onValueChange( newValues );
         },
-        [ unFormatValue, onValueChange ]
+        [ unFormatValue, onValueChange, keepOutOfRange ]
     );
 
     // Handle fixed amount change
@@ -136,8 +139,14 @@ const FixedCommissionInput = ( {
     const hasContent = title || description || validationError;
 
     // Outline the wrapper, because dokan-ui's own border classes win on the input.
-    const invalidRing = ( value: number | string ): string =>
-        validationError && String( value ?? '' ).trim() === ''
+    const invalidRing = (
+        value: number | string,
+        max: number = Infinity
+    ): string =>
+        validationError &&
+        ( String( value ?? '' ).trim() === '' ||
+            Number( value ) < 0 ||
+            Number( value ) > max )
             ? 'rounded ring-1 ring-destructive'
             : '';
 
@@ -182,7 +191,8 @@ const FixedCommissionInput = ( {
                     <>
                         <div
                             className={ invalidRing(
-                                localValues.admin_percentage
+                                localValues.admin_percentage,
+                                100
                             ) }
                         >
                             <MaskedInput

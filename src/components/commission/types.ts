@@ -138,4 +138,6 @@ export interface CombineInputProps {
     display?: boolean;
     debounceDelay?: number;
     validationError?: string;
+    /** Pass a percentage outside 0-100 on instead of blanking it; set it when `validationError` reports the range. */
+    keepOutOfRange?: boolean;
 }
