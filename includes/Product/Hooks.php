@@ -6,6 +6,7 @@ use WeDevs\Dokan\Commission\Formula\Fixed;
 use WeDevs\Dokan\Commission\Settings\Product as ProductCommissionSettings;
 use WeDevs\Dokan\ProductCategory\Helper;
 use WC_Product;
+use WeDevs\Dokan\Utilities\ProductUtil;
 
 /**
  * Admin Hooks
@@ -55,6 +56,9 @@ class Hooks {
         add_filter( 'woocommerce_rest_pre_insert_product_object', [ $this, 'drop_unsafe_meta_from_rest_save' ], 10, 2 );
         add_filter( 'woocommerce_rest_pre_insert_product_variation_object', [ $this, 'drop_unsafe_meta_from_rest_save' ], 10, 2 );
         add_filter( 'dokan_rest_pre_insert_product_variation_object', [ $this, 'drop_unsafe_meta_from_rest_save' ], 10, 2 );
+        add_filter( 'woocommerce_rest_pre_insert_product_object', [ $this, 'drop_new_attribute_values_from_rest_save' ] );
+        // WooCommerce has no vendors, so its variation and duplicate routes are kept to a vendor's own products here.
+        add_filter( 'rest_request_before_callbacks', [ $this, 'keep_vendor_to_own_products_on_wc_rest' ], 10, 3 );
         // Reject negative prices on these REST saves; late priority keeps the WP_Error from being dereferenced.
         add_filter( 'woocommerce_rest_pre_insert_product_object', [ $this, 'reject_negative_product_price' ], PHP_INT_MAX, 2 );
         add_filter( 'woocommerce_rest_pre_insert_product_variation_object', [ $this, 'reject_negative_product_price' ], PHP_INT_MAX, 2 );
@@ -162,6 +166,34 @@ class Hooks {
     }
 
     /**
+     * Keep the values a vendor may not add out of the predefined attributes of a product REST save.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param \WC_Data $product Product assembled from the request, not yet saved.
+     *
+     * @return \WC_Data
+     */
+    public function drop_new_attribute_values_from_rest_save( $product ) {
+        if ( ! $product instanceof WC_Product ) {
+            return $product;
+        }
+
+        $attributes = $product->get_attributes( 'edit' );
+
+        foreach ( $attributes as $attribute ) {
+            // WooCommerce turns a value it does not know into a new term when it saves the product.
+            if ( $attribute instanceof \WC_Product_Attribute && $attribute->is_taxonomy() ) {
+                $attribute->set_options( ProductUtil::get_allowed_attribute_values( $attribute->get_name(), $attribute->get_options() ) );
+            }
+        }
+
+        $product->set_attributes( $attributes );
+
+        return $product;
+    }
+
+    /**
      * Keep unsafe raw meta out of a product or variation REST save, unless a Store Admin sends it.
      *
      * Unsafe is a key WooCommerce owns, such as `_product_attributes` or a variation's `attribute_*`,
@@ -199,6 +231,68 @@ class Hooks {
         }
 
         return $product;
+    }
+
+    /**
+     * Keep a vendor to their own products on WooCommerce's variation and duplicate REST routes.
+     *
+     * WooCommerce has no vendors: on these routes it asks only whether the user may create or edit products at all.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param mixed            $response Result that replaces the route's callback, when there is one.
+     * @param array            $handler  Route handler.
+     * @param \WP_REST_Request $request  Request being dispatched.
+     *
+     * @return mixed
+     */
+    public function keep_vendor_to_own_products_on_wc_rest( $response, $handler, $request ) {
+        $controller = is_array( $handler['callback'] ?? null ) ? $handler['callback'][0] : null;
+        $method     = $controller ? (string) $handler['callback'][1] : '';
+
+        // WooCommerce serves these controllers under several namespaces and in any letter case, so the handler decides, not the path.
+        $is_variation_route = is_a( $controller, 'WC_REST_Product_Variations_V2_Controller' ) || is_a( $controller, 'WC_REST_Product_Variations_V1_Controller' );
+        $is_duplicate_route = is_a( $controller, 'WC_REST_Products_Controller' ) && 'duplicate_product' === $method;
+        // Dokan's own controllers extend WooCommerce's and check the vendor themselves.
+        $is_dokan_route = is_object( $controller ) && 0 === strpos( get_class( $controller ), 'WeDevs\\' );
+        $is_read        = in_array( $request->get_method(), [ 'GET', 'HEAD' ], true );
+
+        if ( is_wp_error( $response ) || $is_read || $is_dokan_route || ! ( $is_variation_route || $is_duplicate_route ) ) {
+            return $response;
+        }
+
+        // Store Admins manage every product; other roles that are not vendors stay with WooCommerce's own rules.
+        if ( current_user_can( 'manage_woocommerce' ) || ! current_user_can( 'dokandar' ) ) {
+            return $response;
+        }
+
+        $id_key       = $is_variation_route ? 'product_id' : 'id';
+        $variation_id = $is_variation_route ? absint( $request['id'] ) : 0;
+        // WooCommerce reads the product from the body or the query string before the URL, so each one has to be the vendor's.
+        $post_ids = [ absint( $request->get_url_params()[ $id_key ] ?? 0 ), absint( $request[ $id_key ] ) ];
+
+        if ( $variation_id ) {
+            // A variation belongs to its own product, whichever product the request names next to it.
+            $parent_id  = (int) wp_get_post_parent_id( $variation_id );
+            $post_ids[] = $parent_id ? $parent_id : $variation_id;
+        }
+
+        foreach ( array_unique( $post_ids ) as $post_id ) {
+            if ( ! $post_id || ! dokan_is_product_author( $post_id ) ) {
+                return new \WP_Error(
+                    'dokan_rest_cannot_edit',
+                    __( 'You do not have permission to view/edit this product.', 'dokan-lite' ),
+                    [ 'status' => 403 ]
+                );
+            }
+        }
+
+        // New variations start blank for a vendor, as they do on Dokan's own route.
+        if ( 'generate' === $method ) {
+            unset( $request['default_values'], $request['meta_data'] );
+        }
+
+        return $response;
     }
 
     /**

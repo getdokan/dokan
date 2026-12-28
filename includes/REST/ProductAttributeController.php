@@ -201,7 +201,8 @@ class ProductAttributeController extends WC_REST_Product_Attributes_V1_Controlle
      * @return bool|WP_Error
      */
     public function create_attribute_term_permissions_check( $request ) {
-        if ( 'on' !== dokan_get_option( 'add_new_attribute', 'dokan_selling', 'off' ) ) {
+        // "Add New Attribute Values" is a Dokan Pro setting, so a value it left behind does not count without it.
+        if ( ! dokan()->is_pro_exists() || 'on' !== dokan_get_option( 'add_new_attribute', 'dokan_selling', 'off' ) ) {
             return new WP_Error(
                 'dokan_rest_cannot_create',
                 __( 'Sorry, you are not allowed to create new attribute terms.', 'dokan-lite' ),
