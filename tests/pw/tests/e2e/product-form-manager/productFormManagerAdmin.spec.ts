@@ -896,8 +896,8 @@ test.describe('Product Form Manager', () => {
     // ========================================================================
     // PER-PRODUCT-TYPE OVERRIDES — "conditional logic" is a per-product-type map
     // (labels / visibilities keyed by product-type slug), not a field-to-field
-    // condition builder. These round-trip through REST; the third case documents
-    // the `requireds` gap (R5) where the sanitizer silently drops the override.
+    // condition builder. These round-trip through REST, `requireds` included
+    // (persisted since dokan-pro #6374).
     //
     // Each test seeds its OWN custom field (with the override) rather than mutating
     // a shared default field, so they can't contaminate each other through the
@@ -964,16 +964,14 @@ test.describe('Product Form Manager', () => {
         );
 
         test(
-            'a per-type required override is dropped by the REST sanitizer (gap R5)',
+            'a per-type required override round-trips through REST',
             { tag: ['@pro', '@admin'] },
             async () => {
                 const fieldId = await seedFieldWithOverrides(uid(), {
                     requireds: { simple: true },
                 });
                 const saved = (await api.getSchema()).find((i) => i.id === fieldId);
-                // Documents current behavior: sanitize_schema_item() has no
-                // `requireds` branch, so per-type required overrides never persist.
-                expect(saved?.requireds).toBeUndefined();
+                expect(saved?.requireds).toEqual({ simple: true });
             }
         );
     });

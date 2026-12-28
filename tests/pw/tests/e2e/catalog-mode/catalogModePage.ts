@@ -347,7 +347,7 @@ export class CatalogModePage {
         shop: {
             searchProductLite: '(//input[@class="search-field"])[1]',
             searchProductPro: 'input.dokan-form-control[placeholder="Search Products"]',
-            searchButton: '.dokan-btn',
+            searchButton: '.dokan-geo-product-search-btn',
             productTitle: '#main .products .woocommerce-loop-product__title',
             productPrice: '#main .products .price',
             addToCart: '#main .products a.add_to_cart_button',
@@ -479,9 +479,11 @@ export class CatalogModePage {
             await this.toContainText('.product_title.entry-title', productName);
         } else {
             await this.clearAndType(this.customer.shop.searchProductPro, productName);
+            // The geolocation search button redirects through window.location in JS; wait for the
+            // results URL ourselves so a slow search page doesn't eat the click's 30s timeout.
             await Promise.all([
-                this.page.waitForLoadState('domcontentloaded'),
-                this.click(this.customer.shop.searchButton),
+                this.page.waitForURL(/[?&]s=/, { waitUntil: 'domcontentloaded', timeout: 60_000 }),
+                this.page.locator(this.customer.shop.searchButton).click({ noWaitAfter: true }),
             ]);
             await this.toContainText(this.customer.shop.productTitle, productName);
         }

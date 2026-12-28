@@ -61,29 +61,26 @@ class DokanNativeAbilitiesTest extends DokanTestCase {
     }
 
     /**
-     * Every Dokan ability must declare an input-schema `default` so it can be invoked with no
-     * arguments. The Abilities API normalizes a null input to that default *before* schema
-     * validation (WP_Ability::normalize_input() → validate_input()); without it, a no-parameter
-     * MCP tool call sends null, which fails `{"type":"object"}` validation and returns an
-     * `ability_invalid_input` error at execution time — even though registration looks valid.
+     * A call without input sends null, which is not a valid object, so each ability must read it as
+     * an empty one. A schema `default` would do that too, but MCP clients are shown it as `[]`.
      *
      * Regression guard for `dokan/current-vendor` / `dokan/vendor-stats-get` failing over MCP.
      */
-    public function test_object_input_schema_declares_default_for_no_argument_invocation() {
-        $abilities = [ CurrentVendor::class, VendorStatsGet::class, WithdrawsQuery::class, VendorsQuery::class ];
+    public function test_a_call_without_input_is_valid_and_no_default_is_shown_as_a_list() {
+        if ( ! class_exists( 'WP_Ability' ) ) {
+            $this->markTestSkipped( 'The Abilities API is not available.' );
+        }
 
-        foreach ( $abilities as $ability ) {
-            $schema = $ability::get_registration_args()['input_schema'];
+        foreach ( [ CurrentVendor::class, VendorStatsGet::class, WithdrawsQuery::class, VendorsQuery::class, OrdersSummaryGet::class ] as $definition ) {
+            $args          = $definition::get_registration_args();
+            $ability_class = $args['ability_class'];
+            unset( $args['ability_class'] );
 
-            // Only object schemas are affected: a null input must normalize to a valid object.
-            if ( isset( $schema['type'] ) && 'object' === $schema['type'] ) {
-                $this->assertArrayHasKey(
-                    'default',
-                    $schema,
-                    sprintf( '%s input_schema must declare a `default` so null input normalizes to a valid object.', $ability::get_name() )
-                );
-                $this->assertSame( [], $schema['default'], sprintf( '%s input_schema default should be an empty object.', $ability::get_name() ) );
-            }
+            $ability = new $ability_class( $definition::get_name(), $args );
+
+            $this->assertArrayNotHasKey( 'default', $ability->get_input_schema(), $definition::get_name() );
+            $this->assertSame( [], $ability->normalize_input(), $definition::get_name() );
+            $this->assertTrue( $ability->validate_input( $ability->normalize_input() ), $definition::get_name() );
         }
     }
 
@@ -356,6 +353,40 @@ class DokanNativeAbilitiesTest extends DokanTestCase {
 
         $ids = wp_list_pluck( $result['vendors'], 'id' );
         $this->assertContains( $this->seller_id2, $ids );
+    }
+
+    public function test_vendors_query_search_matches_the_store_name_and_the_user_fields() {
+        update_user_meta( $this->seller_id1, 'dokan_store_name', 'Quokka Lamps' );
+        wp_update_user(
+            [
+                'ID'           => $this->seller_id2,
+                'display_name' => 'Quokka Trader',
+            ]
+        );
+        wp_set_current_user( 0 );
+
+        $by_both_fields = wp_list_pluck( VendorsQuery::execute( [ 'search' => 'quokka' ] )['vendors'], 'id' );
+        $by_store_name  = wp_list_pluck( VendorsQuery::execute( [ 'search' => 'Lamps' ] )['vendors'], 'id' );
+
+        $this->assertEqualsCanonicalizing( [ $this->seller_id1, $this->seller_id2 ], $by_both_fields );
+        $this->assertSame( [ $this->seller_id1 ], $by_store_name );
+        $this->assertSame( [], VendorsQuery::execute( [ 'search' => 'no-such-store' ] )['vendors'] );
+    }
+
+    public function test_vendors_query_search_lists_a_pending_vendor_to_the_store_admin_only() {
+        update_user_meta( $this->seller_id2, 'dokan_store_name', 'Quokka Lamps' );
+        $this->make_vendor_pending( $this->seller_id2 );
+
+        $query = [
+            'search' => 'Lamps',
+            'status' => 'all',
+        ];
+
+        wp_set_current_user( $this->seller_id1 );
+        $this->assertSame( [], VendorsQuery::execute( $query )['vendors'] );
+
+        wp_set_current_user( $this->admin_id );
+        $this->assertSame( [ $this->seller_id2 ], wp_list_pluck( VendorsQuery::execute( $query )['vendors'], 'id' ) );
     }
 
     public function test_vendors_query_rejects_an_unknown_status() {

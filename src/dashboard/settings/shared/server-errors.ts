@@ -86,7 +86,7 @@ export function rekeyServerErrors(
     for ( const [ fieldId, messages ] of Object.entries( fieldErrors ) ) {
         const key = keyMap.get( fieldId ) ?? fieldId;
         rekeyed[ key ] = Array.isArray( messages )
-            ? messages.join( ' ' )
+            ? messages.join( '\n' )
             : String( messages );
     }
 

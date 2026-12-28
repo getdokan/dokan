@@ -190,7 +190,7 @@ All providers live in `lite:includes/DependencyManagement/Providers/`. `ServiceP
 
 | Provider | Tag(s) | Shared? | Services |
 |---|---|---|---|
-| `AdminServiceProvider` | `admin-service` | shared | `Admin\Hooks`, `Admin\Menu`, `Admin\AdminBar`, `Admin\Pointers`, `Admin\Settings`, `Admin\UserProfile`, `Admin\UserList`, `Admin\SetupWizard`, `Admin\Status\Status`. Its `provides()` lists only the tag, `Status` and `Settings`. |
+| `AdminServiceProvider` | `admin-service` | shared | `Admin\Hooks`, `Admin\Menu`, `Admin\AdminBar`, `Admin\Pointers`, `Admin\Settings`, `Admin\UserProfile`, `Admin\UserList`, `Admin\SetupWizard`. Its `provides()` lists only the tag and `Settings`. |
 | `CommonServiceProvider` | `common-service` + interfaces | shared | `Withdraw\Hooks`, `Product\Hooks`, `ProductCategory\Hooks`, `Upgrade\Hooks`, `Vendor\Hooks`, `Vendor\UserSwitch`, `CacheInvalidate`, `Shipping\Hooks`, `Privacy`, `VendorNavMenuChecker`, `Commission\RecalculateCommissions`, `Order\RefundHandler`, `Exceptions\Handler`, `Shortcodes\FullWidthVendorLayout`, `Vendor\ApiMeta`, `Abilities\ProductAbilityScope`, `Abilities\OrderAbilityScope`, `Abilities\DokanAbilityRegistrar` |
 | `FrontendServiceProvider` | `frontend-service` | shared | `Vendor\StoreListsFilter`, `ThemeSupport\Manager` |
 | `AjaxServiceProvider` | `ajax-service` | shared | `Ajax` |
@@ -338,7 +338,9 @@ Notes, each taken from `Installer::do_install()` (`lite:includes/Install/Install
 
 - `::setup_pages()` returns early once `dokan_pages_created` is set. It saves the created page IDs through `dokan_save_legacy_settings_section( 'dokan_pages', … )`, which writes through the settings repository ([ADR-0002](../0002-flat-dokan-admin-settings-as-canonical-store.md)).
 - `::user_roles()` adds the `seller` role. `seller` is the legacy WordPress role name for a **Vendor** (see `CONTEXT.md`). The role gets WordPress post, product and term capabilities plus `dokandar`. `dokandar` is also added to `administrator` and `shop_manager`. Every capability returned by `dokan_get_all_caps()` is added to `seller`, `administrator` and `shop_manager`.
-- `::schedule_cron_jobs()` removes any existing `dokan_daily_midnight_cron` Action Scheduler action and reschedules it with `WC()->queue()->schedule_cron( midnight, '0 0 * * *', 'dokan_daily_midnight_cron', [], 'dokan' )`. Lite has no callback for this hook; it is consumed by Dokan Pro.
+- `::schedule_cron_jobs()` removes any existing `dokan_daily_midnight_cron` Action Scheduler action and schedules it again through `::ensure_cron_jobs()` (`as_schedule_cron_action( midnight, '0 0 * * *', 'dokan_daily_midnight_cron', [], 'dokan', true )`). Lite registers only a no-op callback (`__return_null`, in `Install\Hooks::register_hooks()`, `lite:includes/Install/Hooks.php::register_hooks()`) so the action completes instead of failing with "no callbacks are registered" when nothing else hooks it; the real work is done by Dokan Pro. The same class removes the action when Lite is deactivated (`::unschedule_cron_jobs()` on WordPress's `deactivate_<plugin file>` hook), because it has no callback while Lite is inactive. Both need WooCommerce loaded, like every `Hookable` class.
+- The schedule is also re-created after activation if it goes missing, for example after Action Scheduler stops a recurring action that kept failing. `Installer::ensure_cron_jobs()` (`lite:includes/Install/Installer.php::ensure_cron_jobs()`) runs on Action Scheduler's daily `action_scheduler_ensure_recurring_actions` hook, registered by the `Hookable` class `Install\Hooks` (`lite:includes/Install/Hooks.php::register_hooks()`), and, when no `dokan_daily_midnight_cron` is pending, schedules it with `as_schedule_cron_action( midnight, '0 0 * * *', 'dokan_daily_midnight_cron', [], 'dokan', true )` (unique). When Action Scheduler does not support that hook (`as_supports( 'ensure_recurring_actions_hook' )` is false, before 3.9.3), `Installer::ensure_cron_jobs_from_admin()` runs the same check on `admin_init`, skipping AJAX requests, at most every 12 hours (transient `dokan_cron_jobs_checked`).
+- Action Scheduler evaluates the `0 0 * * *` expression in UTC: the timestamp passed in (site-local midnight) is only the starting point, and each run is the next 00:00 UTC after it. A newly scheduled or re-created action therefore first runs at the next 00:00 UTC, which may already be past (it then runs on the next queue run) or later the same day, depending on the site's offset from UTC.
 - `::maybe_backfill_order_stats()` runs only when WooCommerce Analytics is enabled and the filter `dokan_analytics_backfill_order_stats_on_activation` (default `true`) allows it. If WooCommerce has orders but `dokan_order_stats` is empty, it starts a full `ReportsSync::regenerate_report_data()` import. When WooCommerce refuses because another import is queued, it records the attempt count in `dokan_order_stats_backfill_pending` and retries through the `dokan_order_stats_backfill_retry` Action Scheduler action with doubling delays, giving up after 8 attempts.
 - On a fresh install, the `_dokan_setup_page_redirect` transient (30 seconds) makes `Core::redirect_after_activate` (`admin_init` priority 999) send the Site Admin to the setup wizard.
 
@@ -354,11 +356,11 @@ flowchart TD
     S2 -->|"No"| S3["do_action dokan_upgrade_is_not_required: bump dokan_theme_version to DOKAN_PLUGIN_VERSION"]
     S2 -->|"Yes"| S4["show 'Dokan Data Update Required' notice with nonce dokan_admin"]
     S4 --> A["AJAX wp_ajax_dokan_do_upgrade: AdminNotice::do_upgrade"]
-    A --> A1["check_ajax_referer dokan_admin, require update_plugins, no ongoing process, upgrade required"]
+    A --> A1["check_ajax_referer dokan_admin, require manage_woocommerce, no ongoing process, an update can start"]
     A1 --> M["Manager::do_upgrade()"]
-    M --> M1["get_upgrades(): reuse dokan_is_upgrading_db or build via dokan_upgrade_upgrades filter, sort by version, store in dokan_is_upgrading_db"]
-    M1 --> M2["for each version and upgrader: run(required) then update_db_version()"]
-    M2 --> M3["delete_option dokan_is_upgrading_db"]
+    M --> M1["get_upgrades(): build via dokan_upgrade_upgrades filter, sort by version"]
+    M1 --> M2["save the job list, queue the first upgrader's job: run(required) then update_db_version(), then queue the next"]
+    M2 --> M3["the last upgrader queues the finish job: Manager::finish_update()"]
     M3 --> M4["do_action dokan_upgrade_finished: bump dokan_theme_version to DOKAN_PLUGIN_VERSION"]
 ```
 
@@ -366,7 +368,7 @@ Details:
 
 - `Upgrades::is_upgrade_required()` (`lite:includes/Upgrade/Upgrades.php::is_upgrade_required()`) compares the stored `dokan_theme_version` with the **last key of `Upgrades::$upgrades`** (currently `5.0.0`, `::$upgrades`), not with `DOKAN_PLUGIN_VERSION`. When no DB version is stored, it returns the incoming filter value.
 - `Upgrades::get_upgrades()` (`::get_upgrades()`) adds every registry entry whose version is greater than the stored DB version, as `$upgrades[ $version ][] = ClassName`. The filter also accepts an entry of the form `[ 'require' => <lite version>, 'upgrader' => Class ]`. `DokanUpgrader::run()` skips such an entry while the Lite DB version is below `require` (the `require` check in `lite:includes/Abstracts/DokanUpgrader.php::run()`). Dokan Pro uses this form.
-- `Manager::get_upgrades()` (`lite:includes/Upgrade/Manager.php::get_upgrades()`) caches the sorted pending list in the `dokan_is_upgrading_db` option (autoload off). The same option acts as the "ongoing process" flag in `::has_ongoing_process()`.
+- `Manager::get_upgrades()` (`lite:includes/Upgrade/Manager.php::get_upgrades()`) builds the sorted pending list on every call. `::do_upgrade()` saves the run's job list in `dokan_data_update_queue` and queues one Action Scheduler job at a time in the group `dokan-db-updates`: each upgrader's job queues the next. `::has_ongoing_process()` is true while that group has a pending or running job.
 - `DokanUpgrader::run()` statically calls every method returned by `get_class_methods( static::class )` except `run` and `update_db_version` (the method loop in `lite:includes/Abstracts/DokanUpgrader.php::run()`), so migration steps are written as public static methods. `::update_db_version()` derives the version from the class short name (`V_3_7_19` becomes `3.7.19`) and writes it to `static::get_db_version_key()`. The source docblock states that this method is meant to be overridden by Dokan Pro.
 - Long-running migrations dispatch `DokanBackgroundProcesses` subclasses in `lite:includes/Upgrade/Upgrades/BackgroundProcesses/` (`V_2_8_3_VendorBalance`, `V_2_9_4_OrderPostAuthor`, `V_2_9_16_StoreSettings`, `V_2_9_23_StoreName`, `V_3_0_10_ProductAttributesAuthorId`, `V_3_1_1_RefundTableUpdate`, `V_3_3_8_VendorStoreTimes`, `V_3_6_2_UpdateProductCategories`, `V_3_7_19_UpdateOrderMeta`).
 - `Upgrade\Hooks` (`lite:includes/Upgrade/Hooks.php::__construct()`) also calls `init_hooks()` on `Commission\Upugrader\Update_Product_Commission`, `Update_Vendor_Commission` and `Update_Category_Commission`. These consume the actions `process_product_batch_creator`, `process_product_batch`, `process_product_item`, `process_vendor_batch_creator`, `process_vendor_batch`, `process_vendor_item`, `process_category_batch_creator`, `process_category_batch` and `process_category_item`. The directory name `Upugrader` is spelled that way in the source.
@@ -444,7 +446,7 @@ Templates, all on `template_include` priority 99:
 | `dokan_template_path` | filter | `WeDevs_Dokan::template_path` | Theme override directory, default `dokan/`. |
 | `dokan_upgrade_is_upgrade_required` | filter | `Upgrade\Manager::is_upgrade_required` | `bool`. |
 | `dokan_upgrade_upgrades` | filter | `Upgrade\Manager::get_upgrades` | `array [ version => [ Class \| [require, upgrader] ] ]`. |
-| `dokan_upgrade_finished` | action | `Upgrade\Manager::do_upgrade` | After all upgraders run. |
+| `dokan_upgrade_finished` | action | `Upgrade\Manager::finish_update` | From the finish job, after all upgrader jobs ran. |
 | `dokan_upgrade_is_not_required` | action | `Upgrade\AdminNotice::show_notice` | When no upgrade is pending. |
 | `dokan_query_var_filter` | filter | `Rewrites::register_rule` | Dashboard endpoint list. |
 | `dokan_rewrite_rules_loaded` | action | `Rewrites::register_rule` | `string $custom_store_url`. |
@@ -461,7 +463,7 @@ Templates, all on `template_include` priority 99:
 | `{identifier}_cron_interval` | filter | `DokanBackgroundProcesses::schedule_cron_healthcheck` | Only on WooCommerce versions below 3.5.0. |
 | `dokan_cache_transient_version_expiration` | filter | `TransientCache::get_transient_version` | `int $expiration, string $group`. |
 | `dokan_cli_commands` | filter | `CLI\Manager::register_commands` | `array [ 'dokan <cmd>' => Handler ]`. |
-| `dokan_daily_midnight_cron` | Action Scheduler hook | scheduled by `Installer::schedule_cron_jobs` | Daily at midnight, group `dokan`. |
+| `dokan_daily_midnight_cron` | Action Scheduler hook | scheduled by `Installer::schedule_cron_jobs`, re-created by `Installer::ensure_cron_jobs`, removed by `Install\Hooks::unschedule_cron_jobs` on deactivation | Daily at 00:00 UTC, group `dokan`. Lite hooks a no-op; Dokan Pro does the work. |
 | `dokan_get_all_cap` | filter | `dokan_get_all_caps()` | Dokan capability catalogue. |
 | `dokan_get_template_part`, `dokan_set_template_path`, `dokan_locate_template` | filter | template helpers in `functions.php` | Template resolution. |
 | `dokan_before_template_part`, `dokan_after_template_part` | action | `dokan_get_template()` | Around template output. |
@@ -480,7 +482,9 @@ Templates, all on `template_include` priority 99:
 | `widgets_init` | WordPress | `register_widgets` |
 | `plugin_action_links_{basename}` | WordPress | `plugin_action_links` |
 | `in_plugin_update_message-dokan-lite/dokan.php` | WordPress | `Installer::in_plugin_update_message` |
-| `admin_init` | WordPress | `Core::block_admin_access`, `Core::redirect_after_activate` (priority 999) |
+| `admin_init` | WordPress | `Core::block_admin_access`, `Core::redirect_after_activate` (priority 999), `Install\Hooks::ensure_cron_jobs_from_admin` (calls the `Installer` method; only acts with Action Scheduler < 3.9.3, not on AJAX requests) |
+| `action_scheduler_ensure_recurring_actions` | [WooCommerce: Action Scheduler] `ActionScheduler_RecurringActionScheduler::run_recurring_scheduler_hook()` (daily) | `Install\Hooks::ensure_cron_jobs` (calls the `Installer` method) |
+| `dokan_daily_midnight_cron` | [Lite] Action Scheduler, daily | `__return_null` (registered in `Install\Hooks::register_hooks()`); Dokan Pro adds the real callbacks |
 | `posts_where` | WordPress | `Core::hide_others_uploads` |
 | `body_class` (99), `wp_title` (20) | WordPress | `Core` |
 | `template_redirect` (11) | WordPress | `Core::redirect_if_not_logged_seller` |
@@ -524,7 +528,9 @@ All tables use `CREATE TABLE IF NOT EXISTS … ENGINE=InnoDB` with the site char
 | `dokan_admin_setup_wizard_ready` | `Installer::do_install` | Set to `false` on a fresh install. |
 | `dokan_new_settings_page_enabled` | `Installer::do_install` (`LegacySwitcher::NEW_SETTINGS_OPTION`) | Set to `yes` on fresh installs so they start on the new settings UI. |
 | `woocommerce_enable_myaccount_registration` | `Installer::woocommerce_settings` | WooCommerce option set to `yes`. |
-| `dokan_is_upgrading_db` | `Upgrade\Manager::get_upgrades` | Pending upgrade map, which doubles as the "in progress" flag. Deleted when the upgrade completes. |
+| `dokan_data_update_completed` | `Upgrade\Manager::finish_update` | Unix time the last data update finished; shows the "Dokan Data Update Complete" notice. Deleted when the notice is dismissed or a new update starts. |
+| `dokan_data_update_queue` | `Upgrade\Manager::do_upgrade`, `::queue_job_after` | The upgraders the current data update has left, in run order; a stopped run continues from it. A list with no job in the queue means the job was deleted, and shows the "Needs Attention" notice. Deleted by the finish job. |
+| `dokan_data_update_failed` | `Upgrade\Manager::stop_after_failure` | The upgrader a data update stopped at (empty for the finish job), one line of its error and the kind of stop; shows the "Dokan Data Update Needs Attention" notice. Deleted when the update is queued again or the job finishes after all. |
 | `dokan_background_processes` | `DokanBackgroundProcesses::dispatch_process` / `clear_process` | `[ Class => file ]` of processes to restore. |
 | `dokan_rewrite_rules_needs_flashing` | `Rewrites::maybe_flash_rewrite_rules` | `no` after the one-time flush. |
 | `dokan_general` (`custom_store_url`, `admin_access`, `store_products_per_page`) | settings | Read by `Rewrites` and `Core` through `dokan_get_option()`. |
@@ -539,6 +545,7 @@ All tables use `CREATE TABLE IF NOT EXISTS … ENGINE=InnoDB` with the site char
 | `dokan_upgrade_notice_{version}` (1 day) | `Installer::in_plugin_update_message` | Parsed upgrade notice from the wordpress.org readme. |
 | `dokan_variable_products_author_updated` | `RewriteVariableProductsAuthor` | One-time success notice. |
 | `dokan_cache_{group}-transient-version` | `TransientCache` | Group version marker. |
+| `dokan_cron_jobs_checked` (12 h) | `Installer::ensure_cron_jobs_from_admin` | Limits the `admin_init` daily-cron check (Action Scheduler < 3.9.3 only) to once every 12 hours. |
 
 ### 6.4 User meta
 
@@ -555,7 +562,7 @@ No post types are registered by the classes in this document.
 
 | Endpoint | Method | Handler | Permission |
 |---|---|---|---|
-| `admin-ajax.php?action=dokan_do_upgrade` | POST | `lite:includes/Upgrade/AdminNotice.php::do_upgrade()` | `check_ajax_referer( 'dokan_admin' )` and `current_user_can( 'update_plugins' )`. Rejected with HTTP 400 while an upgrade is running or when none is required. |
+| `admin-ajax.php?action=dokan_do_upgrade` | POST | `lite:includes/Upgrade/AdminNotice.php::do_upgrade()` | `check_ajax_referer( 'dokan_admin' )` and `current_user_can( 'manage_woocommerce' )`. Rejected with HTTP 400 while an upgrade is running, or when none is required and no run has stopped. |
 | `wp dokan <command>` | CLI | registered by `CLI\Manager::register_commands` | No Dokan capability gate. Shell access is the boundary ([ADR-0008](../0008-lite-owns-the-wp-dokan-cli-namespace.md)). |
 
 REST routes are registered by the `api` service (`REST\Manager`) and are out of scope here. AJAX handlers other than the upgrader belong to the `ajax-service` (`WeDevs\Dokan\Ajax`) and are documented with their domains.
@@ -584,7 +591,7 @@ REST routes are registered by the `api` service (`REST\Manager`) and are out of 
 - The product-edit rule reads WooCommerce's `woocommerce_permalinks['product_base']`.
 - `Rewrites::resolve_wc_query_conflict` removes WooCommerce's `orders` and `edit-account` My Account endpoints on the Vendor dashboard page.
 - The Store page alters the WooCommerce breadcrumb and respects `woocommerce_hide_out_of_stock_items` and `woocommerce_default_catalog_orderby`.
-- The Installer enables My Account registration (`woocommerce_enable_myaccount_registration = yes`) and schedules `dokan_daily_midnight_cron` through `WC()->queue()->schedule_cron()` (Action Scheduler).
+- The Installer enables My Account registration (`woocommerce_enable_myaccount_registration = yes`) and schedules `dokan_daily_midnight_cron` through `as_schedule_cron_action()` (Action Scheduler). `Installer::ensure_cron_jobs()` re-creates it the same way when it is missing.
 - Background processes build on WooCommerce's bundled `WP_Background_Process` and `WC_Background_Process` libraries.
 - `Assets` uses `WC()->plugin_url()` for shared libraries such as `accounting.min.js`, and maps legacy WooCommerce script handles through `Assets::get_wc_handler()`.
 
@@ -642,10 +649,10 @@ REST routes are registered by the `api` service (`REST\Manager`) and are out of 
 - `BaseServiceProvider::provides()` keeps its interface index in a method-level `static` array. Since PHP 8.1, method statics are shared across inheriting classes, so which providers answer true for an interface id can depend on the PHP version and on resolution order. The practical effect on registration order was not traced.
 - The script and style handle inventory in `Assets::get_scripts()` and `get_styles()` (more than 1,000 lines) is not listed here. Only the registration and enqueue pipeline is documented.
 - The `dokan_get_class_container` filter has no consumer inside Lite. Which external callers still depend on the legacy lookup was not determined.
-- No Lite callback for `dokan_daily_midnight_cron` exists. The work it triggers is Pro-side and out of scope for this public document.
+- Lite's only callback for `dokan_daily_midnight_cron` is a no-op. The work it triggers is Pro-side and out of scope for this public document.
 - The internals of the Analytics, Intelligence, Captcha, Abilities, Admin Dashboard and Settings services that this container registers are deferred to their own documents.
 - The specific data changes made by each `V_x_y_z` upgrader and upgrade background process are not documented individually.
 - `Installer::create_page()` looks for an existing page with `get_page_by_path( $page['post_title'] )` (by title, not slug). How this behaves with localized titles was not verified.
 - The callbacks attached to the commission batch hooks (`process_product_batch` and the others) and the code that schedules them were not traced further.
 
-_Verified against Lite @fbae0ce7d / WooCommerce 11.2.1 — 2026-11-19._
+_Verified against Lite @fbae0ce7d / WooCommerce 11.2.1 — 2026-11-19. `dokan_daily_midnight_cron` no-op callback and schedule re-creation updated — 2026-12-15._

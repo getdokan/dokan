@@ -59,7 +59,7 @@ class ProductAttributeController extends WC_REST_Product_Attributes_V1_Controlle
                     'methods'             => WP_REST_Server::EDITABLE,
                     'callback'            => array( $this, 'update_product_default_attribute' ),
                     'permission_callback' => array( $this, 'update_product_attribute_permissions_check' ),
-                    'args'                => $this->get_product_update_collection_params(),
+                    'args'                => $this->get_product_default_attribute_params(),
                 ),
             )
         );
@@ -201,7 +201,8 @@ class ProductAttributeController extends WC_REST_Product_Attributes_V1_Controlle
      * @return bool|WP_Error
      */
     public function create_attribute_term_permissions_check( $request ) {
-        if ( 'on' !== dokan_get_option( 'add_new_attribute', 'dokan_selling', 'off' ) ) {
+        // "Add New Attribute Values" is a Dokan Pro setting, so a value it left behind does not count without it.
+        if ( ! dokan()->is_pro_exists() || 'on' !== dokan_get_option( 'add_new_attribute', 'dokan_selling', 'off' ) ) {
             return new WP_Error(
                 'dokan_rest_cannot_create',
                 __( 'Sorry, you are not allowed to create new attribute terms.', 'dokan-lite' ),
@@ -291,6 +292,28 @@ class ProductAttributeController extends WC_REST_Product_Attributes_V1_Controlle
                 ],
             ],
         ];
+    }
+
+    /**
+     * Get the params for setting a product's default attributes.
+     *
+     * @since 5.4.0
+     *
+     * @return array
+     */
+    public function get_product_default_attribute_params() {
+        $params = $this->get_product_update_collection_params();
+
+        $params['attributes']['items']['properties']['option'] = [
+            'description' => __( 'Default attribute value.', 'dokan-lite' ),
+            'type'        => 'string',
+            'context'     => [ 'edit' ],
+        ];
+
+        // Kept for clients that already send `options`; its first value is used when `option` is missing.
+        $params['attributes']['items']['properties']['options']['required'] = false;
+
+        return $params;
     }
 
     /**

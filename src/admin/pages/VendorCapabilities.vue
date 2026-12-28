@@ -95,11 +95,6 @@ export default {
                     image: `${dokan.urls.assetsUrl}/images/vendor-capability/cap-social-share.svg`
                 },
                 {
-                    title: this.__( 'Variable Product', 'dokan-lite' ),
-                    content: this.__( 'Vendors can create variable products with predefined and custom attributes.', 'dokan-lite' ),
-                    image: `${dokan.urls.assetsUrl}/images/vendor-capability/cap-variable-product.svg`
-                },
-                {
                     title: this.__( 'Store Opening & Closing Time', 'dokan-lite' ),
                     content: this.__( 'Vendors can define the working hours of their online store for each day of the week for visitors to see.', 'dokan-lite' ),
                     image: `${dokan.urls.assetsUrl}/images/vendor-capability/cap-opening-closing-hours.svg`

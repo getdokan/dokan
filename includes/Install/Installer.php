@@ -27,7 +27,7 @@ class Installer {
         $this->product_design();
         $this->add_store_name_meta_key_for_admin_users();
         $this->schedule_cron_jobs();
-        // On re-activating a pre-3.13.0 site, do_upgrade() runs V_3_13_0 next; WC refuses its identical regeneration while this one is queued.
+        // On re-activating a pre-3.13.0 site, do_upgrade() queues V_3_13_0 next; WC refuses its identical regeneration while this one is queued.
         $this->maybe_backfill_order_stats();
 
         // does it needs any update?
@@ -206,6 +206,50 @@ class Installer {
     }
 
     /**
+     * Schedule the daily cron again when Action Scheduler has dropped it.
+     *
+     * @since 5.4.0
+     *
+     * @return void
+     */
+    public function ensure_cron_jobs() {
+        if ( ! function_exists( 'as_has_scheduled_action' ) || as_has_scheduled_action( 'dokan_daily_midnight_cron' ) ) {
+            return;
+        }
+
+        $timestamp = dokan_current_datetime()->modify( 'midnight' )->getTimestamp();
+        as_schedule_cron_action( $timestamp, '0 0 * * *', 'dokan_daily_midnight_cron', [], 'dokan', true );
+    }
+
+    /**
+     * Run the daily cron check from wp-admin when Action Scheduler has no daily recurring hook.
+     *
+     * @since 5.4.0
+     *
+     * @return void
+     */
+    public function ensure_cron_jobs_from_admin() {
+        // Action Scheduler 3.9.3+ calls ensure_cron_jobs() daily itself.
+        if ( wp_doing_ajax() || $this->has_daily_recurring_hook() || get_transient( 'dokan_cron_jobs_checked' ) ) {
+            return;
+        }
+
+        set_transient( 'dokan_cron_jobs_checked', 1, 12 * HOUR_IN_SECONDS );
+        $this->ensure_cron_jobs();
+    }
+
+    /**
+     * Whether Action Scheduler fires its daily `action_scheduler_ensure_recurring_actions` hook (3.9.3+).
+     *
+     * @since 5.4.0
+     *
+     * @return bool
+     */
+    protected function has_daily_recurring_hook(): bool {
+        return function_exists( 'as_supports' ) && as_supports( 'ensure_recurring_actions_hook' );
+    }
+
+    /**
      * Schedule cron jobs
      *
      * @since 3.9.2
@@ -217,18 +261,9 @@ class Installer {
             return;
         }
 
-        // schedule daily cron job
-        $hook = 'dokan_daily_midnight_cron';
-
-        // check if we've defined the cron hook
-        $cron_schedule = as_next_scheduled_action( $hook ); // this method will return false if the hook is not scheduled
-        if ( $cron_schedule ) {
-            as_unschedule_all_actions( $hook );
-        }
-
-        // schedule recurring cron action
-        $now = dokan_current_datetime()->modify( 'midnight' )->getTimestamp();
-        WC()->queue()->schedule_cron( $now, '0 0 * * *', $hook, [], 'dokan' );
+        // Activation starts the daily cron from a clean schedule.
+        as_unschedule_all_actions( 'dokan_daily_midnight_cron' );
+        $this->ensure_cron_jobs();
 
         // add cron jobs as needed
     }

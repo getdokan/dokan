@@ -48,8 +48,9 @@ test.describe('Vendor Verifications (React) functionality', () => {
         // The SPA route + REST only register while the module is active.
         await apiUtils.activateModules(payloads.moduleIds.vendorVerification, payloads.adminAuth);
         // One shared document — reused by every seeded request AND it guarantees the
-        // wp.media Library tab is non-empty for the upload test.
-        [, mediaId] = await apiUtils.uploadMedia(data.image.avatar, payloads.mimeTypes.png, payloads.adminAuth);
+        // wp.media Library tab is non-empty for the upload test. Uploaded as the vendor: a vendor may
+        // only submit their own attachments as verification documents (dokan-pro #6152).
+        [, mediaId] = await apiUtils.uploadMedia(data.image.avatar, payloads.mimeTypes.png, payloads.vendorAuth);
     });
 
     test.afterAll(async () => {

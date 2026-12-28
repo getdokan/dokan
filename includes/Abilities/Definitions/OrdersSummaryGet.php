@@ -2,6 +2,7 @@
 
 namespace WeDevs\Dokan\Abilities\Definitions;
 
+use WeDevs\Dokan\Abilities\Support\Ability;
 use WP_Error;
 
 defined( 'ABSPATH' ) || exit;
@@ -40,6 +41,7 @@ class OrdersSummaryGet extends AbstractVendorAbility {
             'label'               => __( 'Get order summary', 'dokan-lite' ),
             'description'         => __( 'Order counts per status for a store, without any customer data. Vendors and vendor staff get their own store; a store admin passes vendor_id to name the store.', 'dokan-lite' ),
             'category'            => 'dokan',
+            'ability_class'       => Ability::class,
             'input_schema'        => [
                 'type'                 => 'object',
                 'properties'           => [
@@ -50,7 +52,6 @@ class OrdersSummaryGet extends AbstractVendorAbility {
                     ],
                 ],
                 'additionalProperties' => false,
-                'default'              => [],
             ],
             'output_schema'       => [
                 'type'                 => 'object',

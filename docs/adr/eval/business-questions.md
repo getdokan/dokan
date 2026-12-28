@@ -825,6 +825,33 @@ Worked example. The tree is Men (id 10) > Clothing (id 20) > T-Shirts (id 30). T
 
 ---
 
+### 07-products-Q5
+
+**Question:** On a site without Dokan Pro, can a vendor sell a T-shirt in three sizes, each size with its own price, stock, weight and tax class?
+
+**Settings assumed:** No add-on that registers its own variable products; either product editor (legacy form or React editor).
+
+**Expected answer:**
+
+Sizes with their own price and stock: yes. Their own weight and tax class: no.
+
+- Lite offers the Simple and Variable types (`dokan_product_types`). The vendor adds the Store Admin's predefined "Size" attribute (or a custom attribute), ticks "Used for variations" and creates the variations. Each variation has its own price, sale price and schedule, SKU, stock, image, downloads and description.
+- A variation has no weight, dimensions, shipping class or tax class field: it ships and is taxed like its product. Lite has no Shipping and Tax section on any product, simple ones included. A save never empties such values when they were stored earlier, for example while an add-on showed them.
+- The vendor cannot add a new value to the Store Admin's predefined attribute; that needs the Store Admin. A custom attribute can hold any values.
+
+**Code citations:**
+
+- `lite:includes/Product/VariableProduct/Hooks.php::add_variable_product_type()`
+- `lite:includes/Utilities/ProductUtil.php::is_variable_product_handled_by_free()`
+- `lite:includes/Product/VariableProduct/VariationSaver.php::keep_fields_missing_from_request()`
+- `lite:includes/REST/ProductAttributeController.php::create_attribute_term_permissions_check()`
+
+**Answering ADR:** [0084](../0084-dokan-lite-lets-vendors-create-simple-and-variable-products.md).
+
+**Last eval verdict:** not run yet (added 2026-12-17).
+
+---
+
 ## Coupons
 
 ### 08-coupons-Q1

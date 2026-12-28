@@ -1,3 +1,6 @@
+// Keep require(): an import would switch this file to strict mode and break its undeclared variables.
+const DOMPurify = require( 'dompurify' );
+
 ( function ( $ ) {
     const variantsHolder = $( '#variants-holder' );
     let product_gallery_frame;
@@ -80,10 +83,19 @@
 
             // File inputs
             $( 'body' ).on( 'click', 'a.insert-file-row', function () {
+                // Clean the row before adding it to the page.
+                const row = DOMPurify.sanitize(
+                    `<table>${ $( this ).data( 'row' ) }</table>`,
+                    {
+                        RETURN_FRAGMENT: true,
+                        FORBID_TAGS: [ 'form', 'style' ],
+                    }
+                );
+
                 $( this )
                     .closest( 'table' )
                     .find( 'tbody' )
-                    .append( $( this ).data( 'row' ) );
+                    .append( $( row ).find( 'tr' ) );
                 return false;
             } );
 
@@ -1038,6 +1050,7 @@
                             .find( 'input, select, textarea' )
                             .serialize(),
                         action: 'dokan_save_attributes',
+                        _wpnonce: dokan.nonce,
                     };
 
                 $( '.dokan-product-attribute-wrapper' ).block( {
@@ -1761,17 +1774,19 @@
             'click',
             '.cancel_sale_schedule',
             function () {
-                const $wrap = $(
+                const $wrap = $( this ).closest(
                     '.product-edit-container, div.dokan-product-variation-itmes, table'
                 );
 
                 $( this ).hide();
                 $wrap.find( '.sale_schedule' ).show();
                 $wrap.find( '.sale_price_dates_fields' ).hide();
+                // The change event marks a variation row as edited.
                 $wrap
                     .find( '.sale_price_dates_fields' )
                     .find( 'input' )
-                    .val( '' );
+                    .val( '' )
+                    .trigger( 'change' );
 
                 return false;
             }

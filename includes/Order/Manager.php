@@ -1017,6 +1017,150 @@ class Manager {
     }
 
     /**
+     * Copy a parent order's details to its existing sub-orders, and its line items when they are to be updated too.
+     *
+     * @since 5.4.0
+     *
+     * @param WC_Order $parent_order
+     * @param bool     $update_items    Whether the line items and totals are updated as well.
+     * @param bool     $update_shipping Whether each vendor's shipping lines are copied again, with the items and totals.
+     * @param bool     $update_coupons  Whether the coupon lines are copied again, with the items and totals.
+     *
+     * @return void
+     */
+    public function update_sub_orders( WC_Order $parent_order, bool $update_items, bool $update_shipping, bool $update_coupons = false ): void {
+        /**
+         * Filter the order props copied from a parent order to its existing sub-orders.
+         *
+         * @since 5.4.0
+         *
+         * @param string[] $props        Order prop names.
+         * @param WC_Order $parent_order Parent order.
+         */
+        $props = apply_filters(
+            'dokan_update_sub_order_props',
+            [ 'customer_id', 'billing', 'shipping', 'customer_note', 'payment_method', 'payment_method_title' ],
+            $parent_order
+        );
+
+        $details    = wp_array_slice_assoc( $parent_order->get_data(), $props );
+        $sub_orders = [];
+
+        foreach ( $this->get_child_orders( $parent_order ) as $sub_order ) {
+            // Vendors ship and get paid from the sub-order, so it follows the order's customer, addresses and payment method.
+            $sub_order->set_props( $details );
+
+            $sub_orders[ (int) dokan_get_seller_id_by_order( $sub_order ) ] = $sub_order;
+        }
+
+        if ( $update_items ) {
+            $this->update_line_items( $sub_orders, $parent_order );
+        }
+
+        foreach ( $sub_orders as $sub_order ) {
+            if ( ! $update_items ) {
+                if ( $sub_order->get_changes() ) {
+                    $sub_order->save();
+                }
+
+                continue;
+            }
+
+            if ( $update_shipping ) {
+                // Replaced as a whole, so a line that was changed, added or removed on the order ends up the same here.
+                $sub_order->remove_order_items( 'shipping' );
+                $this->create_shipping( $sub_order, $parent_order );
+            }
+
+            if ( $update_coupons ) {
+                // Copied, not applied again: the coupon's rules were checked against the whole order.
+                $sub_order->remove_order_items( 'coupon' );
+                $this->create_coupons( $sub_order, $parent_order );
+            }
+
+            // Saves the sub-order with its items.
+            $sub_order->calculate_totals();
+        }
+    }
+
+    /**
+     * Update the sub-orders' line items to match the parent order's, and create a sub-order for a newly added vendor.
+     *
+     * @since 5.4.0
+     *
+     * @param WC_Order[] $sub_orders   Sub-orders keyed by vendor ID.
+     * @param WC_Order   $parent_order
+     *
+     * @return void
+     */
+    protected function update_line_items( array $sub_orders, WC_Order $parent_order ): void {
+        /**
+         * Filter the line item props copied from a parent order's items to its sub-orders' items.
+         *
+         * @since 5.4.0
+         *
+         * @param string[] $props        Line item prop names.
+         * @param WC_Order $parent_order Parent order.
+         */
+        $props = apply_filters(
+            'dokan_update_sub_order_item_props',
+            [ 'name', 'product_id', 'variation_id', 'quantity', 'tax_class', 'subtotal', 'subtotal_tax', 'total', 'total_tax', 'taxes' ],
+            $parent_order
+        );
+
+        $parent_items = $parent_order->get_items();
+        $new_items    = $parent_items;
+
+        foreach ( $sub_orders as $sub_order ) {
+            foreach ( $sub_order->get_items() as $item_id => $item ) {
+                $parent_item_id = (int) $item->get_meta( '_dokan_parent_order_item_id' );
+                $parent_item    = $parent_items[ $parent_item_id ] ?? null;
+
+                // An item leaves its sub-order only when the order no longer has it, so a sale stays with its vendor after the product is deleted or moved.
+                if ( ! $parent_item ) {
+                    $sub_order->remove_item( $item_id );
+                    continue;
+                }
+
+                $item->set_props( wp_array_slice_assoc( $parent_item->get_data(), $props ) );
+
+                // WooCommerce already adjusted the stock on the parent item, so only its count is copied.
+                $reduced_stock = $parent_item->get_meta( '_reduced_stock' );
+                if ( '' !== $reduced_stock ) {
+                    $item->update_meta_data( '_reduced_stock', $reduced_stock );
+                }
+
+                // Commission reads who funds a coupon from the item.
+                $coupon_info = $parent_item->get_meta( Coupon::DOKAN_COUPON_META_KEY );
+                if ( '' !== $coupon_info ) {
+                    $item->update_meta_data( Coupon::DOKAN_COUPON_META_KEY, $coupon_info );
+                }
+
+                unset( $new_items[ $parent_item_id ] );
+            }
+        }
+
+        if ( ! $new_items ) {
+            return;
+        }
+
+        foreach ( dokan_get_sellers_by( $parent_order ) as $seller_id => $seller_items ) {
+            // Only items no sub-order has yet are added, to their vendor's sub-order or to a new one.
+            $seller_items = array_filter( $seller_items, fn( $item ) => isset( $new_items[ $item->get_id() ] ) );
+
+            if ( ! $seller_items ) {
+                continue;
+            }
+
+            if ( isset( $sub_orders[ $seller_id ] ) ) {
+                $this->create_line_items( $sub_orders[ $seller_id ], $seller_items );
+            } else {
+                $this->create_sub_order( $parent_order, $seller_id, $seller_items );
+            }
+        }
+    }
+
+    /**
      * This will check if given var is empty or not.
      *
      * @since 3.6.3

@@ -2,12 +2,12 @@
 Contributors: tareq1988, dokaninc, wedevs, nizamuddinbabu
 Donate Link: https://dokan.co/wordpress/pricing/
 Tags: WooCommerce multivendor marketplace, multi seller, multi vendor, multivendor, multivendor marketplace
-Requires at least: 7.0
+Requires at least: 7.1
 Tested up to: 7.2
 WC requires at least: 8.5.0
 WC tested up to: 11.0.1
 Requires PHP: 7.4
-Stable tag: 5.3.11
+Stable tag: 5.4.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -105,7 +105,10 @@ With Dokan, experience a smooth, fast setup process in under an hour and have yo
 
 = AI Assistant =
 * Generative AI: Generate product titles, short & long descriptions using generative AI directly from the vendor dashboard.
-* AI Image Enhancer: Instantly make product photos clearer, brighter, and more appealing.
+* AI Image Enhancer: Instantly make product photos clearer, brighter, and more appealing. 
+* MCP server: connect AI assistants such as Claude Code or Cursor to your marketplace.
+* CartPilot: an AI sales agent that answers shoppers for each vendor. (Pro)
+
 
 = A RELIABLE GROWING PLATFORM & COMMUNITY =
 
@@ -155,7 +158,8 @@ Dokan is compatible with 70+ plugins and 71+ themes, ensuring worry-free compati
 
 Never get bored with the old-fashioned appearance of your store. Have full control over your store customization and give life to your imagination with Dokan integrations.
 
-* [Elementor Customizer](https://dokan.co/wordpress/modules/elementor/?utm_campaign=dokan-wordpress-org-visitor&utm_medium=learn_more_about_dokan&utm_source=WordPress.org) (Pro): Customize vendor store pages effortlessly and access over 12 exclusive Dokan widgets, drag and drop them anywhere, and Save as many customized templates as you want.
+* [Elementor Customizer](https://dokan.co/wordpress/modules/elementor/?utm_campaign=dokan-wordpress-org-visitor&utm_medium=learn_more_about_dokan&utm_source=WordPress.org) (Pro): Customize vendor store pages effortlessly and access over 12 exclusive Dokan widgets, drag and drop them anywhere, and Save as many customized templates as you want. 
+* Design store pages with Gutenberg store blocks and patterns on any block theme. 
 
 = 🎯🎯 Dokan’s Superior Features for Your WooCommerce Marketplace 🎯🎯 =
 
@@ -173,7 +177,9 @@ Never get bored with the old-fashioned appearance of your store. Have full contr
 
 * Vendors can manage products, control orders from customers, and make payment withdrawals right from the site frontend.
 * Vendors can manually create or place orders on behalf of customers (Pro).
-* WordPress backend and administrative settings can only be accessed by the admin.
+* WordPress backend and administrative settings can only be accessed by the admin. 
+* Manage store details from a redesigned Store Settings page.
+* A setup checklist shows vendors what is left to finish. (Pro)
 
 **Earn From Each Sale**
 
@@ -194,8 +200,11 @@ Never get bored with the old-fashioned appearance of your store. Have full contr
 **Simple Product Management**
 
 * Create and manage your products from the frontend.
-* [Create variable or downloadable products](https://wedevs.com/blog/87025/types-of-products-you-can-create-using-woocommerce/?utm_campaign=dokan-wordpress-org-visitor&utm_medium=learn_more_about_dokan&utm_source=WordPress.org) (Pro).
-* Vendors have the option to [manage product attributes](https://dokan.co/docs/wordpress/vendor-dashboard/products/?utm_campaign=dokan-wordpress-org-visitor&utm_medium=learn_more_about_dokan&utm_source=WordPress.org) (Pro).
+* Create variable products with attributes and variations.
+* Create downloadable products. (Pro) 
+* Add a product quickly with the quick-create window.
+* Pick one category or several per product, as the admin allows.
+* Vendors have the option to [manage product attributes](https://dokan.co/docs/wordpress/vendor-dashboard/products/?utm_campaign=dokan-wordpress-org-visitor&utm_medium=learn_more_about_dokan&utm_source=WordPress.org).
 * Vendors can manage downloadable [product permission, expiry date, and download limit](https://dokan.co/docs/wordpress/tutorials/how-to-create-a-digital-product/?utm_campaign=dokan-wordpress-org-visitor&utm_medium=learn_more_about_dokan&utm_source=WordPress.org) (Pro).
 
 **Detailed Reports Of Your Marketplace (Pro)**
@@ -214,7 +223,10 @@ Never get bored with the old-fashioned appearance of your store. Have full contr
 **💪‍ ADMINS CONTROL EVERY ASPECT OF THE MARKETPLACE**
 * Admin can view and modify vendor store products.
 * Admin can view a comprehensive [Admin Earning Report](https://dokan.co/docs/wordpress/earning-reports/) with data categorization by day, year, or vendors. Moreover, the admin can also view each vendor’s earning reports individually.
-* Dokan Pro has an advanced support option for customers, allowing customers to directly interact with vendors and admin for product inquiry ([Product Enquiry module](https://dokan.co/wordpress/modules/product-enquiry/)).
+* Dokan Pro has an advanced support option for customers, allowing customers to directly interact with vendors and admin for product inquiry ([Product Enquiry module](https://dokan.co/wordpress/modules/product-enquiry/)). 
+* Find any option quickly in the redesigned, searchable Settings.
+* Spot pending items faster with new admin tables and badges.
+* Use the Tools page for page setup and order sync.
 
 * Dokan Pro has update and support option for the customer.
 
@@ -225,7 +237,7 @@ Never get bored with the old-fashioned appearance of your store. Have full contr
         * Admin can also enable/disable the store sidebar from theme.
 
      * Selling Options
-        * Admin can manage new product status.
+        * Choose whether new vendor products go live right away or wait for review.
         * Admin can set the order status for withdrawal.
         * The admin can configure automatic withdrawal disbursement for vendor payments based on amount or time period.
         * Admin can change the vendor store URL.
@@ -263,7 +275,6 @@ Dokan comes with a number of advanced features & modules that boost your WooComm
 * [Live Chat](https://dokan.co/wordpress/modules/live-chat/?utm_campaign=dokan-wordpress-org-visitor&utm_medium=learn_more_about_dokan&utm_source=WordPress.org) (Pro)
 * [Seller Verification](https://dokan.co/wordpress/modules/seller-verification/?utm_campaign=dokan-wordpress-org-visitor&utm_medium=learn_more_about_dokan&utm_source=WordPress.org) (Pro)
 * [Stripe Connect](https://dokan.co/wordpress/modules/stripe-connect/?utm_campaign=dokan-wordpress-org-visitor&utm_medium=learn_more_about_dokan&utm_source=WordPress.org) (Pro)
-* [Wirecard(Moip)](https://dokan.co/wordpress/modules/moip/?utm_campaign=dokan-wordpress-org-visitor&utm_medium=learn_more_about_dokan&utm_source=WordPress.org) (Pro)
 * [Subscriptions](https://dokan.co/wordpress/modules/subscriptions/?utm_campaign=dokan-wordpress-org-visitor&utm_medium=learn_more_about_dokan&utm_source=WordPress.org) (Pro)
 * [Vendor Review](https://dokan.co/wordpress/modules/dokan-vendor-review/?utm_campaign=dokan-wordpress-org-visitor&utm_medium=learn_more_about_dokan&utm_source=WordPress.org) (Pro)
 * [Vendor Staff Manager](https://dokan.co/wordpress/modules/vendor-staff-manager/?utm_campaign=dokan-wordpress-org-visitor&utm_medium=learn_more_about_dokan&utm_source=WordPress.org) (Pro)
@@ -337,7 +348,7 @@ A. Not for the moment. We have plans to integrate with BuddyPress via an add-on 
 A. Yes, Dokan is fully responsive. We take mobile first approach and it displays very well in mobile and tablet devices. We are using Twitter Bootstrap as a framework and it just works.
 
 = Q. Does it supports variable products? =
-A. The **Pro** version does! You can sell normal products, downloadable products, and variable products with your own attributes.
+A. Yes! You can sell normal products, downloadable products, and variable products with your own attributes.
 
 = Q. Can each vendor customize his store? =
 A. Right now we have options for only changing the store banner page. We are working on a better customizable seller store page.
@@ -378,6 +389,34 @@ A. Please report security bugs found in the source code of the plugin through th
 19. Frontend &rarr; Product Delivery Schedules
 
 == Changelog ==
+
+= v5.4.0 ( Dec 28, 2026 ) =
+- **new:** Variable products are now part of Dokan Lite, so vendors can sell products with attributes and variations from both the legacy and the new vendor dashboard.
+- **update:** The vendor setup wizard has a new design, used by default on new sites and available on existing ones from Appearance → Vendor Panel in Dokan's settings.
+- **update:** Dokan's data updates now run in the background, with their progress in the update notice, a log on Dokan → Status, and a Run Again button that continues an update that stopped.
+- **update:** Dokan's data updates can now also be started from Dokan → Tools, and shop managers now see the update notice too.
+- **fix:** Prevented the Add File link on downloadable products from adding unsafe code to the product form, closing a cross-site scripting vulnerability.
+- **fix:** Prevented text in the page address from running shortcodes through the page links of the store list.
+- **fix:** Prevented vendors from duplicating other vendors' products or changing their variations through WooCommerce's REST API.
+- **fix:** Prevented the Stores REST API from showing unapproved vendors to anyone other than admins.
+- **fix:** Vendors can no longer add new values to the admin's product attributes unless Dokan Pro's Add New Attribute Values setting allows it.
+- **fix:** A withdraw request for zero or for an extremely large amount is now refused instead of being saved as a pending request.
+- **fix:** Updating a multi-vendor order through the WooCommerce REST API now keeps its sub-orders and applies the changes to them, instead of replacing them with new ones.
+- **fix:** Dokan's daily scheduled action no longer fails on sites without Dokan Pro, and is scheduled again where it had stopped.
+- **fix:** The [dokan-stores] shortcode no longer breaks the page when per_page is 0 or text and now follows its order attribute, and [dokan-top-rated-product] now shows the number of products you set.
+- **fix:** On the store list, choosing a sort order no longer opens the filter panel, shared links keep their sort order, and stores no longer repeat between pages when sorted by Most Popular.
+- **fix:** Store cards now show the exact rating, such as 4.33 instead of 4, and the grid and list buttons of the store list now work with a keyboard.
+- **fix:** A search in the Stores REST API no longer leaves out stores that match by name when others match by username or email.
+- **fix:** In the new product editor, Download Limit and Download Expiry are now blank instead of -1 when unlimited, clearing them makes them unlimited, and titles with an ampersand show correctly.
+- **fix:** In the new product editor, a price pasted or autofilled into an empty field is no longer lost, and vendors whose selling is turned off now see that reason instead of "Invalid product ID."
+- **fix:** Publishing several products at once from the new vendor dashboard now says they were submitted for review when the admin has to approve them.
+- **fix:** The product REST API now returns the months to filter products by, and saves a product's default attributes, as documented.
+- **fix:** The vendor dashboard home now keeps the chosen chart interval and Performance cards after a reload, and its cards open the vendor's reports in Dokan Pro instead of a missing page.
+- **fix:** The revenue report on the vendor dashboard now counts only the vendor's own products and coupons instead of the whole marketplace's.
+- **fix:** The vendor dashboard REST API now counts orders from registered customers as well as guests, and its sales data ends on the requested date.
+- **fix:** The Edit Account page on the vendor dashboard now shows an error for an invalid email address instead of saying the change was saved.
+- **fix:** An AI assistant connected to the Dokan MCP server can now find a vendor by store name, and Dokan's tools now describe their input correctly.
+- **fix:** The Changelog page in the Dokan admin no longer ignores the first click after you jump to a version or shows release dates a day early in some timezones, and its controls are now labelled for screen readers.
 
 = v5.3.11 ( Dec 21, 2026 ) =
 - **fix:** Prevented vendors from finding other vendors' private and draft products, including their names and SKUs, through product search.
@@ -421,13 +460,5 @@ A. Please report security bugs found in the source code of the plugin through th
 = v5.3.8 ( Nov 27, 2026 ) =
 - **fix:** Prevented crafted links to the vendor edit and reverse withdrawal store pages in the Dokan admin from sending requests on the admin's behalf.
 - **fix:** Prevented product REST responses from showing a vendor's store address to customers, guests and other vendors when the admin hides store addresses in the Vendor Info Visibility setting.
-
-= v5.3.7 ( Nov 26, 2026 ) =
-- **new:** Added Gutenberg blocks and patterns for the store listing and single store pages, so block themes can lay them out in the Site Editor.
-- **update:** On block themes, the single store page now uses Dokan's new block template, unless the theme provides its own store page template.
-- **fix:** The per-product admin commission fields on the product edit screen now escape their stored values, closing a stored XSS vulnerability.
-- **fix:** Searching the admin settings now finds the option you search for, showing only the matching settings instead of every field on the page.
-- **fix:** Store listing cards and vendor avatars now keep their layout on themes that don't use border-box sizing, such as Astra.
-- **fix:** The store listing grid and list buttons now show the active view, and each listing on a page responds only to its own controls.
 
 [See changelog for all versions](https://github.com/getdokan/dokan/blob/develop/CHANGELOG.md).
