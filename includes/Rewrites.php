@@ -265,12 +265,17 @@ class Rewrites {
             if ( ! empty( $store_name ) ) {
                 $seller = get_user_by( 'slug', $store_name );
 
-                if ( ! $seller || ! dokan_is_user_seller( $seller->ID ) ) {
-                    return get_404_template();
-                }
+                // Only a real vendor with Terms switched on, by them and for the marketplace, has this page; anything else answers 404.
+                if (
+                    ! $seller
+                    || ( ! is_super_admin( $seller->ID ) && user_can( $seller->ID, 'vendor_staff' ) )
+                    || ! dokan_is_user_seller( $seller->ID )
+                    || '' === dokan_get_toc_url( $seller->ID )
+                ) {
+                    global $wp_query;
+                    $wp_query->set_404();
+                    status_header( 404 );
 
-                $vendor = dokan()->vendor->get( $seller->ID );
-                if ( ! $vendor->toc_enabled() ) {
                     return get_404_template();
                 }
 
