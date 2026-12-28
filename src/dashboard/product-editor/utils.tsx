@@ -130,6 +130,9 @@ export function isEmpty( val: any ): boolean {
     return isEmptyDeep( val );
 }
 
+/** Number fields whose blank value means "no limit", as `Elements::UNLIMITED_WHEN_BLANK` in PHP. */
+export const UNLIMITED_WHEN_BLANK = [ 'download_limit', 'download_expiry' ];
+
 /**
  * True if a field's value carries nothing, reading an image with no attachment id,
  * or an attribute list with no named attribute that has values, as empty.

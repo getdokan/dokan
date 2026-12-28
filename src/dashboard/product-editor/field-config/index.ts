@@ -1,11 +1,13 @@
 import { applyFilters } from '@wordpress/hooks';
 import { FieldHandler, FormItem, FieldConfig } from '../types';
+import { UNLIMITED_WHEN_BLANK } from '../utils';
 import AsyncSelectEdit from '../components/AsyncSelectEdit';
 import AttributesEdit from '../components/AttributesEdit';
 import DateTimePickerEdit from '../components/DateTimePickerEdit';
 import ImageEdit from '../components/ImageEdit';
 import FileUploadEdit from '../components/FileUploadEdit';
 import GalleryImages from '../components/GalleryImages';
+import NumberEdit from '../components/NumberEdit';
 import PriceEdit from '../components/PriceEdit';
 import RichTextEdit from '../components/RichTextEdit';
 import TextAreaEdit from '../components/TextAreaEdit';
@@ -53,11 +55,19 @@ const radioHandler: FieldHandler = () => ( {
 /**
  * Handler for numeric fields.
  *
+ * @param field
+ *
  * @return Configuration object with type 'integer'.
  */
-const numberHandler: FieldHandler = () => ( {
-    type: 'integer',
-} );
+const numberHandler: FieldHandler = ( field ) => {
+    const config: FieldConfig = { type: 'integer' };
+
+    // The built-in number control shows no placeholder and drops a cleared value, but a blank download limit means "Unlimited".
+    if ( UNLIMITED_WHEN_BLANK.includes( field?.id ?? '' ) ) {
+        config.Edit = NumberEdit;
+    }
+    return config;
+};
 
 /**
  * Handler for date fields.

@@ -653,7 +653,7 @@ When the form is submitted, `PayloadResolver::resolve()` transforms form data (k
 
 | Resolver | What it does |
 |----------|-------------|
-| `resolve_integer_fields()` | Casts `stock_quantity`, `low_stock_amount`, `download_limit`, `download_expiry` to integers |
+| `resolve_integer_fields()` | Casts `stock_quantity`, `low_stock_amount`, `download_limit`, `download_expiry` to integers; a blank `download_limit` or `download_expiry` becomes `-1` (unlimited) |
 | `resolve_taxonomies()` | Maps `category_ids`, `product_tag`, `product_brand` → `[{ id: int }, ...]` |
 | `resolve_images()` | Maps `image_id` + `gallery_image_ids` → `images: [{ id }, ...]` |
 | `resolve_dimensions()` | Groups `length`, `width`, `height` → `dimensions: { ... }` |

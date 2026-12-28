@@ -80,6 +80,14 @@ export const DokanPriceInput = ( props: DokanPriceInputProps ) => {
         currencySymbol
     ) as unknown as DokanPriceInputProps;
 
+    // The mask only knows its last value after a key press, so a price pasted with the mouse or autofilled into an empty field was lost.
+    const input = {
+        ...filteredProps.input,
+        onInit: ( mask: any ) => {
+            mask.lastInputValue = mask.lastInputValue ?? '';
+        },
+    } as DokanPriceInputProps[ 'input' ];
+
     // Price field id.
     const maskInputNameSpace = kebabCase( props.namespace );
 
@@ -90,6 +98,7 @@ export const DokanPriceInput = ( props: DokanPriceInputProps ) => {
         >
             <MaskedInput
                 { ...filteredProps }
+                input={ input }
                 onChange={ ( e: any ) => {
                     const formattedValue = e.target.value;
                     const unformattedValue = unformatNumber( formattedValue );

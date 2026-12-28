@@ -111,6 +111,19 @@ const ChangelogPage = () => {
         fetchChangelog( activePackage );
     }, [ activePackage, fetchChangelog ] );
 
+    // Clear the highlight on the next press anywhere, without blocking what was pressed.
+    useEffect( () => {
+        if ( ! highlightedVersion ) {
+            return;
+        }
+
+        const clearHighlight = () => setHighlightedVersion( null );
+
+        document.addEventListener( 'mousedown', clearHighlight );
+        return () =>
+            document.removeEventListener( 'mousedown', clearHighlight );
+    }, [ highlightedVersion ] );
+
     // Handle package toggle
     const handlePackageToggle = ( pkg: 'lite' | 'pro' ) => {
         setActivePackage( pkg );
@@ -217,13 +230,6 @@ const ChangelogPage = () => {
                     activePackage={ activePackage }
                     onToggle={ handlePackageToggle }
                 />
-
-                { highlightedVersion && (
-                    <div
-                        className="fixed inset-0 z-10"
-                        onClick={ () => setHighlightedVersion( null ) }
-                    />
-                ) }
             </div>
 
             { /* Content */ }
