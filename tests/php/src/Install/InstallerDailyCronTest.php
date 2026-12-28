@@ -5,6 +5,7 @@ namespace WeDevs\Dokan\Test\Install;
 use ActionScheduler;
 use ActionScheduler_CronSchedule;
 use ActionScheduler_Store;
+use WeDevs\Dokan\Install\Hooks;
 use WeDevs\Dokan\Install\Installer;
 use WeDevs\Dokan\Test\DokanTestCase;
 
@@ -157,5 +158,29 @@ class InstallerDailyCronTest extends DokanTestCase {
         dokan()->deactivate();
 
         $this->assertCount( 0, $this->pending_ids() );
+    }
+
+    /**
+     * @dataProvider boot_hooks
+     */
+    public function test_the_check_is_hooked_at_boot( string $hook, string $method ): void {
+        global $wp_filter;
+
+        $found = false;
+        foreach ( $wp_filter[ $hook ]->callbacks ?? [] as $callbacks ) {
+            foreach ( $callbacks as $callback ) {
+                $function = $callback['function'];
+                $found    = $found || ( is_array( $function ) && $function[0] instanceof Hooks && $method === $function[1] );
+            }
+        }
+
+        $this->assertTrue( $found );
+    }
+
+    public function boot_hooks(): array {
+        return [
+            'Action Scheduler daily hook' => [ 'action_scheduler_ensure_recurring_actions', 'ensure_cron_jobs' ],
+            'admin_init fallback'         => [ 'admin_init', 'ensure_cron_jobs_from_admin' ],
+        ];
     }
 }

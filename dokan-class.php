@@ -279,11 +279,6 @@ final class WeDevs_Dokan {
 
         add_action( 'widgets_init', [ $this, 'register_widgets' ] );
 
-        // Re-create the daily cron if Action Scheduler stopped it.
-        $installer = new \WeDevs\Dokan\Install\Installer();
-        add_action( 'action_scheduler_ensure_recurring_actions', [ $installer, 'ensure_cron_jobs' ] );
-        add_action( 'admin_init', [ $installer, 'ensure_cron_jobs_from_admin' ] );
-
         $hooks = $this->get_container()->get( Hookable::class );
         foreach ( $hooks as $hook ) {
             $hook->register_hooks();
