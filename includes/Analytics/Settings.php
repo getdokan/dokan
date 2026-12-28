@@ -30,6 +30,7 @@ class Settings implements Hookable {
         $settings['lastDayOfTheMonth']  = dokan_current_datetime()->format( 'Y-m-d' );
         $settings['firstDayOfTheMonth'] = dokan_current_datetime()->modify( 'first day of this month' )->format( 'Y-m-d' );
         $settings['preloadOptions']     = $this->get_preload_options();
+        $settings['currentUserData']    = $this->get_current_user_data();
         $settings = array_merge( $settings, $this->load_data_endpoints() );
 
         return $settings;
@@ -69,6 +70,33 @@ class Settings implements Hookable {
         }
 
         return $preloaded;
+    }
+
+    /**
+     * Get the current user with their saved dashboard preferences, e.g. the chart interval and the visible cards.
+     *
+     * WordPress loads the current user without these preferences, so the dashboard would start from its defaults on every visit.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return array|null User data as the REST API returns it, or null when the site blocks that route.
+     */
+    protected function get_current_user_data(): ?array {
+        $get_analytics = [ '\Automattic\WooCommerce\Internal\Admin\Analytics', 'get_instance' ];
+        $add_fields    = is_callable( $get_analytics ) ? [ call_user_func( $get_analytics ), 'add_user_data_fields' ] : null;
+
+        // Both belong to a WooCommerce internal class: if it changes, the dashboard starts from its defaults instead of failing.
+        if ( ! is_callable( $add_fields ) ) {
+            return null;
+        }
+
+        // WooCommerce adds its report preferences only in wp-admin and REST requests; the hook stays, as removing it would also remove WooCommerce's own.
+        add_filter( 'woocommerce_admin_get_user_data_fields', $add_fields );
+
+        $endpoint = '/wp/v2/users/me?context=edit';
+        $preload  = rest_preload_api_request( [], $endpoint );
+
+        return $preload[ $endpoint ]['body'] ?? null;
     }
 
     /**

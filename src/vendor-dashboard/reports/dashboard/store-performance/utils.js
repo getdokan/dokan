@@ -13,6 +13,11 @@ import { getNewPath } from '@woocommerce/navigation';
 import { calculateDelta, formatValue } from '@woocommerce/number';
 import { getAdminLink } from '@woocommerce/settings';
 
+/**
+ * Internal dependencies
+ */
+import { getReportLink } from '../../helper';
+
 function getReportUrl( href, persistedQuery, primaryItem ) {
 	if ( ! href ) {
 		return '';
@@ -22,9 +27,11 @@ function getReportUrl( href, persistedQuery, primaryItem ) {
 		return getAdminLink( 'admin.php?page=jetpack#/dashboard' );
 	}
 
-	return getNewPath( persistedQuery, href, {
-		chart: primaryItem.chart,
-	} );
+	return getReportLink(
+		getNewPath( persistedQuery, href, {
+			chart: primaryItem.chart,
+		} )
+	);
 }
 
 export const getIndicatorValues = ( {
