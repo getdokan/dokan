@@ -263,15 +263,15 @@ class Rewrites {
             $store_name = get_query_var( $this->custom_store_url );
 
             if ( ! empty( $store_name ) ) {
+                // store_template() runs first and has already answered 404 for anyone without a store.
+                if ( is_404() ) {
+                    return $template;
+                }
+
                 $seller = get_user_by( 'slug', $store_name );
 
-                // Only a real vendor with Terms switched on, by them and for the marketplace, has this page; anything else answers 404.
-                if (
-                    ! $seller
-                    || ( ! is_super_admin( $seller->ID ) && user_can( $seller->ID, 'vendor_staff' ) )
-                    || ! dokan_is_user_seller( $seller->ID )
-                    || '' === dokan_get_toc_url( $seller->ID )
-                ) {
+                // Terms switched off by the vendor, or for the marketplace: the store exists, so this 404 is set here.
+                if ( '' === dokan_get_toc_url( $seller->ID ) ) {
                     global $wp_query;
                     $wp_query->set_404();
                     status_header( 404 );
