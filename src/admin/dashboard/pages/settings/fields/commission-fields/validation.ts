@@ -54,10 +54,7 @@ export const fixedCommissionError = (
         if ( isNaN( num ) || num < 0 || num > 100 ) {
             return sprintf(
                 /* translators: %s: field or category name */
-                __(
-                    '%s percentage must be between 0 and 100.',
-                    'dokan-lite'
-                ),
+                __( '%s percentage must be between 0 and 100.', 'dokan-lite' ),
                 name
             );
         }

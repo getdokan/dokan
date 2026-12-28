@@ -73,15 +73,19 @@ const SetupGuide = () => {
             if ( ! controller.signal.aborted ) {
                 setSteps( built );
                 setActiveStepId(
-                    built.find( ( s ) => ! s.completed )?.id ?? built[ 0 ]?.id ?? ''
+                    built.find( ( s ) => ! s.completed )?.id ??
+                        built[ 0 ]?.id ??
+                        ''
                 );
                 setLoading( false );
             }
-        } )().catch( () => {
-            if ( timedOut || ! controller.signal.aborted ) {
-                setLoadFailed( true );
-            }
-        } ).finally( () => clearTimeout( timeout ) );
+        } )()
+            .catch( () => {
+                if ( timedOut || ! controller.signal.aborted ) {
+                    setLoadFailed( true );
+                }
+            } )
+            .finally( () => clearTimeout( timeout ) );
 
         return () => {
             controller.abort();
