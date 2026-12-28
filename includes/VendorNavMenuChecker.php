@@ -322,7 +322,7 @@ class VendorNavMenuChecker {
      * Add template dependencies to status page.
      *
      * @since 4.0.0
-     * @since DOKAN_SINCE Adds flat Status page elements.
+     * @since 5.4.0 Adds flat Status page elements.
      *
      * @param array $elements Status page elements.
      *

@@ -10,14 +10,14 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Saves the variation rows of the legacy product form.
  *
- * @since DOKAN_SINCE
+ * @since 5.4.0
  */
 class VariationSaver {
 
     /**
      * Variation fields WooCommerce empties when a save request leaves them out, as request key => product getter.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      */
     const HIDDEN_FIELDS = [
         'variable_weight'           => 'get_weight',
@@ -30,7 +30,7 @@ class VariationSaver {
     /**
      * Put the stored value of every field the form did not show into the request, so a save leaves it as it was.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */
@@ -75,7 +75,7 @@ class VariationSaver {
     /**
      * Get the image a variation may be given: one of the vendor's own store, or the one it already has.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param \WC_Product|false $variation Variation.
      * @param int               $image_id  Posted image ID.
@@ -91,7 +91,7 @@ class VariationSaver {
     /**
      * Save the variation rows posted with the legacy product form.
      *
-     * @since DOKAN_SINCE Moved from Dokan Pro's `dokan_save_variations()`.
+     * @since 5.4.0 Moved from Dokan Pro's `dokan_save_variations()`.
      *
      * @param int $post_id Product ID.
      *
@@ -292,7 +292,7 @@ class VariationSaver {
             /**
              * Fires after a variation row of the legacy product form is saved.
              *
-             * @since DOKAN_SINCE
+             * @since 5.4.0
              *
              * @param int $variation_id Variation ID.
              * @param int $i            Position of the row in the request.

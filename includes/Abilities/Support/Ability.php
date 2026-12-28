@@ -9,14 +9,14 @@ defined( 'ABSPATH' ) || exit;
 /**
  * The class WordPress builds Dokan's own abilities from (`ability_class`).
  *
- * @since DOKAN_SINCE
+ * @since 5.4.0
  */
 class Ability extends WP_Ability {
 
     /**
      * Read a call without input as an empty object.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param mixed $input Ability input.
      *

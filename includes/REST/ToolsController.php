@@ -130,7 +130,7 @@ class ToolsController extends DokanBaseAdminController {
     /**
      * Queue the pending Dokan data updates.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param WP_REST_Request $request Request object.
      *

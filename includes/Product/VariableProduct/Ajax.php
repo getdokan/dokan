@@ -15,14 +15,14 @@ defined( 'ABSPATH' ) || exit;
  *
  * The handlers are registered only when Dokan Lite runs the feature, so a Dokan Pro that still ships it answers alone.
  *
- * @since DOKAN_SINCE Moved from Dokan Pro.
+ * @since 5.4.0 Moved from Dokan Pro.
  */
 class Ajax implements Hookable {
 
     /**
      * Register hooks.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */
@@ -34,7 +34,7 @@ class Ajax implements Hookable {
     /**
      * Register the AJAX handlers when Dokan Lite runs vendor variable products.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */
@@ -56,7 +56,7 @@ class Ajax implements Hookable {
     /**
      * Print the form row of a new attribute.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */
@@ -98,7 +98,7 @@ class Ajax implements Hookable {
     /**
      * Save the attributes of a product.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */
@@ -196,7 +196,7 @@ class Ajax implements Hookable {
     /**
      * Print the variation rows of a product.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */
@@ -245,7 +245,7 @@ class Ajax implements Hookable {
     /**
      * Add a variation to a product and print its row.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */
@@ -279,7 +279,7 @@ class Ajax implements Hookable {
             /**
              * Fires after a variation is added from the legacy product form.
              *
-             * @since DOKAN_SINCE
+             * @since 5.4.0
              *
              * @param int $variation_id Variation ID.
              */
@@ -294,7 +294,7 @@ class Ajax implements Hookable {
     /**
      * Create a variation for every combination of the product's variation attributes.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */
@@ -314,7 +314,7 @@ class Ajax implements Hookable {
             /**
              * Fires after a variation is created from the product's attributes.
              *
-             * @since DOKAN_SINCE
+             * @since 5.4.0
              *
              * @param int $variation_id Variation ID.
              */
@@ -340,7 +340,7 @@ class Ajax implements Hookable {
     /**
      * Save the variation rows the vendor changed.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */
@@ -376,7 +376,7 @@ class Ajax implements Hookable {
         /**
          * Fires after the variation rows of a product are saved from the legacy product form.
          *
-         * @since DOKAN_SINCE
+         * @since 5.4.0
          *
          * @param int $product_id Product ID.
          */
@@ -404,7 +404,7 @@ class Ajax implements Hookable {
     /**
      * Delete variations.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */
@@ -424,7 +424,7 @@ class Ajax implements Hookable {
     /**
      * Apply a bulk action to the variations of a product.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */
@@ -444,7 +444,7 @@ class Ajax implements Hookable {
         /**
          * Filters whether a variation bulk action needs the product's variation IDs.
          *
-         * @since DOKAN_SINCE
+         * @since 5.4.0
          *
          * @param bool $need_children Whether to load the variation IDs.
          */
@@ -467,7 +467,7 @@ class Ajax implements Hookable {
             /**
              * Fires for a variation bulk action Dokan Lite does not run itself.
              *
-             * @since DOKAN_SINCE
+             * @since 5.4.0
              *
              * @param string $bulk_action Bulk action.
              * @param array  $data        Posted value of the action.
@@ -480,7 +480,7 @@ class Ajax implements Hookable {
         /**
          * Fires after a variation bulk action.
          *
-         * @since DOKAN_SINCE
+         * @since 5.4.0
          *
          * @param string $bulk_action Bulk action.
          * @param array  $data        Posted value of the action.
@@ -497,7 +497,7 @@ class Ajax implements Hookable {
     /**
      * Run a variation bulk action.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param string $bulk_action Bulk action.
      * @param int[]  $variations  Variation IDs.
@@ -574,7 +574,7 @@ class Ajax implements Hookable {
     /**
      * Set the price or the sale dates of a variation from a bulk action.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param string $bulk_action  Bulk action.
      * @param int    $variation_id Variation ID.
@@ -631,7 +631,7 @@ class Ajax implements Hookable {
     /**
      * Whether the current user may edit a product from the Vendor Dashboard.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param int $product_id Product ID.
      *
@@ -649,7 +649,7 @@ class Ajax implements Hookable {
     /**
      * Get the data of a variable product its variation rows are printed with.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param int $product_id Product ID.
      *
@@ -677,7 +677,7 @@ class Ajax implements Hookable {
     /**
      * Print the form row of a variation.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param int      $loop        Position of the variation in the list.
      * @param \WP_Post $variation   Variation post.

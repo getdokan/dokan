@@ -19,14 +19,14 @@ defined( 'ABSPATH' ) || exit;
  * Extends WooCommerce's variation controller with Dokan vendor
  * permission checks and hook integration.
  *
- * @since DOKAN_SINCE Moved from Dokan Pro.
+ * @since 5.4.0 Moved from Dokan Pro.
  */
 class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller {
 
     /**
      * Endpoint namespace.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @var string
      */
@@ -35,7 +35,7 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
     /**
      * User and product the running request was approved for.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @var int[]
      */
@@ -44,7 +44,7 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
     /**
      * Register the routes for product variations.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */
@@ -173,7 +173,7 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
      * Runs VariationPayloadResolver::resolve() so the frontend can
      * send data using form field IDs and the server resolves types/keys.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param mixed           $result  Response to replace the short-circuit result with.
      * @param \WP_REST_Server $server  Server instance.
@@ -202,7 +202,7 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
     /**
      * Check if the current user has permission to manage variations for a product.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param WP_REST_Request $request Full details about the request.
      *
@@ -247,7 +247,7 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
     /**
      * Let WooCommerce's own checks pass for the variations of the product the request was approved for.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param bool   $permission Whether WooCommerce allows the action.
      * @param string $context    Request context.
@@ -267,7 +267,7 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
     /**
      * Get the error of a request that sets an image of another store on a variation.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param WP_REST_Request $request Full details about the request.
      *
@@ -295,7 +295,7 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
      *
      * A request names them in its URL, in its body and in each batch item.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param WP_REST_Request $request    Full details about the request.
      * @param int             $product_id Product the permission check approved.
@@ -344,7 +344,7 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
     /**
      * Create the variations a product is missing, one for each combination of its attributes.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param WP_REST_Request $request Full details about the request.
      *
@@ -360,7 +360,7 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
     /**
      * Bulk create, update and delete variations.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param WP_REST_Request $request Full details about the request.
      *
@@ -383,7 +383,7 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
      * Forces variations to be sorted by menu_order (ASC) then ID (ASC),
      * matching WooCommerce admin behavior.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param array           $prepared_args Prepared arguments.
      * @param WP_REST_Request $request       Request object.
@@ -407,7 +407,7 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
      * Keeps all original WC response data and transforms the attributes
      * to the FormSchema format (with options and selected_value).
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param \WC_Product_Variable     $product  Product data.
      * @param WP_REST_Request $request Request object.
@@ -469,7 +469,7 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
     /**
      * Prepare a variation for the database.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param WP_REST_Request $request  Full details about the request.
      * @param bool            $creating Whether a new variation is being created.
@@ -490,7 +490,7 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
     /**
      * Keep each unchanged file on its stored download id, as ProductControllerV3 does, so buyers keep their downloads.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param WC_Product_Variation $product    Variation being saved, still holding its stored downloads.
      * @param array                $downloads  Downloads from the request.
@@ -516,7 +516,7 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
     /**
      * Create a single variation.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param WP_REST_Request $request Full details about the request.
      *
@@ -538,7 +538,7 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
     /**
      * Update a single variation.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param WP_REST_Request $request Full details about the request.
      *
@@ -560,7 +560,7 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
     /**
      * Delete a single variation.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param WP_REST_Request $request Full details about the request.
      *

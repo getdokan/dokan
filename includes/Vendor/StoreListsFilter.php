@@ -26,7 +26,7 @@ class StoreListsFilter {
     /**
      * Sort direction used in the SQL query, only ever ASC or DESC
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @var string
      */

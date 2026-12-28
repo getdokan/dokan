@@ -208,7 +208,7 @@ class Installer {
     /**
      * Schedule the daily cron again when Action Scheduler has dropped it.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */
@@ -224,7 +224,7 @@ class Installer {
     /**
      * Run the daily cron check from wp-admin when Action Scheduler has no daily recurring hook.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */
@@ -241,7 +241,7 @@ class Installer {
     /**
      * Whether Action Scheduler fires its daily `action_scheduler_ensure_recurring_actions` hook (3.9.3+).
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return bool
      */

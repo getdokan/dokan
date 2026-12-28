@@ -12,7 +12,7 @@ use WP_REST_Server;
  *
  * Reuses the Store settings controller with the wizard's own fields, saving and permission.
  *
- * @since DOKAN_SINCE
+ * @since 5.4.0
  */
 class VendorOnboardingController extends VendorStoreSettingsController {
 
@@ -33,7 +33,7 @@ class VendorOnboardingController extends VendorStoreSettingsController {
     /**
      * Register REST routes.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */
@@ -73,7 +73,7 @@ class VendorOnboardingController extends VendorStoreSettingsController {
     /**
      * Get a step's fields and values.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param \WP_REST_Request $request Request object.
      *
@@ -88,7 +88,7 @@ class VendorOnboardingController extends VendorStoreSettingsController {
     /**
      * Save a step.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param \WP_REST_Request $request Request object.
      *
@@ -103,7 +103,7 @@ class VendorOnboardingController extends VendorStoreSettingsController {
     /**
      * Any vendor may use the wizard. Vendor staff also need the dashboard permission for the same fields.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param \WP_REST_Request|null $request Request object.
      *
@@ -127,7 +127,7 @@ class VendorOnboardingController extends VendorStoreSettingsController {
     /**
      * Get the schema of the step being saved.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param int $vendor_id Vendor user ID.
      *
@@ -142,7 +142,7 @@ class VendorOnboardingController extends VendorStoreSettingsController {
     /**
      * Get the step schema for the response.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param int $vendor_id Vendor user ID.
      *
@@ -154,7 +154,7 @@ class VendorOnboardingController extends VendorStoreSettingsController {
         /**
          * Filter the setup wizard step REST response.
          *
-         * @since DOKAN_SINCE
+         * @since 5.4.0
          *
          * @param array  $schema    Flat schema elements with values.
          * @param int    $vendor_id Vendor user ID.
@@ -173,7 +173,7 @@ class VendorOnboardingController extends VendorStoreSettingsController {
     /**
      * Keep only the payment methods and fields the step shows, so a request can't change other gateway data.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param array $field The field schema element.
      * @param mixed $value The raw submitted value.
@@ -215,7 +215,7 @@ class VendorOnboardingController extends VendorStoreSettingsController {
     /**
      * Save the step, then fire the legacy wizard action.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param int   $vendor_id    Vendor user ID.
      * @param array $sanitized    Sanitized values keyed by field id.
@@ -237,7 +237,7 @@ class VendorOnboardingController extends VendorStoreSettingsController {
     /**
      * Save the changed part of the vendor profile.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param int   $vendor_id Vendor user ID.
      * @param array $slice     Legacy-shaped profile slice.
@@ -251,7 +251,7 @@ class VendorOnboardingController extends VendorStoreSettingsController {
     /**
      * Save the payment step.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param int   $vendor_id    Vendor user ID.
      * @param array $sanitized    Sanitized values keyed by field id.
@@ -300,7 +300,7 @@ class VendorOnboardingController extends VendorStoreSettingsController {
     /**
      * Add the payment share to the profile progress once. Bank counts before PayPal, as in the legacy wizard.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param array $slice   The payment slice being written.
      * @param array $prev    The vendor's current profile settings.

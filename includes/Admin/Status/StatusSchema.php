@@ -31,21 +31,21 @@ use Throwable;
  *
  * Extension point: `apply_filters( 'dokan_get_admin_status_schema', $elements, $args )`
  *
- * @since DOKAN_SINCE
+ * @since 5.4.0
  */
 class StatusSchema {
 
     /**
      * Parent keys from the most to the least specific
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      */
     const PARENT_KEYS = [ 'subsection_id', 'section_id', 'tab_id' ];
 
     /**
      * Get the Status page schema.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param array $args Request arguments, e.g. `tables` with each table's page
      *
@@ -73,7 +73,7 @@ class StatusSchema {
     /**
      * Collect the elements Lite, Pro and extensions add
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param array $args Request arguments
      *
@@ -82,7 +82,7 @@ class StatusSchema {
     protected static function get_elements( array $args ): array {
         // The Status page fired this action before the flat schema; its callbacks no longer run.
         if ( has_action( 'dokan_status_after_describing_elements' ) ) {
-            _deprecated_hook( 'dokan_status_after_describing_elements', 'DOKAN_SINCE', 'dokan_get_admin_status_schema' );
+            _deprecated_hook( 'dokan_status_after_describing_elements', '5.4.0', 'dokan_get_admin_status_schema' );
         }
 
         try {
@@ -91,7 +91,7 @@ class StatusSchema {
              *
              * Lite, Pro and extensions append their elements to this array.
              *
-             * @since DOKAN_SINCE
+             * @since 5.4.0
              *
              * @param array $elements Flat array of status elements.
              * @param array $args     Request arguments; read a table's page with get_table_page().
@@ -115,7 +115,7 @@ class StatusSchema {
     /**
      * Check that a provider's value is an element: an array with an id and a type
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param mixed $element Value a provider added
      *
@@ -128,7 +128,7 @@ class StatusSchema {
     /**
      * Give an element the shape the page expects
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param array $element Status element
      *
@@ -164,7 +164,7 @@ class StatusSchema {
     /**
      * Get the one parent key an element keeps, so it renders once
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param array $element Status element
      *
@@ -188,7 +188,7 @@ class StatusSchema {
     /**
      * Turn a table's headers, rows and paging numbers into lists and integers
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param array $table Table element
      *
@@ -213,7 +213,7 @@ class StatusSchema {
     /**
      * Turn a table cell into a line or a list of lines
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param mixed $cell Table cell
      *
@@ -230,7 +230,7 @@ class StatusSchema {
     /**
      * Turn a table cell line into a text, a code line, a coloured text or a badge
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param mixed $line Cell line
      *
@@ -260,7 +260,7 @@ class StatusSchema {
     /**
      * Get a table's requested page
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param array  $args     Request arguments get_schema() passed to the filter
      * @param string $table_id Table element id
@@ -276,7 +276,7 @@ class StatusSchema {
     /**
      * Check that a value can be an id, a type or a parent key
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param mixed $value Value
      *
@@ -289,7 +289,7 @@ class StatusSchema {
     /**
      * Turn a value into plain text
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param mixed $text Text
      *
@@ -303,7 +303,7 @@ class StatusSchema {
     /**
      * Sort elements by priority, keeping the order they were added in for equal priorities
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param array $elements Status elements
      *

@@ -196,7 +196,7 @@ class VendorStoreSettingsController extends DokanBaseVendorController {
     /**
      * Get the schema used to validate and sanitize an update. The setup wizard overrides it.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param int $vendor_id Vendor user ID.
      *
@@ -209,7 +209,7 @@ class VendorStoreSettingsController extends DokanBaseVendorController {
     /**
      * Save the sanitized values and fire the after-save action.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param int   $vendor_id    Vendor user ID.
      * @param array $sanitized    Sanitized values keyed by field id.
@@ -245,7 +245,7 @@ class VendorStoreSettingsController extends DokanBaseVendorController {
     /**
      * Save the changed part of the vendor profile. The setup wizard overrides it.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param int   $vendor_id Vendor user ID.
      * @param array $slice     Legacy-shaped profile slice.

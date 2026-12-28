@@ -4,6 +4,122 @@
  */
 $changelog = [
     [
+        'version'  => 'Version 5.4.0',
+        'released' => '2026-12-28',
+        'changes'  => [
+            'New' => [
+                [
+                    'title'       => 'Variable products are now part of Dokan Lite, so vendors can sell products with attributes and variations from both the legacy and the new vendor dashboard.',
+                    'description' => '',
+                ],
+            ],
+            'Improvement' => [
+                [
+                    'title'       => 'The vendor setup wizard has a new design, used by default on new sites and available on existing ones from Appearance → Vendor Panel in Dokan\'s settings.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Dokan\'s data updates now run in the background, with their progress in the update notice, a log on Dokan → Status, and a Run Again button that continues an update that stopped.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Dokan\'s data updates can now also be started from Dokan → Tools, and shop managers now see the update notice too.',
+                    'description' => '',
+                ],
+            ],
+            'Fix' => [
+                [
+                    'title'       => 'Prevented the Add File link on downloadable products from adding unsafe code to the product form, closing a cross-site scripting vulnerability.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Prevented text in the page address from running shortcodes through the page links of the store list.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Prevented vendors from duplicating other vendors\' products or changing their variations through WooCommerce\'s REST API.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Prevented the Stores REST API from showing unapproved vendors to anyone other than admins.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Vendors can no longer add new values to the admin\'s product attributes unless Dokan Pro\'s Add New Attribute Values setting allows it.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'A withdraw request for zero or for an extremely large amount is now refused instead of being saved as a pending request.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Updating a multi-vendor order through the WooCommerce REST API now keeps its sub-orders and applies the changes to them, instead of replacing them with new ones.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Dokan\'s daily scheduled action no longer fails on sites without Dokan Pro, and is scheduled again where it had stopped.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'The [dokan-stores] shortcode no longer breaks the page when per_page is 0 or text and now follows its order attribute, and [dokan-top-rated-product] now shows the number of products you set.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'On the store list, choosing a sort order no longer opens the filter panel, shared links keep their sort order, and stores no longer repeat between pages when sorted by Most Popular.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Store cards now show the exact rating, such as 4.33 instead of 4, and the grid and list buttons of the store list now work with a keyboard.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'A search in the Stores REST API no longer leaves out stores that match by name when others match by username or email.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'In the new product editor, Download Limit and Download Expiry are now blank instead of -1 when unlimited, clearing them makes them unlimited, and titles with an ampersand show correctly.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'In the new product editor, a price pasted or autofilled into an empty field is no longer lost, and vendors whose selling is turned off now see that reason instead of "Invalid product ID."',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'Publishing several products at once from the new vendor dashboard now says they were submitted for review when the admin has to approve them.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'The product REST API now returns the months to filter products by, and saves a product\'s default attributes, as documented.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'The vendor dashboard home now keeps the chosen chart interval and Performance cards after a reload, and its cards open the vendor\'s reports in Dokan Pro instead of a missing page.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'The revenue report on the vendor dashboard now counts only the vendor\'s own products and coupons instead of the whole marketplace\'s.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'The vendor dashboard REST API now counts orders from registered customers as well as guests, and its sales data ends on the requested date.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'The Edit Account page on the vendor dashboard now shows an error for an invalid email address instead of saying the change was saved.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'An AI assistant connected to the Dokan MCP server can now find a vendor by store name, and Dokan\'s tools now describe their input correctly.',
+                    'description' => '',
+                ],
+                [
+                    'title'       => 'The Changelog page in the Dokan admin no longer ignores the first click after you jump to a version or shows release dates a day early in some timezones, and its controls are now labelled for screen readers.',
+                    'description' => '',
+                ],
+            ],
+        ],
+    ],
+    [
         'version'  => 'Version 5.3.11',
         'released' => '2026-12-21',
         'changes'  => [

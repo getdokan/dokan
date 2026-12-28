@@ -589,7 +589,7 @@ class Hooks {
      * Split an order saved through the REST API.
      *
      * @since 5.3.9
-     * @since DOKAN_SINCE An update keeps the existing sub-orders.
+     * @since 5.4.0 An update keeps the existing sub-orders.
      *
      * @param WC_Order              $order
      * @param \WP_REST_Request|null $request

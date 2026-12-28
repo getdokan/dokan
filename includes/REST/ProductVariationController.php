@@ -14,7 +14,7 @@ use WP_REST_Request;
 /**
  * Product Variation controller
  *
- * @since DOKAN_SINCE Moved from Dokan Pro.
+ * @since 5.4.0 Moved from Dokan Pro.
  *
  * @package dokan
  */
@@ -124,7 +124,7 @@ class ProductVariationController extends ProductController {
     /**
      * Get a collection of posts.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param WP_REST_Request $request Full details about the request.
      * @return WP_Error|WP_REST_Response
@@ -176,7 +176,7 @@ class ProductVariationController extends ProductController {
     /**
      * Get a variation of the product in the route.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param WP_REST_Request $request Full details about the request.
      *
@@ -189,7 +189,7 @@ class ProductVariationController extends ProductController {
     /**
      * Keep a variation with the vendor of its product, whoever saved it.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param WP_REST_Request $request   Full details about the request.
      * @param int             $object_id Variation ID.
@@ -212,7 +212,7 @@ class ProductVariationController extends ProductController {
     /**
      * Prepare objects query.
      *
-     * @since  DOKAN_SINCE
+     * @since  5.4.0
      *
      * @param  WP_REST_Request $request Full details about the request.
      * @return array
@@ -231,7 +231,7 @@ class ProductVariationController extends ProductController {
     /**
      * Get the error of a request that leaves the products of the current vendor.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param WP_REST_Request $request        Full details about the request.
      * @param bool            $with_variation Whether the request names a variation in `id`.
@@ -278,7 +278,7 @@ class ProductVariationController extends ProductController {
      *
      * @param WP_REST_Request $request
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return bool|WP_Error
      */
@@ -302,7 +302,7 @@ class ProductVariationController extends ProductController {
      *
      * @param WP_REST_Request $request
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return bool|WP_Error
      */
@@ -330,7 +330,7 @@ class ProductVariationController extends ProductController {
     /**
      * Check if a given request has access to batch modification of items.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param  WP_REST_Request $request Details about the request.
      *
@@ -622,7 +622,7 @@ class ProductVariationController extends ProductController {
     /**
      * Prepare objects query.
      *
-     * @since  DOKAN_SINCE
+     * @since  5.4.0
      * @param  WP_REST_Request $request Full details about the request.
      * @return array
      */
@@ -1075,7 +1075,7 @@ class ProductVariationController extends ProductController {
     * For now, we only support bulk update batch-items.
     * @todo: We can add create, delete support later.
     *
-    * @since DOKAN_SINCE
+    * @since 5.4.0
     *
     * @param WP_REST_Request $request Full details about the request.
     *
@@ -1142,7 +1142,7 @@ class ProductVariationController extends ProductController {
     /**
     * Check batch limit.
     *
-    * @since DOKAN_SINCE
+    * @since 5.4.0
     *
     * @param array $items Request items.
     *
@@ -1162,7 +1162,7 @@ class ProductVariationController extends ProductController {
     /**
     * Get the batch variations schema, conforming to JSON Schema.
     *
-    * @since DOKAN_SINCE
+    * @since 5.4.0
     *
     * @return array
     */

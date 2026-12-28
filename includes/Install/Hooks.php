@@ -7,14 +7,14 @@ use WeDevs\Dokan\Contracts\Hookable;
 /**
  * Looks after the daily cron the installer schedules: a callback, a daily check and the cleanup on deactivation.
  *
- * @since DOKAN_SINCE
+ * @since 5.4.0
  */
 class Hooks implements Hookable {
 
     /**
      * Register hooks.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */
@@ -33,7 +33,7 @@ class Hooks implements Hookable {
     /**
      * Remove the daily cron when Dokan is deactivated.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */
@@ -46,7 +46,7 @@ class Hooks implements Hookable {
     /**
      * Schedule the daily cron again when it is missing.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */
@@ -57,7 +57,7 @@ class Hooks implements Hookable {
     /**
      * Run the same check from wp-admin, for Action Scheduler versions without the daily hook.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */

@@ -38,7 +38,7 @@ export const mapToDashboardRoute = ( url: string ): string => {
 /**
  * Get the vendor dashboard link of a report.
  *
- * @since DOKAN_SINCE
+ * @since 5.4.0
  *
  * @param {string} path Report path made by getNewPath(), which points to wp-admin.
  *

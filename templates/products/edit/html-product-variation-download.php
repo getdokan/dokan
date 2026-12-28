@@ -2,7 +2,7 @@
 /**
  * Dokan Dashboard Product Variation Downloadable File Row Template
  *
- * @since DOKAN_SINCE Moved from Dokan Pro.
+ * @since 5.4.0 Moved from Dokan Pro.
  *
  * @var string $key          File hash, empty for a new row.
  * @var array  $file         File name and URL.

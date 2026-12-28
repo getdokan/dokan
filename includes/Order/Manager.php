@@ -1019,7 +1019,7 @@ class Manager {
     /**
      * Copy a parent order's details to its existing sub-orders, and its line items when they are to be updated too.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param WC_Order $parent_order
      * @param bool     $update_items    Whether the line items and totals are updated as well.
@@ -1032,7 +1032,7 @@ class Manager {
         /**
          * Filter the order props copied from a parent order to its existing sub-orders.
          *
-         * @since DOKAN_SINCE
+         * @since 5.4.0
          *
          * @param string[] $props        Order prop names.
          * @param WC_Order $parent_order Parent order.
@@ -1086,7 +1086,7 @@ class Manager {
     /**
      * Update the sub-orders' line items to match the parent order's, and create a sub-order for a newly added vendor.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param WC_Order[] $sub_orders   Sub-orders keyed by vendor ID.
      * @param WC_Order   $parent_order
@@ -1097,7 +1097,7 @@ class Manager {
         /**
          * Filter the line item props copied from a parent order's items to its sub-orders' items.
          *
-         * @since DOKAN_SINCE
+         * @since 5.4.0
          *
          * @param string[] $props        Line item prop names.
          * @param WC_Order $parent_order Parent order.

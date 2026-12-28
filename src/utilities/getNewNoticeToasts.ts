@@ -4,7 +4,7 @@
  * Remembers the toasts of the listed notices, so each toast shows once,
  * on whichever dashboard route is open.
  *
- * @since DOKAN_SINCE
+ * @since 5.4.0
  *
  * @param notices  Notices of one list.
  * @param endpoint Notices endpoint of the list.

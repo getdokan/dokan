@@ -136,7 +136,7 @@ class AdminNotice {
      *
      * Calm and exact, so an administrator can act on it without fearing for the store.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param array $failed The stopped update, from Manager::get_failed_update()
      *
@@ -250,7 +250,7 @@ class AdminNotice {
     /**
      * Ajax handler method to dismiss the update complete notice
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */
