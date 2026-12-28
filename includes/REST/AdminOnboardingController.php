@@ -170,7 +170,7 @@ class AdminOnboardingController extends DokanBaseAdminController {
         if ( isset( $data['custom_store_url'] ) ) {
             $custom_store_url = ! empty( $data['custom_store_url'] )
                 ? sanitize_text_field( wp_unslash( $data['custom_store_url'] ) )
-                : '';
+                : 'store';
 
             $reserved_slugs = dokan_get_reserved_url_slugs();
             if ( in_array( $custom_store_url, $reserved_slugs, true ) ) {

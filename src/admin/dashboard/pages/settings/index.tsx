@@ -14,6 +14,8 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
     Button,
+    Notice,
+    NoticeTitle,
     Spinner,
     Toaster,
     toast,
@@ -188,10 +190,37 @@ const UrlSync = (): null => {
     return null;
 };
 
+// Value the `sum_max` rules in SettingsSchema.php read next to the billing date and grace period.
+const MONTHLY_BILLING_MARKER = 'reverse_withdrawal_is_monthly';
+
+/**
+ * Limits the "billing date plus grace period" rules to monthly billing.
+ *
+ * Plugin-ui's `sum_max` has no condition of its own, but it skips the check when
+ * a listed value is not a number. The marker is 0 for monthly billing and not a
+ * number otherwise. It is not a schema field, so it is never dirty or saved.
+ */
+const MonthlyBillingRuleSync = (): null => {
+    const { values, updateValue } = useSettings();
+    const marker =
+        values.reverse_withdrawal_billing_type === 'by_month' ? 0 : 'off';
+    const current = values[ MONTHLY_BILLING_MARKER ];
+
+    useEffect( () => {
+        // Discarding changes drops the marker, so compare instead of running once.
+        if ( current !== marker ) {
+            updateValue( MONTHLY_BILLING_MARKER, marker );
+        }
+    }, [ current, marker, updateValue ] );
+
+    return null;
+};
+
 export default function SettingsPage() {
     const [ searchParams, setSearchParams ] = useSearchParams();
     const [ schema, setSchema ] = useState< SettingsElement[] >( [] );
     const [ loading, setLoading ] = useState< boolean >( true );
+    const [ loadFailed, setLoadFailed ] = useState< boolean >( false );
     const [ saving, setSaving ] = useState< boolean >( false );
     const [ hasUnsavedChanges, setHasUnsavedChanges ] =
         useState< boolean >( false );
@@ -209,7 +238,9 @@ export default function SettingsPage() {
         )
     );
 
-    useEffect( () => {
+    const fetchSettings = useCallback( () => {
+        setLoading( true );
+        setLoadFailed( false );
         apiFetch< SettingsElement[] >( { path: '/dokan/v1/admin/settings' } )
             .then( ( response ) => {
                 setSchema( response );
@@ -218,9 +249,14 @@ export default function SettingsPage() {
             .catch( ( error ) => {
                 // eslint-disable-next-line no-console
                 console.error( 'Failed to fetch settings:', error );
+                setLoadFailed( true );
                 setLoading( false );
             } );
     }, [] );
+
+    useEffect( () => {
+        fetchSettings();
+    }, [ fetchSettings ] );
 
     const handleSave = async (
         scopeId: string,
@@ -286,40 +322,56 @@ export default function SettingsPage() {
                 </h2>
             </div>
 
-            <Settings
-                schema={ schema }
-                loading={ loading }
-                hookPrefix="dokan"
-                applyFilters={ applyFilters }
-                onSave={ handleSave }
-                initialPage={ initialPage }
-                onNavigate={ handleNavigate }
-                onDirtyChange={ setHasUnsavedChanges }
-                className="rounded-md"
-                unsavedChangesDialog={ {
-                    title: __( 'Unsaved changes', 'dokan-lite' ),
-                    description: __(
-                        'You have unsaved changes on this page. Leaving now discards them.',
-                        'dokan-lite'
-                    ),
-                    confirmText: __( 'Discard and leave', 'dokan-lite' ),
-                    cancelText: __( 'Stay on this page', 'dokan-lite' ),
-                } }
-                renderSaveButton={ ( { dirty, hasErrors, onSave } ) => (
-                    <>
-                        <UrlSync />
-                        <Button
-                            onClick={ onSave }
-                            disabled={ ! dirty || hasErrors || saving }
-                        >
-                            { saving && <Spinner className="size-4 mr-2" /> }
-                            { saving
-                                ? __( 'Saving…', 'dokan-lite' )
-                                : __( 'Save Changes', 'dokan-lite' ) }
+            { loadFailed ? (
+                <Notice variant="destructive" role="alert">
+                    <NoticeTitle>
+                        { __( 'Settings could not be loaded.', 'dokan-lite' ) }
+                    </NoticeTitle>
+                    <div>
+                        <Button onClick={ fetchSettings }>
+                            { __( 'Retry', 'dokan-lite' ) }
                         </Button>
-                    </>
-                ) }
-            />
+                    </div>
+                </Notice>
+            ) : (
+                <Settings
+                    schema={ schema }
+                    loading={ loading }
+                    hookPrefix="dokan"
+                    applyFilters={ applyFilters }
+                    onSave={ handleSave }
+                    initialPage={ initialPage }
+                    onNavigate={ handleNavigate }
+                    onDirtyChange={ setHasUnsavedChanges }
+                    className="rounded-md"
+                    unsavedChangesDialog={ {
+                        title: __( 'Unsaved changes', 'dokan-lite' ),
+                        description: __(
+                            'You have unsaved changes on this page. Leaving now discards them.',
+                            'dokan-lite'
+                        ),
+                        confirmText: __( 'Discard and leave', 'dokan-lite' ),
+                        cancelText: __( 'Stay on this page', 'dokan-lite' ),
+                    } }
+                    renderSaveButton={ ( { dirty, hasErrors, onSave } ) => (
+                        <>
+                            <UrlSync />
+                            <MonthlyBillingRuleSync />
+                            <Button
+                                onClick={ onSave }
+                                disabled={ ! dirty || hasErrors || saving }
+                            >
+                                { saving && (
+                                    <Spinner className="size-4 mr-2" />
+                                ) }
+                                { saving
+                                    ? __( 'Saving…', 'dokan-lite' )
+                                    : __( 'Save Changes', 'dokan-lite' ) }
+                            </Button>
+                        </>
+                    ) }
+                />
+            ) }
 
             { /* Route-change guard: leaving the settings screen entirely. */ }
             <AlertDialog

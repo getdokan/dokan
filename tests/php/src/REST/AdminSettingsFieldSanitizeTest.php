@@ -5,6 +5,7 @@ namespace WeDevs\Dokan\Test\REST;
 use WeDevs\Dokan\Admin\Settings\Repository\SettingsRepository;
 use WeDevs\Dokan\REST\AdminSettingsController;
 use WeDevs\Dokan\Test\DokanTestCase;
+use WeDevs\Dokan\Utilities\VendorUtil;
 use WP_REST_Response;
 
 /**
@@ -236,5 +237,100 @@ class AdminSettingsFieldSanitizeTest extends DokanTestCase {
 
         $this->assertSame( 400, $response->get_status() );
         $this->assertArrayHasKey( 'commission_category_based_values', $response->get_data()['data']['errors'] );
+    }
+
+    /**
+     * @dataProvider empty_store_url_provider
+     */
+    public function test_store_url_rejects_an_empty_value( string $value ): void {
+        ( new SettingsRepository() )->update( [ 'vendor_store_url_slug' => 'store' ] );
+
+        $response = $this->save( 'marketplace', [ 'vendor_store_url_slug' => $value ] );
+
+        $this->assertSame( 400, $response->get_status() );
+        $this->assertSame( [ 'Vendor Store URL cannot be empty.' ], $response->get_data()['data']['errors']['vendor_store_url_slug'] );
+        $this->assertSame( 'store', ( new SettingsRepository() )->get( 'vendor_store_url_slug' ) );
+    }
+
+    public function empty_store_url_provider(): array {
+        return [
+            'empty'           => [ '' ],
+            'only spaces'     => [ '   ' ],
+            'stripped markup' => [ '<b></b>' ],
+        ];
+    }
+
+    public function test_legacy_store_url_falls_back_to_the_default_when_empty(): void {
+        $settings = new \WeDevs\Dokan\Admin\Settings();
+
+        $this->assertSame( 'store', $settings->sanitize_custom_store_url( '' ) );
+        $this->assertSame( 'shops', $settings->sanitize_custom_store_url( 'shops' ) );
+    }
+
+    /**
+     * @dataProvider invalid_products_per_page_provider
+     *
+     * @param mixed $value Submitted value.
+     */
+    public function test_products_per_page_rejects_values_below_one( $value ): void {
+        ( new SettingsRepository() )->update( [ 'store_products_per_page' => 12 ] );
+
+        $response = $this->save( 'store', [ 'store_products_per_page' => $value ] );
+
+        $this->assertSame( 400, $response->get_status() );
+        $this->assertSame( [ 'Value must be at least 1.' ], $response->get_data()['data']['errors']['store_products_per_page'] );
+        $this->assertSame( 12, ( new SettingsRepository() )->get( 'store_products_per_page' ) );
+    }
+
+    public function invalid_products_per_page_provider(): array {
+        return [
+            'zero'     => [ 0 ],
+            'negative' => [ -3 ],
+            'empty'    => [ '' ],
+        ];
+    }
+
+    public function test_products_per_page_accepts_the_minimum(): void {
+        $response = $this->save( 'store', [ 'store_products_per_page' => 1 ] );
+
+        $this->assertSame( 200, $response->get_status() );
+        $this->assertSame( 1, ( new SettingsRepository() )->get( 'store_products_per_page' ) );
+    }
+
+    /**
+     * @dataProvider data_clear_provider
+     */
+    public function test_data_clear_consent_stores_only_on_or_off( string $value, string $stored ): void {
+        $response = $this->save( 'privacy', [ 'data_clear_on_uninstall' => $value ] );
+
+        $this->assertSame( 200, $response->get_status() );
+        $this->assertSame( $stored, ( new SettingsRepository() )->get( 'data_clear_on_uninstall' ) );
+    }
+
+    public function data_clear_provider(): array {
+        return [
+            'on'     => [ 'on', 'on' ],
+            'off'    => [ 'off', 'off' ],
+            'markup' => [ '<b>yes</b>', 'off' ],
+        ];
+    }
+
+    public function test_removed_default_store_images_fall_back_to_the_plugin_images(): void {
+        $this->save(
+            'store',
+            [
+                'default_store_banner'  => '',
+                'default_store_profile' => '',
+            ]
+        );
+
+        $this->assertSame( DOKAN_PLUGIN_ASSEST . '/images/default-store-banner.png', VendorUtil::get_vendor_default_banner_url() );
+        $this->assertSame( DOKAN_PLUGIN_ASSEST . '/images/mystery-person.jpg', VendorUtil::get_vendor_default_avatar_url() );
+    }
+
+    public function test_chosen_default_store_images_are_used(): void {
+        $this->save( 'store', [ 'default_store_profile' => 'https://example.com/avatar.png' ] );
+
+        $this->assertSame( 'https://example.com/avatar.png', VendorUtil::get_vendor_default_avatar_url() );
     }
 }

@@ -574,6 +574,7 @@ class AdminSettingsController extends DokanBaseAdminController {
                 return is_numeric( $value ) ? $value + 0 : 0;
 
             case 'switch':
+            case 'danger_switch':
                 // Allow the default on/off plus any custom on/off values a field
                 // declares via enable_state/disable_state (e.g. provider switches
                 // store their id when enabled and '' when disabled).

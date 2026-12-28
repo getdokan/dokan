@@ -15,7 +15,9 @@ class VendorUtil {
         $default_store_banner = DOKAN_PLUGIN_ASSEST . '/images/default-store-banner.png';
 
         // Retrieve the default banner URL from Dokan settings, with fallback to the plugin's default banner.
+        // A removed image is stored as an empty string, which also means the plugin's default.
         $banner_url = dokan_get_option( 'default_store_banner', 'dokan_appearance', $default_store_banner );
+        $banner_url = empty( $banner_url ) ? $default_store_banner : $banner_url;
 
         /**
          * Filters for the default store banner URL.
@@ -40,7 +42,9 @@ class VendorUtil {
         $default_store_avatar = DOKAN_PLUGIN_ASSEST . '/images/mystery-person.jpg';
 
         // Retrieve the default avatar URL from Dokan settings, with fallback to the plugin's default avatar.
+        // A removed image is stored as an empty string, which also means the plugin's default.
         $avatar_url = dokan_get_option( 'default_store_profile', 'dokan_appearance', $default_store_avatar );
+        $avatar_url = empty( $avatar_url ) ? $default_store_avatar : $avatar_url;
 
         /**
          * Filters for the default store avatar URL.
