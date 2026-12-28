@@ -1027,7 +1027,7 @@ class Manager {
      *
      * @return void
      */
-    public function update_sub_orders( WC_Order $parent_order, bool $update_items = true, bool $update_shipping = false ): void {
+    public function update_sub_orders( WC_Order $parent_order, bool $update_items, bool $update_shipping ): void {
         /**
          * Filter the order props copied from a parent order to its existing sub-orders.
          *
@@ -1049,7 +1049,7 @@ class Manager {
             // Vendors ship and get paid from the sub-order, so it follows the order's customer, addresses and payment method.
             $sub_order->set_props( $details );
 
-            $sub_orders[ (int) $sub_order->get_meta( '_dokan_vendor_id' ) ] = $sub_order;
+            $sub_orders[ (int) dokan_get_seller_id_by_order( $sub_order ) ] = $sub_order;
         }
 
         if ( $update_items ) {
@@ -1057,17 +1057,22 @@ class Manager {
         }
 
         foreach ( $sub_orders as $sub_order ) {
-            if ( $update_items && $update_shipping ) {
+            if ( ! $update_items ) {
+                if ( $sub_order->get_changes() ) {
+                    $sub_order->save();
+                }
+
+                continue;
+            }
+
+            if ( $update_shipping ) {
                 // Replaced as a whole, so a line that was changed, added or removed on the order ends up the same here.
                 $sub_order->remove_order_items( 'shipping' );
                 $this->create_shipping( $sub_order, $parent_order );
             }
 
-            if ( $update_items ) {
-                $sub_order->calculate_totals();
-            } elseif ( $sub_order->get_changes() ) {
-                $sub_order->save();
-            }
+            // Saves the sub-order with its items.
+            $sub_order->calculate_totals();
         }
     }
 
@@ -1118,9 +1123,12 @@ class Manager {
                     $item->update_meta_data( '_reduced_stock', $reduced_stock );
                 }
 
-                $item->save();
                 unset( $new_items[ $parent_item_id ] );
             }
+        }
+
+        if ( ! $new_items ) {
+            return;
         }
 
         foreach ( dokan_get_sellers_by( $parent_order ) as $seller_id => $seller_items ) {

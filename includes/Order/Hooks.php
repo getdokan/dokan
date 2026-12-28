@@ -599,7 +599,7 @@ class Hooks {
      */
     public function split_rest_order( $order, $request = null, $creating = true ) {
         if ( ! $creating && dokan()->order->get_child_orders( $order ) ) {
-            // Like WooCommerce, an update edits the order in place: sub-orders keep their ID, status and notes, and are recalculated only for item, address or shipping changes.
+            // Edited in place, so the sub-orders keep their ID, status and notes.
             $update_shipping = isset( $request['shipping_lines'] );
             $recalculate     = $update_shipping || isset( $request['line_items'] ) || isset( $request['billing'] ) || isset( $request['shipping'] );
 
