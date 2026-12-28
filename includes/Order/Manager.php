@@ -1023,7 +1023,7 @@ class Manager {
      *
      * @param WC_Order $parent_order
      * @param bool     $update_items    Whether the line items and totals are updated as well.
-     * @param bool     $update_shipping Whether each vendor's shipping lines are copied again. Takes effect together with $update_items.
+     * @param bool     $update_shipping Whether each vendor's shipping lines are copied again, with the items and totals.
      *
      * @return void
      */

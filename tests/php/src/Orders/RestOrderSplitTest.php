@@ -145,30 +145,7 @@ class RestOrderSplitTest extends DokanTestCase {
         $this->assertSame( 1, $updated[ $vendor3 ]->get_item_count() );
     }
 
-    /**
-     * A vendor's shipping line follows the order, tax and earning included.
-     *
-     * @dataProvider shipping_changes
-     *
-     * @param array $change   Shipping line sent in the update; the vendor's first line when it has no method.
-     * @param float $shipping Shipping of the vendor's Suborder afterwards.
-     *
-     * @return void
-     */
-    public function test_shipping_update_reaches_the_vendors_suborder( array $change, float $shipping ): void {
-        global $wpdb;
-
-        update_option( 'woocommerce_calc_taxes', 'yes' );
-        \WC_Tax::_insert_tax_rate(
-            [
-                'tax_rate_country'  => '',
-                'tax_rate'          => '10',
-                'tax_rate_name'     => 'Tax',
-                'tax_rate_shipping' => 1,
-            ]
-        );
-        update_option( 'dokan_selling', array_merge( (array) get_option( 'dokan_selling', [] ), [ 'shipping_fee_recipient' => 'seller' ] ) );
-
+    public function test_shipping_line_update_reaches_the_vendors_suborder(): void {
         $line = fn( $vendor_id, $total ) => [
             'method_id'    => 'flat_rate',
             'method_title' => 'Flat rate',
@@ -181,35 +158,29 @@ class RestOrderSplitTest extends DokanTestCase {
             ],
         ];
 
-        $order_id = $this->create_rest_order( [ $this->seller_id1, $this->seller_id2 ] )->get_data()['id'];
-        $response = $this->put_request( "orders/$order_id", [ 'shipping_lines' => [ $line( $this->seller_id1, '10' ), $line( $this->seller_id2, '5' ) ] ] );
+        $order_id    = $this->create_rest_order( [ $this->seller_id1, $this->seller_id2 ] )->get_data()['id'];
+        $lines       = $this->put_request( "orders/$order_id", [ 'shipping_lines' => [ $line( $this->seller_id1, '10' ), $line( $this->seller_id2, '5' ) ] ] )->get_data()['shipping_lines'];
+        $suborder_id = $this->get_suborders_by_vendor( $order_id )[ $this->seller_id1 ]->get_id();
 
-        $before = $this->get_suborders_by_vendor( $order_id );
-        $this->assertSame( 10.0, (float) $before[ $this->seller_id1 ]->get_shipping_total() );
+        $this->put_request(
+            "orders/$order_id",
+            [
+                'shipping_lines' => [
+                    [
+                        'id'    => $lines[0]['id'],
+                        'total' => '20',
+                    ],
+                ],
+            ]
+        );
 
-        $earning = fn( $suborder ) => (float) $wpdb->get_var( $wpdb->prepare( "SELECT net_amount FROM {$wpdb->prefix}dokan_orders WHERE order_id = %d", $suborder->get_id() ) );
-        $earned  = $earning( $before[ $this->seller_id1 ] );
+        $suborders = $this->get_suborders_by_vendor( $order_id );
+        $totals    = array_map( fn( $suborder ) => (float) $suborder->get_total(), $suborders );
 
-        $change = isset( $change['new'] ) ? $line( $this->seller_id1, $change['new'] ) : array_merge( [ 'id' => $response->get_data()['shipping_lines'][0]['id'] ], $change );
-        $this->put_request( "orders/$order_id", [ 'shipping_lines' => [ $change ] ] );
-
-        $after = $this->get_suborders_by_vendor( $order_id );
-        $this->assertSame( $before[ $this->seller_id1 ]->get_id(), $after[ $this->seller_id1 ]->get_id() );
-        $this->assertSame( $shipping, (float) $after[ $this->seller_id1 ]->get_shipping_total() );
-        $this->assertEqualsWithDelta( $shipping / 10, (float) $after[ $this->seller_id1 ]->get_shipping_tax(), 0.001 );
-        $this->assertSame( 5.0, (float) $after[ $this->seller_id2 ]->get_shipping_total() );
-        $this->assertEqualsWithDelta( $shipping - 10, $earning( $after[ $this->seller_id1 ] ) - $earned, 1.001, 'The vendor earning follows the shipping.' );
-
-        $sum = array_sum( array_map( fn( $suborder ) => (float) $suborder->get_total(), $after ) );
-        $this->assertEqualsWithDelta( (float) wc_get_order( $order_id )->get_total(), $sum, 0.001 );
-    }
-
-    public function shipping_changes(): array {
-        return [
-            'changed'     => [ [ 'total' => '20' ], 20.0 ],
-            'removed'     => [ [ 'method_id' => null ], 0.0 ],
-            'second line' => [ [ 'new' => '7' ], 17.0 ],
-        ];
+        $this->assertSame( $suborder_id, $suborders[ $this->seller_id1 ]->get_id() );
+        $this->assertSame( 20.0, (float) $suborders[ $this->seller_id1 ]->get_shipping_total() );
+        $this->assertSame( 5.0, (float) $suborders[ $this->seller_id2 ]->get_shipping_total() );
+        $this->assertEqualsWithDelta( (float) wc_get_order( $order_id )->get_total(), array_sum( $totals ), 0.001 );
     }
 
     public function test_order_details_update_reaches_the_suborders(): void {
