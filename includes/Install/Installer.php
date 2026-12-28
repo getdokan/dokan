@@ -27,7 +27,7 @@ class Installer {
         $this->product_design();
         $this->add_store_name_meta_key_for_admin_users();
         $this->schedule_cron_jobs();
-        // On re-activating a pre-3.13.0 site, do_upgrade() runs V_3_13_0 next; WC refuses its identical regeneration while this one is queued.
+        // On re-activating a pre-3.13.0 site, do_upgrade() queues V_3_13_0 next; WC refuses its identical regeneration while this one is queued.
         $this->maybe_backfill_order_stats();
 
         // does it needs any update?
