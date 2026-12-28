@@ -321,6 +321,7 @@ class ProductControllerV3 extends WC_REST_Products_Controller {
         $params     = $request->get_params();
         $this->populate_post_data( $params );
 
+        // The editor opens on an auto-draft, so its first save is the one that adds the product.
         if ( 'auto-draft' === $old_status ) {
             do_action( 'dokan_new_product_added', $product_id, $params );
         } else {

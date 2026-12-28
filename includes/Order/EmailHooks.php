@@ -396,6 +396,7 @@ class EmailHooks {
                 $author      = get_post_field( 'post_author', $product_id );
                 $author_data = get_userdata( absint( $author ) );
 
+                // Same guard as above: a deleted product or vendor gives false here.
                 if ( ! $author_data instanceof WP_User ) {
                     continue;
                 }
@@ -403,6 +404,7 @@ class EmailHooks {
                 $vendor_emails[ $author_data->user_email ] = true;
             }
 
+            // WooCommerce already set its own Reply-to; replies to a note should reach the vendor instead.
             if ( $vendor_emails ) {
                 $headers = preg_replace( '/^Reply-To:.*(\r?\n|$)/im', '', $headers );
                 $headers .= 'Reply-to: <' . implode( '>, <', array_keys( $vendor_emails ) ) . ">\r\n";
