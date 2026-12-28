@@ -601,9 +601,10 @@ class Hooks {
         if ( ! $creating && dokan()->order->get_child_orders( $order ) ) {
             // Edited in place, so the sub-orders keep their ID, status and notes.
             $update_shipping = isset( $request['shipping_lines'] );
-            $recalculate     = $update_shipping || isset( $request['line_items'] ) || isset( $request['billing'] ) || isset( $request['shipping'] );
+            $update_coupons  = isset( $request['coupon_lines'] );
+            $recalculate     = $update_shipping || $update_coupons || isset( $request['line_items'] ) || isset( $request['billing'] ) || isset( $request['shipping'] );
 
-            dokan()->order->update_sub_orders( $order, $recalculate, $update_shipping );
+            dokan()->order->update_sub_orders( $order, $recalculate, $update_shipping, $update_coupons );
 
             return;
         }

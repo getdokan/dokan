@@ -1024,10 +1024,11 @@ class Manager {
      * @param WC_Order $parent_order
      * @param bool     $update_items    Whether the line items and totals are updated as well.
      * @param bool     $update_shipping Whether each vendor's shipping lines are copied again, with the items and totals.
+     * @param bool     $update_coupons  Whether the coupon lines are copied again, with the items and totals.
      *
      * @return void
      */
-    public function update_sub_orders( WC_Order $parent_order, bool $update_items, bool $update_shipping ): void {
+    public function update_sub_orders( WC_Order $parent_order, bool $update_items, bool $update_shipping, bool $update_coupons = false ): void {
         /**
          * Filter the order props copied from a parent order to its existing sub-orders.
          *
@@ -1069,6 +1070,12 @@ class Manager {
                 // Replaced as a whole, so a line that was changed, added or removed on the order ends up the same here.
                 $sub_order->remove_order_items( 'shipping' );
                 $this->create_shipping( $sub_order, $parent_order );
+            }
+
+            if ( $update_coupons ) {
+                // Copied, not applied again: the coupon's rules were checked against the whole order.
+                $sub_order->remove_order_items( 'coupon' );
+                $this->create_coupons( $sub_order, $parent_order );
             }
 
             // Saves the sub-order with its items.
@@ -1121,6 +1128,12 @@ class Manager {
                 $reduced_stock = $parent_item->get_meta( '_reduced_stock' );
                 if ( '' !== $reduced_stock ) {
                     $item->update_meta_data( '_reduced_stock', $reduced_stock );
+                }
+
+                // Commission reads who funds a coupon from the item.
+                $coupon_info = $parent_item->get_meta( Coupon::DOKAN_COUPON_META_KEY );
+                if ( '' !== $coupon_info ) {
+                    $item->update_meta_data( Coupon::DOKAN_COUPON_META_KEY, $coupon_info );
                 }
 
                 unset( $new_items[ $parent_item_id ] );
