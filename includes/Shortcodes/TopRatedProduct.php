@@ -37,7 +37,7 @@ class TopRatedProduct extends DokanShortcode {
         ob_start(); ?>
         <ul class="products">
             <?php
-            $best_selling_query = dokan_get_top_rated_products();
+            $best_selling_query = dokan_get_top_rated_products( $per_page['no_of_product'] );
 
             while ( $best_selling_query->have_posts() ) {
                 $best_selling_query->the_post();
