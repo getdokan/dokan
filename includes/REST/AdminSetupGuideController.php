@@ -184,11 +184,21 @@ class AdminSetupGuideController extends DokanBaseAdminController {
         // to the leaf id — which is what the step whitelists against — and
         // sanitize recursively (wc_clean keeps array-valued fields intact).
         $normalized = [];
+        $raw        = [];
         foreach ( $values as $key => $value ) {
             $key                 = (string) $key;
             $leaf                = false !== strpos( $key, '.' ) ? substr( $key, strrpos( $key, '.' ) + 1 ) : $key;
+            $raw[ $leaf ]        = $value;
             $normalized[ $leaf ] = wc_clean( wp_unslash( $value ) );
         }
+
+        // Settings fields follow the settings route's rules; an add-on step may also carry values of its own.
+        $fields   = $step->populate_children_only();
+        $prepared = ( new AdminSettingsController() )->prepare_values( $fields, $raw );
+        if ( is_wp_error( $prepared ) ) {
+            return $prepared;
+        }
+        $normalized = array_merge( array_diff_key( $normalized, array_flip( wp_list_pluck( $fields, 'id' ) ) ), $prepared );
 
         try {
             $step->save( $normalized );

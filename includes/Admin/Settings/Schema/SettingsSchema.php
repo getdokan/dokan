@@ -950,6 +950,9 @@ class SettingsSchema {
                 'description' => esc_html__( 'Minimum balance required to make a withdraw request. Leave blank to set no minimum limits.', 'dokan-lite' ),
                 'prefix'      => function_exists( 'get_woocommerce_currency_symbol' ) ? get_woocommerce_currency_symbol() : '$',
                 'default'     => 50,
+                'validation_func' => static function ( $value ) {
+                    return (float) $value < 0 ? __( 'Minimum Withdraw Limit can\'t be negative value.', 'dokan-lite' ) : true;
+                },
                 'legacy_key' => [
                     'option' => 'dokan_withdraw',
                     'field'  => 'withdraw_limit',
