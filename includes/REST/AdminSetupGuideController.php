@@ -4,14 +4,11 @@ namespace WeDevs\Dokan\REST;
 
 use WeDevs\Dokan\Admin\OnboardingSetup\AdminSetupGuide;
 use WeDevs\Dokan\Admin\OnboardingSetup\Steps\AbstractStep;
-use WeDevs\Dokan\Traits\SettingsFieldValues;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_REST_Server;
 
 class AdminSetupGuideController extends DokanBaseAdminController {
-
-    use SettingsFieldValues;
 
     /**
      * The namespace of this controller's route.
@@ -197,7 +194,7 @@ class AdminSetupGuideController extends DokanBaseAdminController {
 
         // Settings fields follow the settings route's rules; an add-on step may also carry values of its own.
         $fields   = $step->populate_children_only();
-        $prepared = $this->prepare_values( $fields, $raw );
+        $prepared = ( new AdminSettingsController() )->prepare_values( $fields, $raw );
         if ( is_wp_error( $prepared ) ) {
             return $prepared;
         }
