@@ -158,6 +158,8 @@ class Manager {
 				'dokan_reverse_withdrawal_invoice_email_sent',
 				'woocommerce_order_status_completed_notification',
                 'wp_set_comment_status',
+                'comment_unapproved_to_approved',
+                'comment_spam_to_approved',
                 'comment_post',
             )
         );

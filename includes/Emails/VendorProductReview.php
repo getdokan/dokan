@@ -48,7 +48,8 @@ class VendorProductReview extends WC_Email {
         ];
 
         // Triggers for this email
-        add_action( 'wp_set_comment_status', [ $this, 'trigger' ], 35, 1 );
+        add_action( 'comment_unapproved_to_approved', [ $this, 'trigger' ], 35, 1 );
+        add_action( 'comment_spam_to_approved', [ $this, 'trigger' ], 35, 1 );
         add_action( 'comment_post', [ $this, 'trigger' ], 35, 1 );
 
         // Call parent constructor
@@ -85,7 +86,7 @@ class VendorProductReview extends WC_Email {
      *
      * @since 3.9.2
      *
-     * @param int $comment_id
+     * @param int|\WP_Comment $comment_id
      *
      * @return void
      */
@@ -96,15 +97,18 @@ class VendorProductReview extends WC_Email {
 
         $comment = get_comment( $comment_id );
         if ( ! $comment ) {
+            // the comment does not exist
             return;
         }
 
-        if ( (int) $comment->comment_approved !== 1 ) {
+        // A review waiting for moderation is announced when it is approved, and only once.
+        if ( 1 !== (int) $comment->comment_approved || get_comment_meta( $comment->comment_ID, '_dokan_vendor_review_email_sent', true ) ) {
             return;
         }
 
         $product = wc_get_product( $comment->comment_post_ID );
         if ( ! $product ) {
+            // the review is not for a product
             return;
         }
 
@@ -122,6 +126,7 @@ class VendorProductReview extends WC_Email {
         $this->placeholders['{review_text}']    = wp_specialchars_decode( $comment->comment_content );
         $this->placeholders['{review_link}']    = get_comment_link( $comment );
         $this->send( $seller->get_email(), $this->get_subject(), $this->get_content(), $this->get_headers(), $this->get_attachments() );
+        update_comment_meta( $comment->comment_ID, '_dokan_vendor_review_email_sent', 'yes' );
         $this->restore_locale();
     }
 
