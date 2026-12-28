@@ -38,7 +38,7 @@ Teammates ask "what happens to the Vendor's money when an order is cancelled?" a
 
 | Setting | Default | Effect |
 |---|---|---|
-| `dokan_withdraw[withdraw_order_status]` | `wc-completed` at runtime (see the earning-status ADR for the differing defaults) | Decides whether the Earning counted *before* the cancellation. If only `wc-completed` is selected, cancelling a `processing` order changes nothing visible; if `wc-processing` is selected, the Earning disappears from the Balance on cancellation. |
+| `dokan_withdraw[withdraw_order_status]` | `wc-completed` when never saved (see [ADR-0064](./0064-the-withdrawable-balance-is-matured-earnings-in-a-withdraw-order-status-minus-every-matured-withdraw-and-refund.md)) | Decides whether the Earning counted *before* the cancellation. If only `wc-completed` is selected, cancelling a `processing` order changes nothing visible; if `wc-processing` is selected, the Earning disappears from the Balance on cancellation. |
 | Filter `dokan_withdraw_active_status` | — | An extension that adds `wc-cancelled` or `wc-failed` would keep those Earnings counted. No shipped code does this. |
 | `dokan_withdraw[exclude_cod_payment]` | `off` | Under the exclusion, a cash-on-delivery order's row never had an earning status, so cancellation has no effect on the Balance. |
 
