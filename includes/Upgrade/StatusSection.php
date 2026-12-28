@@ -11,21 +11,21 @@ use WeDevs\Dokan\Admin\Status\StatusSchema;
 /**
  * The Data Updates section of the Dokan Status page: the data update jobs and their logs.
  *
- * @since DOKAN_SINCE
+ * @since 5.4.0
  */
 class StatusSection {
 
     /**
      * How many data update jobs the Status page lists per page
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      */
     const PER_PAGE = 10;
 
     /**
      * Get the Scheduled Actions page that lists the data update jobs
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return string
      */
@@ -36,7 +36,7 @@ class StatusSection {
     /**
      * Show the data update jobs and their logs on the Dokan Status page
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param array $elements Status page elements
      * @param array $args     Status request arguments, with this table's page
@@ -99,7 +99,7 @@ class StatusSection {
     /**
      * Get the table rows of the given jobs
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param int[] $action_ids Scheduled action ids
      *
@@ -123,7 +123,7 @@ class StatusSection {
     /**
      * Get the log lines of a job, each with the time it was written
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param int $action_id Scheduled action id
      *
@@ -141,7 +141,7 @@ class StatusSection {
     /**
      * Get a readable name for an upgrader class, e.g. Dokan Pro 5.1.3
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param string $upgrader Upgrader class name
      *
@@ -168,7 +168,7 @@ class StatusSection {
     /**
      * Get the table row of a job: update, status, date and log lines
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param int $action_id Scheduled action id
      *

@@ -27,7 +27,7 @@ final class WeDevs_Dokan {
      *
      * @var string
      */
-    public $version = '5.3.11';
+    public $version = '5.4.0';
 
     /**
      * Instance of self

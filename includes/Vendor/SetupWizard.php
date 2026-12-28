@@ -24,7 +24,7 @@ class SetupWizard extends DokanSetupWizard {
     /**
      * Whether this request renders the React wizard.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @var bool|null
      */
@@ -33,7 +33,7 @@ class SetupWizard extends DokanSetupWizard {
     /**
      * True while {@see self::bootstrap_all_steps()} fires the enqueue action for each step.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @var bool
      */
@@ -42,7 +42,7 @@ class SetupWizard extends DokanSetupWizard {
     /**
      * Markup printed by enqueue callbacks before the document opens. It is printed once in the head instead.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @var string[]
      */
@@ -51,7 +51,7 @@ class SetupWizard extends DokanSetupWizard {
     /**
      * Step order, shared by the progress rail and React.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @var array|null
      */
@@ -60,7 +60,7 @@ class SetupWizard extends DokanSetupWizard {
     /**
      * Wizard step key => payload key, filled in by {@see self::enqueue_react_step()}.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @var array<string, string>
      */
@@ -69,7 +69,7 @@ class SetupWizard extends DokanSetupWizard {
     /**
      * Nonce for the step links.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @var string|null
      */
@@ -163,7 +163,7 @@ class SetupWizard extends DokanSetupWizard {
     /**
      * Keep markup an enqueue callback printed, to print it in the head.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param string $html Captured markup.
      *
@@ -182,7 +182,7 @@ class SetupWizard extends DokanSetupWizard {
      *
      * Must run before `wp_print_scripts()`: this markup can already include jQuery, which WordPress won't print twice.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */
@@ -222,7 +222,7 @@ class SetupWizard extends DokanSetupWizard {
     /**
      * Enqueue the React wizard with the current step's payload.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */
@@ -244,7 +244,7 @@ class SetupWizard extends DokanSetupWizard {
     /**
      * Get the payload of the current step.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return array Empty when the step belongs to another plugin.
      */
@@ -261,7 +261,7 @@ class SetupWizard extends DokanSetupWizard {
     /**
      * Enqueue the legacy wizard's assets.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */
@@ -284,7 +284,7 @@ class SetupWizard extends DokanSetupWizard {
     /**
      * Whether to render the React wizard. Falls back to legacy when the bundle isn't built.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return bool
      */
@@ -300,7 +300,7 @@ class SetupWizard extends DokanSetupWizard {
     /**
      * Path of the React bundle's asset file.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return string
      */
@@ -311,7 +311,7 @@ class SetupWizard extends DokanSetupWizard {
     /**
      * Register the React bundle, so steps from other plugins can enqueue it too.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */
@@ -341,7 +341,7 @@ class SetupWizard extends DokanSetupWizard {
     /**
      * Enqueue the React bundle with a step payload.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param array $payload Step payload for the React mount.
      *
@@ -359,7 +359,7 @@ class SetupWizard extends DokanSetupWizard {
         /**
          * Filter a wizard step's payload. Set `skippable` to false to remove the step's Skip button.
          *
-         * @since DOKAN_SINCE
+         * @since 5.4.0
          *
          * @param array  $payload  Step payload for the React mount.
          * @param string $step     Payload step key.
@@ -388,7 +388,7 @@ class SetupWizard extends DokanSetupWizard {
      *
      * Pro checks `$_GET['step']` before it enqueues, so each step runs with its own value.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */
@@ -425,7 +425,7 @@ class SetupWizard extends DokanSetupWizard {
     /**
      * Pass the step order and the first step to React.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */
@@ -450,7 +450,7 @@ class SetupWizard extends DokanSetupWizard {
     /**
      * Get every step in order. A step without a React payload opens through its URL.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return array<int, array<string, mixed>>
      */
@@ -479,7 +479,7 @@ class SetupWizard extends DokanSetupWizard {
     /**
      * Whether a step shows as a centred card instead of a form.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param string $step Step key.
      *
@@ -492,7 +492,7 @@ class SetupWizard extends DokanSetupWizard {
     /**
      * URL of a specific wizard step, nonce included.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param string $step Step key.
      *
@@ -514,7 +514,7 @@ class SetupWizard extends DokanSetupWizard {
     /**
      * Intro card payload.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return array
      */
@@ -533,7 +533,7 @@ class SetupWizard extends DokanSetupWizard {
     /**
      * Get the same dashboard URL the sidebar menu uses.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return string
      */
@@ -546,7 +546,7 @@ class SetupWizard extends DokanSetupWizard {
     /**
      * The React wizard's welcome message when the admin hasn't set one.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return string
      */
@@ -557,7 +557,7 @@ class SetupWizard extends DokanSetupWizard {
     /**
      * Store step payload.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return array
      */
@@ -572,7 +572,7 @@ class SetupWizard extends DokanSetupWizard {
     /**
      * Payment step payload.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return array
      */
@@ -587,7 +587,7 @@ class SetupWizard extends DokanSetupWizard {
     /**
      * Ready card payload.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return array
      */
@@ -656,7 +656,7 @@ class SetupWizard extends DokanSetupWizard {
     /**
      * Print the "Step N of M" progress rail until `ProgressRail.tsx` takes over. Keep both markups the same.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */
@@ -746,7 +746,7 @@ class SetupWizard extends DokanSetupWizard {
     /**
      * The legacy introduction step.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */
@@ -792,7 +792,7 @@ class SetupWizard extends DokanSetupWizard {
     /**
      * The legacy store step.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */
@@ -1166,7 +1166,7 @@ class SetupWizard extends DokanSetupWizard {
     /**
      * Output the current step's content.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */
@@ -1181,7 +1181,7 @@ class SetupWizard extends DokanSetupWizard {
     /**
      * Print the output of the after-form actions, one container per step. `Wizard.tsx` shows the current one.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */
@@ -1221,7 +1221,7 @@ class SetupWizard extends DokanSetupWizard {
     /**
      * The legacy payment step.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */

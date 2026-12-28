@@ -2,7 +2,7 @@
 /**
  * Dokan Dashboard Product Attribute Row Template
  *
- * @since DOKAN_SINCE Moved from Dokan Pro.
+ * @since 5.4.0 Moved from Dokan Pro.
  *
  * @var int           $thepostid          Product ID, 0 for a row that is not saved yet.
  * @var string        $taxonomy           Attribute taxonomy, empty for a custom attribute.
@@ -58,7 +58,7 @@ defined( 'ABSPATH' ) || exit;
                         /**
                          * Filters the query for the terms a vendor can pick for a predefined attribute.
                          *
-                         * @since DOKAN_SINCE
+                         * @since 5.4.0
                          *
                          * @param array $args Term query arguments.
                          */
@@ -87,7 +87,7 @@ defined( 'ABSPATH' ) || exit;
                         /**
                          * Fires after the select all/none buttons of a predefined attribute.
                          *
-                         * @since DOKAN_SINCE
+                         * @since 5.4.0
                          *
                          * @param stdClass $attribute_taxonomy Attribute taxonomy data.
                          * @param int      $i                  Row index.
@@ -108,7 +108,7 @@ defined( 'ABSPATH' ) || exit;
                 /**
                  * Fires after the values of a predefined attribute.
                  *
-                 * @since DOKAN_SINCE
+                 * @since 5.4.0
                  *
                  * @param stdClass $attribute_taxonomy Attribute taxonomy data.
                  * @param int      $i                  Row index.

@@ -261,7 +261,7 @@ class LegacySwitcher implements Hookable {
      *
      * The choice is site-wide. An upgraded site stays on legacy until an admin picks the new UI.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param string $option_key `dokan_appearance` sub-key holding the choice.
      * @param int    $user_id    Optional. Defaults to current user.
@@ -320,7 +320,7 @@ class LegacySwitcher implements Hookable {
     /**
      * Whether the legacy vendor setup wizard (onboarding) is preferred.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param int $user_id Optional. Defaults to current user.
      *

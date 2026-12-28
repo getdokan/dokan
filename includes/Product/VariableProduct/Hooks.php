@@ -14,14 +14,14 @@ defined( 'ABSPATH' ) || exit;
  *
  * The hooks are registered only when Dokan Lite runs the feature, so a Dokan Pro that still ships it keeps running its own copy alone.
  *
- * @since DOKAN_SINCE
+ * @since 5.4.0
  */
 class Hooks implements Hookable {
 
     /**
      * Register hooks.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */
@@ -33,7 +33,7 @@ class Hooks implements Hookable {
     /**
      * Register the hooks of the feature when Dokan Lite runs vendor variable products.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */
@@ -58,7 +58,7 @@ class Hooks implements Hookable {
     /**
      * Let vendors pick the variable product type.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param array $product_types Product types a vendor can create, as slug => label.
      *
@@ -75,7 +75,7 @@ class Hooks implements Hookable {
     /**
      * Register the product variation REST controllers.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param array $class_map REST controllers, as file path => class name.
      *
@@ -91,7 +91,7 @@ class Hooks implements Hookable {
     /**
      * Keep the variations of a product that waits for review in WooCommerce's variation queries.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param array $args Variation query arguments.
      *
@@ -108,7 +108,7 @@ class Hooks implements Hookable {
     /**
      * Keep a variation saved in wp-admin under its product's vendor.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param int $variation_id Variation ID.
      *
@@ -136,7 +136,7 @@ class Hooks implements Hookable {
         /**
          * Fires after a variation saved in wp-admin was moved under its product's vendor.
          *
-         * @since DOKAN_SINCE
+         * @since 5.4.0
          *
          * @param \WC_Product|false $product   The variable product.
          * @param int               $vendor_id Vendor ID.
@@ -147,7 +147,7 @@ class Hooks implements Hookable {
     /**
      * Print the attribute and variation section of the legacy product form.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param \WP_Post $post    Product post.
      * @param int      $post_id Product ID.
@@ -166,7 +166,7 @@ class Hooks implements Hookable {
     /**
      * Save the variations posted with the legacy product form.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param int   $product_id Product ID.
      * @param array $data       Posted product data.
@@ -185,7 +185,7 @@ class Hooks implements Hookable {
     /**
      * Store the product type the vendor picked in the legacy product form once the product is saved.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param int $product_id Product ID.
      *
@@ -205,7 +205,7 @@ class Hooks implements Hookable {
     /**
      * Store the type of a product, and make WooCommerce forget the type it loaded the product as.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param int    $product_id   Product ID.
      * @param string $product_type Product type.
@@ -222,7 +222,7 @@ class Hooks implements Hookable {
     /**
      * Load the variation script on the legacy product form.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */

@@ -157,7 +157,7 @@ class ToolsActions {
     /**
      * Queue the pending Dokan data updates, the same ones the update notice runs.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return array
      */

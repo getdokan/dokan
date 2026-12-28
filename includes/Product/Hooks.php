@@ -168,7 +168,7 @@ class Hooks {
     /**
      * Keep the values a vendor may not add out of the predefined attributes of a product REST save.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param \WC_Data $product Product assembled from the request, not yet saved.
      *
@@ -238,7 +238,7 @@ class Hooks {
      *
      * WooCommerce has no vendors: on these routes it asks only whether the user may create or edit products at all.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param mixed            $response Result that replaces the route's callback, when there is one.
      * @param array            $handler  Route handler.

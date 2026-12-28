@@ -2,7 +2,7 @@
 /**
  * Dokan Dashboard Product Variation Row Template
  *
- * @since DOKAN_SINCE Moved from Dokan Pro.
+ * @since 5.4.0 Moved from Dokan Pro.
  *
  * @var int     $loop           Position of the variation in the list.
  * @var int     $variation_id   Variation ID.
@@ -96,7 +96,7 @@ $digital_mode = dokan_get_option( 'global_digital_mode', 'dokan_general', 'sell_
                     /**
                      * Fires after the checkboxes of a variation.
                      *
-                     * @since DOKAN_SINCE
+                     * @since 5.4.0
                      *
                      * @param int     $loop           Position of the variation in the list.
                      * @param array   $variation_data Variation data.
@@ -138,7 +138,7 @@ $digital_mode = dokan_get_option( 'global_digital_mode', 'dokan_general', 'sell_
                 /**
                  * Fires before the price fields of a variation.
                  *
-                 * @since DOKAN_SINCE
+                 * @since 5.4.0
                  *
                  * @param int     $loop           Position of the variation in the list.
                  * @param array   $variation_data Variation data.
@@ -177,7 +177,7 @@ $digital_mode = dokan_get_option( 'global_digital_mode', 'dokan_general', 'sell_
                 /**
                  * Fires after the price fields of a variation.
                  *
-                 * @since DOKAN_SINCE
+                 * @since 5.4.0
                  *
                  * @param int     $loop           Position of the variation in the list.
                  * @param array   $variation_data Variation data.
@@ -191,7 +191,7 @@ $digital_mode = dokan_get_option( 'global_digital_mode', 'dokan_general', 'sell_
             /**
              * Fires after the pricing section of a variation.
              *
-             * @since DOKAN_SINCE
+             * @since 5.4.0
              *
              * @param int     $loop           Position of the variation in the list.
              * @param array   $variation_data Variation data.
@@ -227,7 +227,7 @@ $digital_mode = dokan_get_option( 'global_digital_mode', 'dokan_general', 'sell_
                     /**
                      * Fires after the stock fields of a variation.
                      *
-                     * @since DOKAN_SINCE
+                     * @since 5.4.0
                      *
                      * @param int     $loop           Position of the variation in the list.
                      * @param array   $variation_data Variation data.
@@ -243,7 +243,7 @@ $digital_mode = dokan_get_option( 'global_digital_mode', 'dokan_general', 'sell_
             /**
              * Fires where a variation's own shipping and tax fields go.
              *
-             * @since DOKAN_SINCE
+             * @since 5.4.0
              *
              * @param int     $loop           Position of the variation in the list.
              * @param array   $variation_data Variation data.
@@ -334,7 +334,7 @@ $digital_mode = dokan_get_option( 'global_digital_mode', 'dokan_general', 'sell_
                 /**
                  * Fires after the download fields of a variation.
                  *
-                 * @since DOKAN_SINCE
+                 * @since 5.4.0
                  *
                  * @param int     $loop           Position of the variation in the list.
                  * @param array   $variation_data Variation data.
@@ -349,7 +349,7 @@ $digital_mode = dokan_get_option( 'global_digital_mode', 'dokan_general', 'sell_
             /**
              * Fires after the last field of a variation.
              *
-             * @since DOKAN_SINCE
+             * @since 5.4.0
              *
              * @param int     $loop           Position of the variation in the list.
              * @param array   $variation_data Variation data.

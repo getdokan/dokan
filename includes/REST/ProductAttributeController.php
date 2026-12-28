@@ -297,7 +297,7 @@ class ProductAttributeController extends WC_REST_Product_Attributes_V1_Controlle
     /**
      * Get the params for setting a product's default attributes.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return array
      */

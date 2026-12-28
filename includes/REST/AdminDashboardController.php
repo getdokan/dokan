@@ -184,7 +184,7 @@ class AdminDashboardController extends DokanRESTAdminController {
     /**
      * Get the elements of the Dokan Status page
      *
-     * @since DOKAN_SINCE The elements are a flat list from the status schema.
+     * @since 5.4.0 The elements are a flat list from the status schema.
      *
      * @param \WP_REST_Request $request Request object.
      *

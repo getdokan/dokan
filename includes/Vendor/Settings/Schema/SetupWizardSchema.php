@@ -7,14 +7,14 @@ namespace WeDevs\Dokan\Vendor\Settings\Schema;
  *
  * Field ids match StoreSettingsSchema, so both screens share the same React fields and value mapping.
  *
- * @since DOKAN_SINCE
+ * @since 5.4.0
  */
 class SetupWizardSchema {
 
     /**
      * Get the store step schema with the vendor's saved values.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param int $vendor_id Vendor user ID.
      *
@@ -50,7 +50,7 @@ class SetupWizardSchema {
         /**
          * Filter the setup wizard step schemas.
          *
-         * @since DOKAN_SINCE
+         * @since 5.4.0
          *
          * @param array  $elements  Flat schema elements with values.
          * @param int    $vendor_id Vendor user ID.
@@ -62,7 +62,7 @@ class SetupWizardSchema {
     /**
      * Get the address field.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param array $info Store info.
      *
@@ -99,7 +99,7 @@ class SetupWizardSchema {
     /**
      * Get the store map field.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param array $info Store info.
      *
@@ -132,7 +132,7 @@ class SetupWizardSchema {
     /**
      * Get the switch that shows the vendor's email on the store page.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param array $info Store info.
      *
@@ -164,7 +164,7 @@ class SetupWizardSchema {
     /**
      * Get the payment step schema with the vendor's saved values.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param int $vendor_id Vendor user ID.
      *
@@ -226,7 +226,7 @@ class SetupWizardSchema {
     /**
      * Get the PayPal row.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return array
      */
@@ -248,7 +248,7 @@ class SetupWizardSchema {
     /**
      * Get the bank transfer row.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return array
      */
@@ -326,7 +326,7 @@ class SetupWizardSchema {
     /**
      * Get the vendor's saved values for the bank row.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param array $gateway The bank row config.
      * @param array $bank    Saved bank details.
@@ -351,7 +351,7 @@ class SetupWizardSchema {
      *
      * They need their own connect screen, so the row links to the dashboard payment settings.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param array    $elements Flat schema elements.
      * @param string[] $active   Active withdraw method keys.
@@ -398,7 +398,7 @@ class SetupWizardSchema {
     /**
      * Validate the payment step. Every method is optional, so only a malformed email is an error.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param mixed $value The sanitized gateway values map.
      *
@@ -426,7 +426,7 @@ class SetupWizardSchema {
     /**
      * The required address parts and the error shown when one is empty.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return array<string, string> Subfield key => error message.
      */
@@ -443,7 +443,7 @@ class SetupWizardSchema {
     /**
      * Countries the marketplace sells to, per WooCommerce's selling locations.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return string[] Country codes.
      */
@@ -454,7 +454,7 @@ class SetupWizardSchema {
     /**
      * Countries that need no state. One that WooCommerce doesn't list still needs it, as in the legacy wizard.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return string[] Country codes.
      */
@@ -467,7 +467,7 @@ class SetupWizardSchema {
     /**
      * Validate the address with the legacy wizard's rules.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param mixed $value The sanitized address array.
      *

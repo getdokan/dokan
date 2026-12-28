@@ -225,7 +225,7 @@ class FormSchema {
     /**
      * Get the attributes of a product in the shape the attribute field edits.
      *
-     * @since DOKAN_SINCE Moved from Dokan Pro.
+     * @since 5.4.0 Moved from Dokan Pro.
      *
      * @param WC_Product $product Product instance.
      *
@@ -295,7 +295,7 @@ class FormSchema {
      *
      * Flat items with parent-child relationships, in the same format as get_layouts().
      *
-     * @since DOKAN_SINCE Moved from Dokan Pro.
+     * @since 5.4.0 Moved from Dokan Pro.
      *
      * @return array
      */
@@ -414,7 +414,7 @@ class FormSchema {
             /**
              * Filters the fields of one item of the variation form layout.
              *
-             * @since DOKAN_SINCE
+             * @since 5.4.0
              *
              * @param array $children Field IDs.
              * @param array $item     The layout item.
@@ -426,7 +426,7 @@ class FormSchema {
         /**
          * Filters the layout of the variation form.
          *
-         * @since DOKAN_SINCE
+         * @since 5.4.0
          *
          * @param array $layouts Flat layout items, in the same format as `dokan_product_editor_layouts`.
          */

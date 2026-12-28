@@ -131,7 +131,7 @@ class VendorsQuery extends AbstractVendorAbility {
     /**
      * Find the vendors whose store name or user fields (name, email, login) match the search.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param string $search Text to look for.
      * @param string $status One of `approved`, `pending`, `all`.

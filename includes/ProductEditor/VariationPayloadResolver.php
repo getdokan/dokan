@@ -7,14 +7,14 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Resolves variation form payload (schema field ids) to WooCommerce REST API shape.
  *
- * @since DOKAN_SINCE Moved from Dokan Pro.
+ * @since 5.4.0 Moved from Dokan Pro.
  */
 class VariationPayloadResolver extends PayloadResolver {
 
     /**
      * Transform request body from schema field ids to WC REST product variation API shape.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param array $data Request body.
      *
@@ -26,7 +26,7 @@ class VariationPayloadResolver extends PayloadResolver {
         /**
          * Filters the variation data sent to WooCommerce's REST API.
          *
-         * @since DOKAN_SINCE
+         * @since 5.4.0
          *
          * @param array $out  Data in WooCommerce REST shape.
          * @param array $data Request body.
@@ -37,7 +37,7 @@ class VariationPayloadResolver extends PayloadResolver {
     /**
      * Transform the image and the enabled flag into the WC REST variation format.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param array $data Request body.
      *
@@ -63,7 +63,7 @@ class VariationPayloadResolver extends PayloadResolver {
     /**
      * Transform attributes to the WC REST API shape.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param array $attributes List of attribute objects.
      *

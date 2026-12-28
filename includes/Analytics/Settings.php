@@ -77,7 +77,7 @@ class Settings implements Hookable {
      *
      * WordPress loads the current user without these preferences, so the dashboard would start from its defaults on every visit.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return array|null User data as the REST API returns it, or null when the site blocks that route.
      */

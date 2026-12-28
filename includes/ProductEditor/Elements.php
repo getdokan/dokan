@@ -96,7 +96,7 @@ class Elements {
     /**
      * Fields where a blank value means "no limit".
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      */
     const UNLIMITED_WHEN_BLANK = [ self::DOWNLOAD_LIMIT, self::DOWNLOAD_EXPIRY ];
 

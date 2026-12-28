@@ -79,7 +79,7 @@ class Manager {
      * the job that finishes the update.
      *
      * @since 3.0.0
-     * @since DOKAN_SINCE Upgraders run as background jobs.
+     * @since 5.4.0 Upgraders run as background jobs.
      *
      * @return void
      */
@@ -92,7 +92,7 @@ class Manager {
         delete_option( self::DONE_OPTION );
         delete_option( self::FAILED_OPTION );
 
-        // A crashed run of the one-request updater before DOKAN_SINCE left this flag behind.
+        // A crashed run of the one-request updater before 5.4.0 left this flag behind.
         delete_option( 'dokan_is_upgrading_db' );
 
         // A run that stopped continues with the upgraders it has left, so none is skipped.
@@ -110,7 +110,7 @@ class Manager {
     /**
      * Get a job for every pending upgrader, in the order they run
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return array
      */
@@ -139,7 +139,7 @@ class Manager {
     /**
      * Get the jobs a stopped run has left, the one it stopped at first
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return array
      */
@@ -160,7 +160,7 @@ class Manager {
     /**
      * Check that a queued job names a Dokan upgrader class
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param mixed $upgrader Upgrader class name
      *
@@ -173,7 +173,7 @@ class Manager {
     /**
      * Queue the job of the next upgrader, or the finish job after the last one
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param bool $is_first Whether this is the first job of the update
      *
@@ -191,7 +191,7 @@ class Manager {
     /**
      * Take a finished upgrader off the saved list and queue the next job
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param string $upgrader Upgrader class name
      *
@@ -224,7 +224,7 @@ class Manager {
      * `update_db_version` will update the db version
      * reference in database.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param string      $upgrader         Upgrader class name
      * @param string|null $required_version Required in case of Pro upgraders
@@ -248,7 +248,7 @@ class Manager {
     /**
      * Finish the update after the last upgrader job
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return void
      */
@@ -287,7 +287,7 @@ class Manager {
      * and the failed one would never run again. A finish job that fails
      * would leave the update without its last step and without a notice.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param int                      $action_id Action Scheduler action ID
      * @param Throwable|array|int|null $error     The exception, the fatal error from error_get_last(), the seconds a stuck job was given, or nothing for a cancelled job
@@ -332,7 +332,7 @@ class Manager {
     /**
      * Get one short line that says why an upgrader job failed
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param Throwable|array|int|null $error What Action Scheduler passed to the failure hook
      *
@@ -363,7 +363,7 @@ class Manager {
      *
      * The upgrader is empty when the finish job is the one that failed.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return array|null
      */
@@ -391,7 +391,7 @@ class Manager {
      * Deleting a job reports no failure. The saved list stays until the
      * finish job runs, so a list without a job is an update that stopped.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return array|null
      */
@@ -415,7 +415,7 @@ class Manager {
     /**
      * Check whether an update can be started: an upgrader is pending, or a run stopped before its end
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return bool
      */

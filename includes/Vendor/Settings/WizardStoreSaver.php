@@ -5,14 +5,14 @@ namespace WeDevs\Dokan\Vendor\Settings;
 /**
  * Saves the setup wizard's store step. Only the wizard's own fields are written; the rest of the profile stays as it is.
  *
- * @since DOKAN_SINCE
+ * @since 5.4.0
  */
 class WizardStoreSaver {
 
     /**
      * Canonical settings writer.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @var StoreSettingsWriter
      */
@@ -21,7 +21,7 @@ class WizardStoreSaver {
     /**
      * Constructor.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param StoreSettingsWriter|null $writer Writer override, mainly for tests.
      */
@@ -32,7 +32,7 @@ class WizardStoreSaver {
     /**
      * Persist the wizard store step for a vendor.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param int   $vendor_id Vendor user ID.
      * @param array $slice     Sanitized owned values: address, location, find_address, show_email.

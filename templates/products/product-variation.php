@@ -2,7 +2,7 @@
 /**
  * Dokan Dashboard Product Attribute and Variation Template
  *
- * @since DOKAN_SINCE Moved from Dokan Pro.
+ * @since 5.4.0 Moved from Dokan Pro.
  *
  * @var int   $post_id              Product ID.
  * @var array $attribute_taxonomies Attribute taxonomies the Store Admin has predefined.

@@ -7,7 +7,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Product helpers.
  *
- * @since DOKAN_SINCE
+ * @since 5.4.0
  */
 class ProductUtil {
 
@@ -17,7 +17,7 @@ class ProductUtil {
      * A Dokan Pro released before the feature moved to the free plugin still runs its own copy, so the free plugin stands down for it.
      * Only call this after `dokan_loaded`: Dokan Pro has not answered before that.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @return bool
      */
@@ -25,7 +25,7 @@ class ProductUtil {
         /**
          * Filters whether the free plugin runs variable products on the Vendor Dashboard.
          *
-         * @since DOKAN_SINCE
+         * @since 5.4.0
          *
          * @param bool $handled_by_free True when Dokan Pro is inactive; a Dokan Pro that relies on the free plugin's copy returns true.
          */
@@ -38,7 +38,7 @@ class ProductUtil {
      * A text attribute takes typed values. Any other takes its existing values only, unless the user is a
      * Store Admin or "Add New Attribute Values" is on.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param string $taxonomy Attribute taxonomy.
      * @param array  $values   Term IDs, slugs or names.

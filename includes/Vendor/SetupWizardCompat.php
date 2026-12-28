@@ -7,14 +7,14 @@ namespace WeDevs\Dokan\Vendor;
  *
  * Their callbacks expect the SetupWizard instance and read `$_POST`, and a REST request has neither.
  *
- * @since DOKAN_SINCE
+ * @since 5.4.0
  */
 class SetupWizardCompat {
 
     /**
      * Fire the legacy store step action with every field that has a `legacy_post_key`.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param int   $vendor_id    Vendor user ID.
      * @param array $sanitized    Sanitized values keyed by field id.
@@ -45,7 +45,7 @@ class SetupWizardCompat {
     /**
      * Fire the legacy payment step action. Its handlers read `$_POST['settings'][<gateway>][<field>]`.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param int   $vendor_id Vendor user ID.
      * @param array $methods   Sanitized gateway values keyed by gateway id.
@@ -59,7 +59,7 @@ class SetupWizardCompat {
     /**
      * Fire a legacy wizard action.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param string $hook      Legacy action name.
      * @param int    $vendor_id Vendor user ID.
@@ -83,7 +83,7 @@ class SetupWizardCompat {
     /**
      * Run a callback with extra `$_POST` keys, then restore `$_POST`.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param array    $bag      Key-value pairs to overlay onto `$_POST`.
      * @param callable $callback The code to run inside the overlaid context.

@@ -347,7 +347,7 @@ class StoreController extends WP_REST_Controller {
     /**
      * Get the IDs of the stores whose user fields or store name match the search.
      *
-     * @since DOKAN_SINCE
+     * @since 5.4.0
      *
      * @param array $args Listing arguments, with the user field search in `search` and `search_columns`.
      *
