@@ -63,7 +63,7 @@ class ProductControllerV2 extends ProductController {
             $this->namespace, '/' . $this->base . '/filter-by-data', [
                 [
                     'methods'             => WP_REST_Server::READABLE,
-                    'callback' => [ $this, 'get_items' ],
+                    'callback'            => [ $this, 'get_product_filter_by_data' ],
                     'permission_callback' => [ $this, 'get_product_permissions_check' ],
                 ],
                 'schema' => [ $this, 'get_filter_data_schema' ],
