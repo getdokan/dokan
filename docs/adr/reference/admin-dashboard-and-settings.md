@@ -465,7 +465,7 @@ Internal: container (shared repository instances are required so snapshots do no
 
 1. **Legacy PHP setup wizard** (`Admin\SetupWizard`): the `dokan-setup` page. In the admin context it now renders only an HTML shell and enqueues the React onboarding app.
 2. **React onboarding app** (`dokan-admin-onboard` bundle) backed by `dokan/v1/admin/onboarding`.
-3. **Admin setup guide** (`AdminSetupGuide` + steps) shown inside the React admin dashboard, backed by `dokan/v1/admin/setup-guide`. Steps write directly to the canonical store, after the settings route's own sanitizing and validation (`AdminSettingsController::prepare_values()`).
+3. **Admin setup guide** (`AdminSetupGuide` + steps) shown inside the React admin dashboard, backed by `dokan/v1/admin/setup-guide`. Steps write directly to the canonical store, after the settings route's own sanitizing and validation (the `SettingsFieldValues` trait both controllers use).
 
 `SetupWizardNoWC` handles the no-WooCommerce case; `SetupWizardWCAdmin` is reached only through `SetupWizardNoWC` when `WC_VERSION < 4.6.0` (guarded by the "temporary fix" condition in `SetupWizard::__construct`), so it is inert on WooCommerce 11.2.1.
 
