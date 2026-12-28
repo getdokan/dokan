@@ -202,11 +202,6 @@ test.describe('Admin Setup Guide wizard functionality', () => {
                 await route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
             });
             await setup.goto();
-            // Known gap: #3439 (DOK-102) shows the error when a step GET fails, but the wizard sets no
-            // client-side request timeout, so a hung GET keeps the loading skeleton up and never shows
-            // the error. The assertion below is the correct behaviour; when a timeout lands this test
-            // passes, the marker fails the run, and the marker is what gets deleted.
-            test.fail();
             await expect(setup.failedToLoad).toBeVisible({ timeout: 40000 });
             await expect(setup.retryButton).toBeVisible();
             await setup.retryButton.click();
