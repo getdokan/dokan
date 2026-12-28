@@ -68,7 +68,7 @@ class Manager {
     public function currency_symbol( $amount ) {
         $price = wc_price( $amount, [ 'in_span' => false ] );
 
-        return html_entity_decode( $price );
+        return html_entity_decode( $price, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 );
     }
 
     /**
