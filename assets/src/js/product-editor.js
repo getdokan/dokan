@@ -1,3 +1,6 @@
+// Keep require(): an import would switch this file to strict mode and break its undeclared variables.
+const DOMPurify = require( 'dompurify' );
+
 ( function ( $ ) {
     const variantsHolder = $( '#variants-holder' );
     let product_gallery_frame;
@@ -80,10 +83,19 @@
 
             // File inputs
             $( 'body' ).on( 'click', 'a.insert-file-row', function () {
+                // Clean the row before adding it to the page.
+                const row = DOMPurify.sanitize(
+                    `<table>${ $( this ).data( 'row' ) }</table>`,
+                    {
+                        RETURN_FRAGMENT: true,
+                        FORBID_TAGS: [ 'form', 'style' ],
+                    }
+                );
+
                 $( this )
                     .closest( 'table' )
                     .find( 'tbody' )
-                    .append( $( this ).data( 'row' ) );
+                    .append( $( row ).find( 'tr' ) );
                 return false;
             } );
 
