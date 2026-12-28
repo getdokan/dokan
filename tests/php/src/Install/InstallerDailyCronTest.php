@@ -155,7 +155,7 @@ class InstallerDailyCronTest extends DokanTestCase {
         ( new Installer() )->ensure_cron_jobs();
         $this->assertCount( 1, $this->pending_ids() );
 
-        dokan()->deactivate();
+        do_action( 'deactivate_' . plugin_basename( DOKAN_FILE ) );
 
         $this->assertCount( 0, $this->pending_ids() );
     }

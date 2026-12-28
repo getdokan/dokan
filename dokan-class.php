@@ -77,9 +77,6 @@ final class WeDevs_Dokan {
         add_action( 'woocommerce_loaded', [ $this, 'init_plugin' ] );
         add_action( 'woocommerce_flush_rewrite_rules', [ $this, 'flush_rewrite_rules' ] );
 
-        // Keep the daily cron from failing when no add-on hooks into it.
-        add_action( 'dokan_daily_midnight_cron', '__return_null' );
-
         // Register admin notices to container and load notices
         $this->get_container()->get( 'admin_notices' );
 
@@ -195,15 +192,12 @@ final class WeDevs_Dokan {
     }
 
     /**
-     * Clean up when the plugin is deactivated.
+     * Placeholder for deactivation function
+     *
+     * Nothing being called here yet.
      */
     public function deactivate() {
         delete_transient( 'dokan_wc_missing_notice', true );
-
-        // The daily cron has no callback while Dokan is inactive and would fail every day; activation schedules it again.
-        if ( function_exists( 'as_unschedule_all_actions' ) ) {
-            as_unschedule_all_actions( 'dokan_daily_midnight_cron' );
-        }
     }
 
     /**
