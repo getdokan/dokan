@@ -8,7 +8,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-28T10:17:07+00:00\n"
+"POT-Creation-Date: 2026-12-28T12:15:52+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: dokan-lite\n"
@@ -517,7 +517,7 @@ msgstr ""
 #: includes/REST/ProductController.php:456
 #: includes/REST/ProductVariationController.php:259
 #: includes/REST/ProductVariationController.php:655
-#: includes/REST/ProductVariationControllerV2.php:233
+#: includes/REST/ProductVariationControllerV2.php:235
 msgid "Invalid ID."
 msgstr ""
 
@@ -7231,7 +7231,7 @@ msgstr ""
 msgid "Mark parent order completed when all child orders are completed."
 msgstr ""
 
-#: includes/Order/Hooks.php:648
+#: includes/Order/Hooks.php:649
 msgid "This coupon is invalid for multiple vendors."
 msgstr ""
 
@@ -7526,7 +7526,7 @@ msgstr ""
 #: includes/REST/ProductController.php:1857
 #: includes/REST/ProductController.php:1877
 #: includes/REST/ProductControllerV3.php:456
-#: includes/REST/ProductVariationControllerV2.php:286
+#: includes/REST/ProductVariationControllerV2.php:288
 msgid "#%s is an invalid image ID."
 msgstr ""
 
@@ -10145,7 +10145,7 @@ msgid "If truthy value then only downloadable products will be returned"
 msgstr ""
 
 #: includes/REST/ProductController.php:202
-#: includes/REST/ProductVariationControllerV2.php:114
+#: includes/REST/ProductVariationControllerV2.php:116
 msgid "Whether to bypass trash and force deletion."
 msgstr ""
 
@@ -10310,21 +10310,21 @@ msgstr ""
 #: includes/REST/ProductControllerV3.php:771
 #: includes/REST/ProductControllerV3.php:837
 #: includes/REST/ProductVariationController.php:250
-#: includes/REST/ProductVariationControllerV2.php:215
+#: includes/REST/ProductVariationControllerV2.php:217
 msgid "Invalid product ID."
 msgstr ""
 
 #: includes/REST/ProductVariationController.php:52
 #: includes/REST/ProductVariationController.php:75
-#: includes/REST/ProductVariationControllerV2.php:60
-#: includes/REST/ProductVariationControllerV2.php:87
-#: includes/REST/ProductVariationControllerV2.php:129
-#: includes/REST/ProductVariationControllerV2.php:150
+#: includes/REST/ProductVariationControllerV2.php:62
+#: includes/REST/ProductVariationControllerV2.php:89
+#: includes/REST/ProductVariationControllerV2.php:131
+#: includes/REST/ProductVariationControllerV2.php:152
 msgid "Unique identifier for the variable product."
 msgstr ""
 
 #: includes/REST/ProductVariationController.php:79
-#: includes/REST/ProductVariationControllerV2.php:91
+#: includes/REST/ProductVariationControllerV2.php:93
 msgid "Unique identifier for the variation."
 msgstr ""
 
@@ -10458,11 +10458,11 @@ msgstr ""
 msgid "List of updated resources."
 msgstr ""
 
-#: includes/REST/ProductVariationControllerV2.php:154
+#: includes/REST/ProductVariationControllerV2.php:156
 msgid "Deletes unused variations."
 msgstr ""
 
-#: includes/REST/ProductVariationControllerV2.php:224
+#: includes/REST/ProductVariationControllerV2.php:226
 msgid "You do not have permission to manage the variations of this product."
 msgstr ""
 

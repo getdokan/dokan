@@ -232,10 +232,18 @@ class VariationSaver {
                 $file_names      = array_map( 'wc_clean', (array) ( $data['_wc_variation_file_names'][ $variation_id ] ?? [] ) );
                 $file_urls       = array_map( 'esc_url_raw', array_map( 'trim', (array) ( $data['_wc_variation_file_urls'][ $variation_id ] ?? [] ) ) );
                 $files           = [];
+                $stored_ids      = [];
+
+                // An unchanged file keeps its stored id, so buyers' download count, limit and expiry survive the save.
+                foreach ( $variation->get_downloads() as $download_id => $download ) {
+                    $stored_ids[ esc_url_raw( trim( $download->get_file() ) ) ][] = $download_id;
+                }
 
                 foreach ( $file_urls as $index => $file_url ) {
                     if ( ! empty( $file_url ) ) {
-                        $files[ md5( $file_url ) ] = [
+                        $file_id = ! empty( $stored_ids[ $file_url ] ) ? array_shift( $stored_ids[ $file_url ] ) : md5( $file_url );
+
+                        $files[ $file_id ] = [
                             'name' => $file_names[ $index ] ?? '',
                             'file' => $file_url,
                         ];

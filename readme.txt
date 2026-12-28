@@ -107,7 +107,8 @@ With Dokan, experience a smooth, fast setup process in under an hour and have yo
 * Generative AI: Generate product titles, short & long descriptions using generative AI directly from the vendor dashboard.
 * AI Image Enhancer: Instantly make product photos clearer, brighter, and more appealing. 
 * MCP server: connect AI assistants such as Claude Code or Cursor to your marketplace.
-* CartPilot: an AI sales agent that answers shoppers for each vendor. (Pro) 
+* CartPilot: an AI sales agent that answers shoppers for each vendor. (Pro)
+
 
 = A RELIABLE GROWING PLATFORM & COMMUNITY =
 

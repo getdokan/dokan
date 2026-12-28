@@ -5,6 +5,7 @@ namespace WeDevs\Dokan\Test\Orders;
 use WeDevs\Dokan\Order\Hooks;
 use WeDevs\Dokan\REST\OrderController;
 use WeDevs\Dokan\Test\DokanTestCase;
+use WeDevs\Dokan\Vendor\Coupon;
 use WP_REST_Response;
 
 /**
@@ -284,6 +285,109 @@ class RestOrderSplitTest extends DokanTestCase {
             'deleted'                 => [ true ],
             'moved to another vendor' => [ false ],
         ];
+    }
+
+    public function test_coupon_only_the_whole_order_qualifies_for_reaches_the_suborders(): void {
+        $response = $this->create_rest_order( [ $this->seller_id1, $this->seller_id2 ] );
+        $order_id = $response->get_data()['id'];
+        $code     = $this->create_coupon( 'rest-split', [ 'minimum_amount' => $response->get_data()['total'] ] );
+
+        $this->assertSame( 200, $this->put_request( "orders/$order_id", [ 'coupon_lines' => [ [ 'code' => $code ] ] ] )->get_status() );
+
+        foreach ( $this->get_suborders_by_vendor( $order_id ) as $suborder ) {
+            $this->assertSame( [ $code ], $suborder->get_coupon_codes() );
+            $this->assertEqualsWithDelta( (float) $suborder->get_subtotal() * 0.9, (float) $suborder->get_total(), 0.001 );
+            $this->assertEqualsWithDelta( (float) $suborder->get_total(), $this->get_ledger_order_total( $suborder->get_id() ), 0.001 );
+        }
+
+        $this->assertSame( 1, ( new \WC_Coupon( $code ) )->get_usage_count(), 'Only the order counts the coupon use.' );
+        $this->assertSame( 3, $this->created_orders );
+    }
+
+    public function test_coupon_replacement_and_removal_reach_the_suborders(): void {
+        $order_id = $this->create_rest_order( [ $this->seller_id1, $this->seller_id2 ] )->get_data()['id'];
+        $first    = $this->create_coupon( 'rest-first' );
+        $second   = $this->create_coupon( 'rest-second', [ 'coupon_amount' => '20' ] );
+
+        $this->put_request( "orders/$order_id", [ 'coupon_lines' => [ [ 'code' => $first ] ] ] );
+        $this->put_request( "orders/$order_id", [ 'coupon_lines' => [ [ 'code' => $second ] ] ] );
+
+        foreach ( $this->get_suborders_by_vendor( $order_id ) as $suborder ) {
+            $this->assertSame( [ $second ], $suborder->get_coupon_codes() );
+            $this->assertEqualsWithDelta( (float) $suborder->get_subtotal() * 0.8, (float) $suborder->get_total(), 0.001 );
+        }
+
+        $this->put_request( "orders/$order_id", [ 'coupon_lines' => [] ] );
+
+        foreach ( $this->get_suborders_by_vendor( $order_id ) as $suborder ) {
+            $this->assertSame( [], $suborder->get_coupon_codes() );
+            $this->assertEqualsWithDelta( (float) $suborder->get_subtotal(), (float) $suborder->get_total(), 0.001 );
+            $this->assertEmpty( current( $suborder->get_items() )->get_meta( Coupon::DOKAN_COUPON_META_KEY ) );
+        }
+    }
+
+    public function test_an_admin_funded_coupon_keeps_its_funding_on_the_suborders(): void {
+        $order_id = $this->create_rest_order( [ $this->seller_id1, $this->seller_id2 ] )->get_data()['id'];
+        $code     = $this->create_coupon(
+            'rest-admin',
+            [
+                'admin_coupons_enabled_for_vendor' => 'yes',
+                'coupon_commissions_type'          => 'from_admin',
+            ]
+        );
+
+        $this->put_request( "orders/$order_id", [ 'coupon_lines' => [ [ 'code' => $code ] ] ] );
+
+        foreach ( $this->get_suborders_by_vendor( $order_id ) as $suborder ) {
+            $info = current( $suborder->get_items() )->get_meta( Coupon::DOKAN_COUPON_META_KEY );
+
+            $this->assertSame( 'from_admin', $info[ $code ]['coupon_commissions_type'] );
+        }
+    }
+
+    /**
+     * Create a 10% coupon.
+     *
+     * @param string $code
+     * @param array  $meta
+     *
+     * @return string
+     */
+    protected function create_coupon( string $code, array $meta = [] ): string {
+        $coupon_id = wp_insert_post(
+            [
+                'post_title'  => $code,
+                'post_type'   => 'shop_coupon',
+                'post_status' => 'publish',
+            ]
+        );
+
+        $meta = array_merge(
+            [
+                'discount_type' => 'percent',
+                'coupon_amount' => '10',
+            ],
+            $meta
+        );
+
+        foreach ( $meta as $key => $value ) {
+            update_post_meta( $coupon_id, $key, $value );
+        }
+
+        return $code;
+    }
+
+    /**
+     * Get the order total Dokan's order table holds for a Suborder.
+     *
+     * @param int $order_id
+     *
+     * @return float
+     */
+    protected function get_ledger_order_total( int $order_id ): float {
+        global $wpdb;
+
+        return (float) $wpdb->get_var( $wpdb->prepare( "SELECT order_total FROM {$wpdb->prefix}dokan_orders WHERE order_id = %d", $order_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
     }
 
     /**

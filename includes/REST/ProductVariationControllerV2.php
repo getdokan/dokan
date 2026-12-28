@@ -2,7 +2,9 @@
 
 namespace WeDevs\Dokan\REST;
 
+use WC_Product_Variation;
 use WC_REST_Product_Variations_Controller;
+use WeDevs\Dokan\ProductEditor\Elements;
 use WeDevs\Dokan\ProductEditor\VariationPayloadResolver;
 use WP_REST_Server;
 use WP_REST_Request;
@@ -462,6 +464,53 @@ class ProductVariationControllerV2 extends WC_REST_Product_Variations_Controller
         $response->set_data( $data );
 
         return $response;
+    }
+
+    /**
+     * Prepare a variation for the database.
+     *
+     * @since 5.4.0
+     *
+     * @param WP_REST_Request $request  Full details about the request.
+     * @param bool            $creating Whether a new variation is being created.
+     *
+     * @return \WC_Data|WP_Error
+     */
+    protected function prepare_object_for_database( $request, $creating = false ) {
+        $variation = parent::prepare_object_for_database( $request, $creating );
+
+        // Existing buyers get added files and lose removed ones, as when a product is saved.
+        if ( ! $creating && $variation instanceof WC_Product_Variation && $variation->is_downloadable() && null !== $request->get_param( Elements::DOWNLOADS ) ) {
+            do_action( 'dokan_process_file_download', $variation->get_parent_id(), $variation->get_id(), $variation->get_downloads() );
+        }
+
+        return $variation;
+    }
+
+    /**
+     * Keep each unchanged file on its stored download id, as ProductControllerV3 does, so buyers keep their downloads.
+     *
+     * @since 5.4.0
+     *
+     * @param WC_Product_Variation $product    Variation being saved, still holding its stored downloads.
+     * @param array                $downloads  Downloads from the request.
+     * @param int                  $deprecated Deprecated variation id, passed through to WooCommerce.
+     *
+     * @return WC_Product_Variation
+     */
+    protected function save_downloadable_files( $product, $downloads, $deprecated = 0 ) {
+        $stored_ids = [];
+        foreach ( $product->get_downloads() as $download_id => $download ) {
+            $stored_ids[ $download->get_file() ][] = $download_id;
+        }
+
+        foreach ( $downloads as $key => $file ) {
+            if ( isset( $file['file'] ) && ! empty( $stored_ids[ $file['file'] ] ) ) {
+                $downloads[ $key ]['id'] = array_shift( $stored_ids[ $file['file'] ] );
+            }
+        }
+
+        return parent::save_downloadable_files( $product, $downloads, $deprecated );
     }
 
     /**
