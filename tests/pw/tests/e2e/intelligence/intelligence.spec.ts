@@ -24,6 +24,39 @@ test.describe('DokanAI / Intelligence (React) Tests @pro', () => {
         await ctx.close();
     });
 
+    test('Test Case 3 - assistant asks for a prompt on an empty product, shows the result, and starts over', { tag: ['@lite', '@vendor', '@new-ui'] }, async ({ browser }) => {
+        const ctx = await browser.newContext({ storageState: v1 });
+        const page = await ctx.newPage();
+        // Switch the assistant on and answer for the AI provider, so no API key is needed.
+        await page.route(/products(\/|%2F)init(\/|%2F)fields/, async route => {
+            const response = await route.fetch();
+            const json = await response.json();
+            json.ai_settings = { ...json.ai_settings, ai_text_enable: true };
+            await route.fulfill({ response, json });
+        });
+        await page.route(/ai(\/|%2F)generate/, route =>
+            route.fulfill({ json: { response: { title: 'Generated title', short_description: 'Generated short', long_description: 'Generated long' } } }),
+        );
+
+        await page.goto(toPath(`dashboard/new/#/products/create`));
+        await page.locator('button[class*="min-h-[max-content]"]').first().click();
+
+        const prompt = page.locator('#dokan-ai-prompt');
+        const generatedShort = page.getByText('Generated short', { exact: true });
+        await expect(prompt, 'an empty product opens on the prompt').toBeVisible();
+
+        await prompt.fill('A red shirt');
+        await page.getByRole('button', { name: 'Generate', exact: true }).click();
+        await expect(generatedShort, 'the generated content is shown').toBeVisible();
+        await expect(page.getByRole('button', { name: 'Insert', exact: true })).toBeVisible();
+
+        await page.getByRole('button', { name: 'Start Over', exact: true }).click();
+        await expect(prompt, 'Start Over returns to the prompt').toBeVisible();
+        await expect(generatedShort).toBeHidden();
+        await page.close();
+        await ctx.close();
+    });
+
     test('Test Case 2 - Admin AI settings page renders', { tag: ['@pro', '@admin'] }, async ({ browser }) => {
         const ctx = await browser.newContext({ storageState: a1 });
         const page = await ctx.newPage();
