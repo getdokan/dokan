@@ -105,7 +105,9 @@ With Dokan, experience a smooth, fast setup process in under an hour and have yo
 
 = AI Assistant =
 * Generative AI: Generate product titles, short & long descriptions using generative AI directly from the vendor dashboard.
-* AI Image Enhancer: Instantly make product photos clearer, brighter, and more appealing.
+* AI Image Enhancer: Instantly make product photos clearer, brighter, and more appealing. 
+* MCP server: connect AI assistants such as Claude Code or Cursor to your marketplace.
+* CartPilot: an AI sales agent that answers shoppers for each vendor. (Pro) 
 
 = A RELIABLE GROWING PLATFORM & COMMUNITY =
 
@@ -155,7 +157,8 @@ Dokan is compatible with 70+ plugins and 71+ themes, ensuring worry-free compati
 
 Never get bored with the old-fashioned appearance of your store. Have full control over your store customization and give life to your imagination with Dokan integrations.
 
-* [Elementor Customizer](https://dokan.co/wordpress/modules/elementor/?utm_campaign=dokan-wordpress-org-visitor&utm_medium=learn_more_about_dokan&utm_source=WordPress.org) (Pro): Customize vendor store pages effortlessly and access over 12 exclusive Dokan widgets, drag and drop them anywhere, and Save as many customized templates as you want.
+* [Elementor Customizer](https://dokan.co/wordpress/modules/elementor/?utm_campaign=dokan-wordpress-org-visitor&utm_medium=learn_more_about_dokan&utm_source=WordPress.org) (Pro): Customize vendor store pages effortlessly and access over 12 exclusive Dokan widgets, drag and drop them anywhere, and Save as many customized templates as you want. 
+* Design store pages with Gutenberg store blocks and patterns on any block theme. 
 
 = 🎯🎯 Dokan’s Superior Features for Your WooCommerce Marketplace 🎯🎯 =
 
@@ -173,7 +176,9 @@ Never get bored with the old-fashioned appearance of your store. Have full contr
 
 * Vendors can manage products, control orders from customers, and make payment withdrawals right from the site frontend.
 * Vendors can manually create or place orders on behalf of customers (Pro).
-* WordPress backend and administrative settings can only be accessed by the admin.
+* WordPress backend and administrative settings can only be accessed by the admin. 
+* Manage store details from a redesigned Store Settings page.
+* A setup checklist shows vendors what is left to finish. (Pro)
 
 **Earn From Each Sale**
 
@@ -194,7 +199,10 @@ Never get bored with the old-fashioned appearance of your store. Have full contr
 **Simple Product Management**
 
 * Create and manage your products from the frontend.
-* [Create variable or downloadable products](https://wedevs.com/blog/87025/types-of-products-you-can-create-using-woocommerce/?utm_campaign=dokan-wordpress-org-visitor&utm_medium=learn_more_about_dokan&utm_source=WordPress.org).
+* Create variable products with attributes and variations.
+* Create downloadable products. (Pro) 
+* Add a product quickly with the quick-create window.
+* Pick one category or several per product, as the admin allows.
 * Vendors have the option to [manage product attributes](https://dokan.co/docs/wordpress/vendor-dashboard/products/?utm_campaign=dokan-wordpress-org-visitor&utm_medium=learn_more_about_dokan&utm_source=WordPress.org).
 * Vendors can manage downloadable [product permission, expiry date, and download limit](https://dokan.co/docs/wordpress/tutorials/how-to-create-a-digital-product/?utm_campaign=dokan-wordpress-org-visitor&utm_medium=learn_more_about_dokan&utm_source=WordPress.org) (Pro).
 
@@ -214,7 +222,10 @@ Never get bored with the old-fashioned appearance of your store. Have full contr
 **💪‍ ADMINS CONTROL EVERY ASPECT OF THE MARKETPLACE**
 * Admin can view and modify vendor store products.
 * Admin can view a comprehensive [Admin Earning Report](https://dokan.co/docs/wordpress/earning-reports/) with data categorization by day, year, or vendors. Moreover, the admin can also view each vendor’s earning reports individually.
-* Dokan Pro has an advanced support option for customers, allowing customers to directly interact with vendors and admin for product inquiry ([Product Enquiry module](https://dokan.co/wordpress/modules/product-enquiry/)).
+* Dokan Pro has an advanced support option for customers, allowing customers to directly interact with vendors and admin for product inquiry ([Product Enquiry module](https://dokan.co/wordpress/modules/product-enquiry/)). 
+* Find any option quickly in the redesigned, searchable Settings.
+* Spot pending items faster with new admin tables and badges.
+* Use the Tools page for page setup and order sync.
 
 * Dokan Pro has update and support option for the customer.
 
@@ -225,7 +236,7 @@ Never get bored with the old-fashioned appearance of your store. Have full contr
         * Admin can also enable/disable the store sidebar from theme.
 
      * Selling Options
-        * Admin can manage new product status.
+        * Choose whether new vendor products go live right away or wait for review.
         * Admin can set the order status for withdrawal.
         * The admin can configure automatic withdrawal disbursement for vendor payments based on amount or time period.
         * Admin can change the vendor store URL.
@@ -263,7 +274,6 @@ Dokan comes with a number of advanced features & modules that boost your WooComm
 * [Live Chat](https://dokan.co/wordpress/modules/live-chat/?utm_campaign=dokan-wordpress-org-visitor&utm_medium=learn_more_about_dokan&utm_source=WordPress.org) (Pro)
 * [Seller Verification](https://dokan.co/wordpress/modules/seller-verification/?utm_campaign=dokan-wordpress-org-visitor&utm_medium=learn_more_about_dokan&utm_source=WordPress.org) (Pro)
 * [Stripe Connect](https://dokan.co/wordpress/modules/stripe-connect/?utm_campaign=dokan-wordpress-org-visitor&utm_medium=learn_more_about_dokan&utm_source=WordPress.org) (Pro)
-* [Wirecard(Moip)](https://dokan.co/wordpress/modules/moip/?utm_campaign=dokan-wordpress-org-visitor&utm_medium=learn_more_about_dokan&utm_source=WordPress.org) (Pro)
 * [Subscriptions](https://dokan.co/wordpress/modules/subscriptions/?utm_campaign=dokan-wordpress-org-visitor&utm_medium=learn_more_about_dokan&utm_source=WordPress.org) (Pro)
 * [Vendor Review](https://dokan.co/wordpress/modules/dokan-vendor-review/?utm_campaign=dokan-wordpress-org-visitor&utm_medium=learn_more_about_dokan&utm_source=WordPress.org) (Pro)
 * [Vendor Staff Manager](https://dokan.co/wordpress/modules/vendor-staff-manager/?utm_campaign=dokan-wordpress-org-visitor&utm_medium=learn_more_about_dokan&utm_source=WordPress.org) (Pro)
