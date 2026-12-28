@@ -335,6 +335,7 @@ class Hooks {
             $exclude_term_ids
         );
 
+        // phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- only %d placeholders are interpolated.
         $querystr = $wpdb->prepare(
             "SELECT DISTINCT posts.ID
                 FROM $wpdb->posts as posts, $wpdb->postmeta as postmeta
@@ -356,6 +357,7 @@ class Hooks {
                 ORDER BY posts.post_date DESC LIMIT 100",
             ...$query_args
         );
+        // phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
         $query_results = apply_filters( 'dokan_store_product_search_results', $wpdb->get_results( $querystr ), $store_id, $keyword ); // phpcs:ignore
 
@@ -455,7 +457,7 @@ class Hooks {
                         placeholder="<?php esc_attr_e( 'Enter product name', 'dokan-lite' ); ?>" autocomplete="off"
                         value="<?php echo isset( $_GET['product_name'] ) ? esc_attr( wc_clean( wp_unslash( $_GET['product_name'] ) ) ) : ''; ?>"
                         data-store_id="<?php echo esc_attr( $store_id ); ?>">
-                <div id="dokan-store-products-search-result" class="dokan-ajax-store-products-search-result" role="listbox" aria-live="polite"></div>
+                <div id="dokan-store-products-search-result" class="dokan-ajax-store-products-search-result" aria-live="polite"></div>
                 <input type="submit" name="search_store_products" class="search-store-products dokan-btn-theme"
                         value="<?php esc_attr_e( 'Search', 'dokan-lite' ); ?>">
 
