@@ -265,7 +265,16 @@ class Rewrites {
             if ( ! empty( $store_name ) ) {
                 $seller = get_user_by( 'slug', $store_name );
 
-                if ( ! $seller || ! dokan_is_user_seller( $seller->ID ) ) {
+                // Same rule as the store page: only a real vendor has one, and a missing page answers 404.
+                if (
+                    ! $seller
+                    || ( ! is_super_admin( $seller->ID ) && user_can( $seller->ID, 'vendor_staff' ) )
+                    || ! dokan_is_user_seller( $seller->ID )
+                ) {
+                    global $wp_query;
+                    $wp_query->set_404();
+                    status_header( 404 );
+
                     return get_404_template();
                 }
 
