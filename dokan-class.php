@@ -195,12 +195,15 @@ final class WeDevs_Dokan {
     }
 
     /**
-     * Placeholder for deactivation function
-     *
-     * Nothing being called here yet.
+     * Clean up when the plugin is deactivated.
      */
     public function deactivate() {
         delete_transient( 'dokan_wc_missing_notice', true );
+
+        // The daily cron has no callback while Dokan is inactive and would fail every day; activation schedules it again.
+        if ( function_exists( 'as_unschedule_all_actions' ) ) {
+            as_unschedule_all_actions( 'dokan_daily_midnight_cron' );
+        }
     }
 
     /**

@@ -149,4 +149,13 @@ class InstallerDailyCronTest extends DokanTestCase {
         $this->assertCount( 0, $this->pending_ids() );
         $this->assertFalse( get_transient( 'dokan_cron_jobs_checked' ) );
     }
+
+    public function test_deactivation_removes_the_schedule(): void {
+        ( new Installer() )->ensure_cron_jobs();
+        $this->assertCount( 1, $this->pending_ids() );
+
+        dokan()->deactivate();
+
+        $this->assertCount( 0, $this->pending_ids() );
+    }
 }
