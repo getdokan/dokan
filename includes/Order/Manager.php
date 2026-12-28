@@ -1022,11 +1022,12 @@ class Manager {
      * @since DOKAN_SINCE
      *
      * @param WC_Order $parent_order
-     * @param bool     $update_items Whether the line items and totals are updated as well.
+     * @param bool     $update_items    Whether the line items and totals are updated as well.
+     * @param bool     $update_shipping Whether each vendor's shipping lines are copied again. Takes effect together with $update_items.
      *
      * @return void
      */
-    public function update_sub_orders( WC_Order $parent_order, bool $update_items = true ): void {
+    public function update_sub_orders( WC_Order $parent_order, bool $update_items = true, bool $update_shipping = false ): void {
         /**
          * Filter the order props copied from a parent order to its existing sub-orders.
          *
@@ -1056,6 +1057,12 @@ class Manager {
         }
 
         foreach ( $sub_orders as $sub_order ) {
+            if ( $update_items && $update_shipping ) {
+                // Replaced as a whole, so a line that was changed, added or removed on the order ends up the same here.
+                $sub_order->remove_order_items( 'shipping' );
+                $this->create_shipping( $sub_order, $parent_order );
+            }
+
             if ( $update_items ) {
                 $sub_order->calculate_totals();
             } elseif ( $sub_order->get_changes() ) {
