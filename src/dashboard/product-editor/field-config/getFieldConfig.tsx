@@ -4,7 +4,11 @@ import { __experimentalInputControlPrefixWrapper as InputControlPrefixWrapper } 
 import { Info } from 'lucide-react';
 import { getFieldConfigFrom } from './index';
 import { FormItem } from '../types';
-import { isFieldValueEmpty, resolveDependency } from '../utils';
+import {
+    isFieldValueEmpty,
+    resolveDependency,
+    UNLIMITED_WHEN_BLANK,
+} from '../utils';
 import { runSchemaValidations } from './validations';
 import { __ } from '@wordpress/i18n';
 import { decodeEntities } from '@wordpress/html-entities';
@@ -46,6 +50,10 @@ export const getFieldConfig = ( field: FormItem ) => {
             value,
         } ) );
     };
+    // A blank download limit or expiry means unlimited, so a required one has no empty value to refuse.
+    const isRequired =
+        !! field.required && ! UNLIMITED_WHEN_BLANK.includes( field.id );
+
     const mappedField = {
         ...field,
         readOnly: field.disabled || false,
@@ -66,7 +74,7 @@ export const getFieldConfig = ( field: FormItem ) => {
         elements: getElementsFromOptions( field ),
         isValid: {
             // Required is handled in custom so invisible fields are skipped.
-            required: field.required || false,
+            required: isRequired,
             // Disable built-in "Value must be one of the elements." so custom validation is used.
             elements: false,
             custom: ( value: any ) => {
@@ -76,7 +84,7 @@ export const getFieldConfig = ( field: FormItem ) => {
                     resolveDependency( field, value );
 
                 if (
-                    field.required &&
+                    isRequired &&
                     isVisible &&
                     isFieldValueEmpty( field, value?.[ field.id ] )
                 ) {

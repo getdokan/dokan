@@ -1,5 +1,6 @@
 import { applyFilters } from '@wordpress/hooks';
 import { FieldHandler, FormItem, FieldConfig } from '../types';
+import { UNLIMITED_WHEN_BLANK } from '../utils';
 import AsyncSelectEdit from '../components/AsyncSelectEdit';
 import AttributesEdit from '../components/AttributesEdit';
 import DateTimePickerEdit from '../components/DateTimePickerEdit';
@@ -62,7 +63,7 @@ const numberHandler: FieldHandler = ( field ) => {
     const config: FieldConfig = { type: 'integer' };
 
     // The built-in number control shows no placeholder and drops a cleared value, but a blank download limit means "Unlimited".
-    if ( [ 'download_limit', 'download_expiry' ].includes( field?.id ?? '' ) ) {
+    if ( UNLIMITED_WHEN_BLANK.includes( field?.id ?? '' ) ) {
         config.Edit = NumberEdit;
     }
     return config;
