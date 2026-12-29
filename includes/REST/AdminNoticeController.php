@@ -41,10 +41,13 @@ class AdminNoticeController extends DokanRESTAdminController {
                         'scope' => [
                             'description' => __( 'Choose notice scope: "local" displays only on Dokan pages, "global" displays across the entire site, "legacy_settings" displays only on the classic settings screen.', 'dokan-lite' ),
                             'type'        => 'string',
-                            'enum'        => [ 'local', 'global', 'legacy_settings' ],
+                            // WordPress validates the default too, and an empty scope means "local".
+                            'enum'        => [ '', 'local', 'global', 'legacy_settings' ],
                             'required'    => false,
                             'default'     => '',
                             'sanitize_callback' => 'sanitize_text_field',
+                            // A custom sanitize_callback turns off the built-in enum check.
+                            'validate_callback' => 'rest_validate_request_arg',
                         ],
                     ],
                 ],

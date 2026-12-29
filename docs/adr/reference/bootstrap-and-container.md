@@ -522,7 +522,7 @@ All tables use `CREATE TABLE IF NOT EXISTS … ENGINE=InnoDB` with the site char
 | Option | Written by | Meaning |
 |---|---|---|
 | `dokan_theme_version` | `Installer::do_install` (fresh install), `DokanUpgrader::update_db_version`, `Upgrades::update_db_dokan_version` | Lite DB schema version (`get_db_version_key()`). |
-| `dokan_installed_time` | `Installer::add_version_info` | First install timestamp. |
+| `dokan_installed_time` | `Installer::add_version_info`, or `PluginReview` when it is missing | First install timestamp. |
 | `dokan_pages_created` | `Installer::setup_pages` | Guard against creating the pages twice. |
 | `dokan_pages` | `Installer::setup_pages` through `dokan_save_legacy_settings_section` | Page IDs: `dashboard`, `store_listing`, `my_orders`, `vendor_onboarding`. |
 | `dokan_admin_setup_wizard_ready` | `Installer::do_install` | Set to `false` on a fresh install. |

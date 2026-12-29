@@ -1,4 +1,5 @@
 import apiFetch from '@wordpress/api-fetch';
+import { __ } from '@wordpress/i18n';
 import {
     TodoData,
     MonthlyOverviewData,
@@ -134,6 +135,20 @@ export const fetchAdminNotices = async (
     return request;
 };
 
+// admin-ajax answers a refusal with HTTP 200: wp_send_json_error() sends { success: false },
+// and a handler that returns without a reply sends 0 (-1 for a failed nonce check).
+const rejectRefusal = ( response: any ) => {
+    if ( ! response || response === -1 || response.success === false ) {
+        throw new Error(
+            typeof response?.data === 'string'
+                ? response.data
+                : __( 'The request was refused.', 'dokan-lite' )
+        );
+    }
+
+    return response;
+};
+
 export const dismissAdminNotice = async ( ajaxData: {
     action: string;
     nonce: string;
@@ -150,11 +165,13 @@ export const dismissAdminNotice = async ( ajaxData: {
         window.ajaxurl ||
         '/wp-admin/admin-ajax.php';
 
-    return await apiFetch( {
-        url: ajaxUrl,
-        method: 'POST',
-        body: formData,
-    } );
+    return rejectRefusal(
+        await apiFetch( {
+            url: ajaxUrl,
+            method: 'POST',
+            body: formData,
+        } )
+    );
 };
 
 export const executeNoticeAction = async ( ajaxData: {
@@ -173,9 +190,11 @@ export const executeNoticeAction = async ( ajaxData: {
         window.ajaxurl ||
         '/wp-admin/admin-ajax.php';
 
-    return await apiFetch( {
-        url: ajaxUrl,
-        method: 'POST',
-        body: formData,
-    } );
+    return rejectRefusal(
+        await apiFetch( {
+            url: ajaxUrl,
+            method: 'POST',
+            body: formData,
+        } )
+    );
 };

@@ -49,16 +49,19 @@ class PluginReview {
             return $notices;
         }
 
-        // Check if plugin install time exists.
-        $installed_time = get_option( 'dokan_installed_time' );
+        $installed_time = (int) get_option( 'dokan_installed_time' );
 
-        if ( ! empty( $installed_time ) ) {
-            $initial_delay_days = apply_filters( 'dokan_ask_for_review_admin_notice_initial_delay_days', 10 );
-            $eligible_time      = dokan_current_datetime()->modify( "+$initial_delay_days  days" );
+        // The installer did not record a time, so the delay starts now.
+        if ( $installed_time <= 0 ) {
+            $installed_time = time();
+            update_option( 'dokan_installed_time', $installed_time );
+        }
 
-            if ( $eligible_time->getTimestamp() < time() ) {
-                return $notices;
-            }
+        // Ask only after the plugin has been in use for the initial delay.
+        $initial_delay_days = (int) apply_filters( 'dokan_ask_for_review_admin_notice_initial_delay_days', 10 );
+
+        if ( time() < $installed_time + $initial_delay_days * DAY_IN_SECONDS ) {
+            return $notices;
         }
 
         $notices[] = [

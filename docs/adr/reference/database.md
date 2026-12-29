@@ -457,7 +457,7 @@ Some upgraders run as background processes. Their class name and file path are s
 | `dokan_data_update_queue` | `Upgrade\Manager::do_upgrade`, `::queue_job_after` | The upgraders the current data update has left, in run order; a stopped run continues from it. A list with no job in the queue means the job was deleted, and shows the "Needs Attention" notice. Deleted by the finish job. |
 | `dokan_data_update_failed` | `Upgrade\Manager::stop_after_failure` | The upgrader a data update stopped at (empty for the finish job), one line of its error and the kind of stop. Shows the "Dokan Data Update Needs Attention" notice. Deleted when the update is queued again or the job finishes after all. |
 | `dokan_background_processes` | `DokanBackgroundProcesses` | Map of background-process class to file path |
-| `dokan_installed_time` | `Installer::add_version_info`, `V_3_3_1::add_version_info` | Unix time of first install |
+| `dokan_installed_time` | `Installer::add_version_info`, `V_3_3_1::add_version_info`, `PluginReview::show_ask_for_review_notice` (only when missing) | Unix time of first install |
 | `dokan_pages_created` | `Installer::setup_pages` | Guard so pages are created only once |
 | `dokan_pages` | `Installer::setup_pages` (through `dokan_save_legacy_settings_section`), `V_5_0_0::create_vendor_onboarding_page` | Page ids keyed `dashboard`, `store_listing`, `my_orders`, `vendor_onboarding` |
 | `dokan_admin_setup_wizard_ready` | `Installer::do_install` | Set to `false` on fresh install |
