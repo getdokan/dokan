@@ -36,6 +36,7 @@ class CommonServiceProvider extends BaseServiceProvider {
         \WeDevs\Dokan\Abilities\Mcp\Server::class,
         \WeDevs\Dokan\Abilities\Mcp\VendorSettings::class,
         \WeDevs\Dokan\Abilities\Mcp\DisplayFields::class,
+        \WeDevs\Dokan\Admin\ProPreview\Hooks::class,
 	];
 
 	/**

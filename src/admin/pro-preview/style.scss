@@ -1,0 +1,976 @@
+/*
+ * Dokan Pro features shown as previews in Dokan Lite's admin.
+ * Sizes, colors and timings follow the approved design (getdokan/dokan-pro#6511).
+ */
+
+/* A row for a Pro module. */
+.dokan-pro-preview {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 16px;
+    box-sizing: border-box;
+}
+
+.dokan-pro-preview-icon {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    object-fit: contain;
+}
+
+.dokan-pro-preview-text {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+    min-width: 0;
+}
+
+.dokan-pro-preview-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+    color: var(--foreground, #25252d);
+}
+
+.dokan-pro-preview-description {
+    font-size: 12px;
+    line-height: 19.5px;
+    color: var(--muted-foreground, #6b6b76);
+}
+
+.dokan-pro-preview-crown {
+    width: 16px !important;
+    height: 16px !important;
+    flex: none;
+    color: #f2a200;
+}
+
+.dokan-pro-preview-link {
+    flex: none;
+    min-height: 32px;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--primary, #7047eb);
+    cursor: pointer;
+}
+
+.dokan-pro-preview-link:hover {
+    text-decoration: underline;
+}
+
+/* The arrow points the way the text reads. */
+.dokan-pro-preview-arrow {
+    display: inline-block;
+    margin-inline-start: 0.25em;
+}
+
+[dir="rtl"] .dokan-pro-preview-arrow {
+    transform: scaleX(-1);
+}
+
+.dokan-pro-preview-link:focus-visible {
+    outline: 2px solid var(--primary, #7047eb);
+    outline-offset: 2px;
+}
+
+.dokan-pro-preview-plan {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+}
+
+@media (max-width: 640px) {
+    .dokan-pro-preview {
+        flex-wrap: wrap;
+    }
+
+    .dokan-pro-preview-text {
+        flex-basis: calc(100% - 56px);
+    }
+
+    .dokan-pro-preview-link {
+        margin-inline-start: 56px;
+        padding-inline-start: 0;
+    }
+}
+
+/* Rows show their link only on hover or keyboard focus. Its space is kept, so nothing moves. Without hover the link always shows. */
+@media (min-width: 641px) and (hover: hover) {
+    .dokan-pro-preview-link.on-hover {
+        transition: opacity 0.15s;
+    }
+
+    .dokan-pro-preview:not(:hover, :focus-within)
+        .dokan-pro-preview-link.on-hover {
+        opacity: 0;
+    }
+}
+
+/* The payment services behind the payouts row. They fade in one after another in color, then all turn grey. */
+.dokan-pro-preview-methods {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.dokan-pro-preview-methods img {
+    box-sizing: border-box;
+    width: 24px;
+    height: 24px;
+    object-fit: cover;
+    border: 1px solid #e2e2ea;
+    border-radius: 50%;
+    animation:
+        dokan-pro-preview-fade 0.5s ease-out both,
+        dokan-pro-preview-grey 0.8s ease-in-out both;
+}
+
+@keyframes dokan-pro-preview-fade {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes dokan-pro-preview-grey {
+    from {
+        filter: grayscale(0);
+    }
+
+    to {
+        filter: grayscale(1);
+    }
+}
+
+/* One Pro setting, greyed out in its usual place. */
+.dokan-pro-preview-setting .dokan-pro-preview-title {
+    color: #6b6b76;
+}
+
+.dokan-pro-preview-setting .dokan-pro-preview-link {
+    min-height: 24px;
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+
+.dokan-pro-preview-setting:is(:hover, :focus-within) .dokan-pro-preview-link {
+    opacity: 1;
+}
+
+.dokan-pro-preview-control {
+    flex: none;
+    opacity: 0.6;
+    pointer-events: none;
+    user-select: none;
+}
+
+/* Touch screens have no hover, so the link always shows. */
+@media (hover: none), (max-width: 640px) {
+    .dokan-pro-preview-setting .dokan-pro-preview-link {
+        opacity: 1;
+    }
+}
+
+@media (max-width: 640px) {
+    .dokan-pro-preview-setting .dokan-pro-preview-link {
+        margin: 0;
+        padding: 0;
+    }
+
+    .dokan-pro-preview-setting .dokan-pro-preview-control,
+    .dokan-pro-preview-setting .dokan-pro-preview-text {
+        flex-basis: 100%;
+    }
+}
+
+/* On hover the link takes the place of the greyed control at the far end, so the text keeps its width. */
+@media (min-width: 641px) and (hover: hover) {
+    .dokan-pro-preview-setting {
+        position: relative;
+    }
+
+    .dokan-pro-preview-setting .dokan-pro-preview-link {
+        position: absolute;
+        inset-inline-end: 16px;
+        top: calc(50% - 12px);
+    }
+
+    .dokan-pro-preview-setting:is(:hover, :focus-within)
+        .dokan-pro-preview-control {
+        opacity: 0;
+    }
+}
+
+/* A whole page that needs Pro: its settings behind, a card in front. */
+.dokan-pro-preview-page {
+    display: grid;
+    width: 100%;
+}
+
+.dokan-pro-preview-page > * {
+    grid-area: 1 / 1;
+}
+
+.dokan-pro-preview-background {
+    display: grid;
+    gap: 16px;
+    align-content: start;
+    min-width: 0;
+    padding: 16px;
+    opacity: 0.7;
+    transition: opacity 0.15s;
+    pointer-events: none;
+    user-select: none;
+}
+
+.dokan-pro-preview-card {
+    position: relative;
+    justify-self: center;
+    align-self: start;
+    opacity: 0;
+    transition: opacity 0.15s;
+    box-sizing: border-box;
+    width: min(440px, calc(100% - 32px));
+    margin: 48px 16px;
+    padding: 32px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    text-align: start;
+    background: #fff;
+    border: 1px solid #e5e5e5;
+    border-radius: 8px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+}
+
+.dokan-pro-preview-page .dokan-pro-preview-card h3 {
+    margin: 0 !important;
+    font-size: 18px !important;
+    line-height: 24px !important;
+    font-weight: 600 !important;
+    color: #25252d !important;
+}
+
+.dokan-pro-preview-card .dokan-pro-preview-card-text {
+    margin: -10px 0 0;
+    font-size: 14px;
+    line-height: 20px;
+    color: #25252d;
+}
+
+.dokan-pro-preview-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    margin: 0;
+}
+
+/* Nothing to save on a preview page. The bar is only hidden: the settings screen keeps the address in step from inside it. */
+div:has(.dokan-pro-preview-page) > .sticky {
+    display: none !important;
+}
+
+/* The settings stay readable. The card appears on hover or keyboard focus, and stays while its video plays even when the mouse leaves. */
+.dokan-pro-preview-page:is(:hover, :focus-within, :has(iframe))
+    .dokan-pro-preview-card {
+    opacity: 1;
+}
+
+.dokan-pro-preview-page:is(:hover, :focus-within, :has(iframe))
+    .dokan-pro-preview-background {
+    opacity: 0.35;
+}
+
+/* Touch screens have no hover, so the card always shows. */
+@media (hover: none) {
+    .dokan-pro-preview-page .dokan-pro-preview-card {
+        opacity: 1;
+    }
+
+    .dokan-pro-preview-page .dokan-pro-preview-background {
+        opacity: 0.35;
+    }
+}
+
+/* The popup. */
+.dokan-pro-preview-dialog {
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    grid-auto-rows: max-content;
+    row-gap: 16px !important;
+}
+
+/* The X lines up with the edge of the media and sits 8px above it. */
+.dokan-pro-preview-dialog > [data-slot="dialog-close"] {
+    top: 12px;
+    inset-inline-end: 16px;
+}
+
+.dokan-pro-preview-dialog [data-slot="dialog-header"] {
+    gap: 4px !important;
+    text-align: start !important;
+}
+
+/* Without media the title starts below the X. */
+.dokan-pro-preview-dialog.is-plain > [data-slot="dialog-header"] {
+    margin-top: 32px;
+}
+
+.dokan-pro-preview-dialog.dokan-pro-preview-dialog [data-slot="dialog-title"] {
+    margin: 0 !important;
+    font-size: 18px !important;
+    line-height: 24px !important;
+    font-weight: 600 !important;
+    color: #25252d !important;
+}
+
+.dokan-pro-preview-dialog.dokan-pro-preview-dialog
+    [data-slot="dialog-description"] {
+    color: #25252d !important;
+}
+
+.dokan-pro-preview-dialog .dokan-pro-preview-list-title {
+    margin: 0 0 8px !important;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+    color: #25252d;
+}
+
+/* The docs icon sits at the far end, in line with the edge of the media. */
+.dokan-pro-preview-heading {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 24px;
+    box-sizing: border-box;
+    padding-inline-end: 28px;
+}
+
+.dokan-pro-preview-docs {
+    position: absolute;
+    inset-inline-end: -4px;
+    top: calc(50% - 12px);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    flex: none;
+    color: #6b6b76 !important;
+    border-radius: 4px;
+}
+
+.dokan-pro-preview-docs svg {
+    width: 16px;
+    height: 16px;
+}
+
+.dokan-pro-preview-docs:hover {
+    color: var(--primary, #7047eb) !important;
+}
+
+.dokan-pro-preview-docs:focus-visible {
+    outline: 2px solid var(--primary, #7047eb);
+    outline-offset: 1px;
+}
+
+/* Check lists and the plan line. One text scale for every popup and card: title 18/24, everything else 14/20. */
+.dokan-pro-preview-list {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+    line-height: 20px;
+    text-align: start;
+}
+
+.dokan-pro-preview-list li {
+    display: flex;
+    gap: 8px;
+    margin: 0;
+}
+
+.dokan-pro-preview-list svg {
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    flex: none;
+    color: #15803d;
+}
+
+.dokan-pro-preview-list,
+.dokan-pro-preview-works-with,
+.dokan-pro-preview-plan {
+    color: #3c434a;
+}
+
+.dokan-pro-preview-works-with {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+    line-height: 24px;
+    text-align: start;
+}
+
+.dokan-pro-preview-works-with li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    animation: dokan-pro-preview-fade 0.4s ease-out both;
+}
+
+.dokan-pro-preview-works-with img {
+    box-sizing: border-box;
+    width: 24px;
+    height: 24px;
+    object-fit: cover;
+    border: 1px solid #e2e2ea;
+    border-radius: 50%;
+}
+
+.dokan-pro-preview-works-with span {
+    margin-inline-start: auto;
+    font-size: 12px;
+    color: #5f5f6b;
+}
+
+/* The crown takes the width of a logo, so the plan text lines up with the names above it. */
+div:has(> .dokan-pro-preview-works-with) + .dokan-pro-preview-plan {
+    margin-top: 8px;
+}
+
+div:has(> .dokan-pro-preview-works-with)
+    + .dokan-pro-preview-plan
+    .dokan-pro-preview-crown {
+    box-sizing: content-box;
+    padding-inline: 4px;
+}
+
+/* A purple light travels around the video, animation or picture. The gradient sits behind it and turns, so only a 2px edge shows. */
+.dokan-pro-preview-media {
+    position: relative;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 2px;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #ddd3ff;
+    isolation: isolate;
+}
+
+/* In the popup the X sits above the media. */
+.dokan-pro-preview-dialog .dokan-pro-preview-media {
+    margin-top: 32px;
+}
+
+.dokan-pro-preview-media::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: 50%;
+    top: 50%;
+    width: 130%;
+    aspect-ratio: 1;
+    margin: -65% 0 0 -65%;
+    background: conic-gradient(
+        rgba(112, 71, 235, 0) 0 55%,
+        #7047eb 88%,
+        #4c1fd1 97%,
+        rgba(112, 71, 235, 0)
+    );
+    animation: dokan-pro-preview-turn 7s linear infinite;
+}
+
+@keyframes dokan-pro-preview-turn {
+    to {
+        transform: rotate(1turn);
+    }
+}
+
+.dokan-pro-preview-media > * {
+    margin: 0 !important;
+    border-radius: 6px;
+}
+
+.dokan-pro-preview-media:has(:focus-visible) {
+    outline: 2px solid var(--primary, #7047eb);
+    outline-offset: 2px;
+}
+
+.dokan-pro-preview-picture {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.dokan-pro-preview-animation {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: #f6f4fe;
+}
+
+.dokan-pro-preview-animation img {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.dokan-pro-preview-video {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    background: #111;
+    flex: none;
+}
+
+button.dokan-pro-preview-video {
+    cursor: pointer;
+}
+
+.dokan-pro-preview-video:focus-visible {
+    outline: 2px solid var(--primary, #7047eb);
+    outline-offset: 2px;
+}
+
+.dokan-pro-preview-video img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.dokan-pro-preview-play {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.75);
+    color: #fff;
+    transition: background 0.15s;
+}
+
+.dokan-pro-preview-play svg {
+    width: 28px;
+    height: 28px;
+}
+
+.dokan-pro-preview-video:hover .dokan-pro-preview-play {
+    background: var(--primary, #7047eb);
+}
+
+.dokan-pro-preview-length {
+    position: absolute;
+    inset-inline-end: 8px;
+    bottom: 8px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.8);
+    color: #fff;
+    font-size: 12px;
+    line-height: 16px;
+}
+
+/* A crown after the name of the settings menu items that are previews: grey, and gold on hover, keyboard focus or when open. */
+:is(
+        [data-testid="settings-menu-verification"],
+        [data-testid="settings-menu-shipment"],
+        [data-testid="settings-menu-vendor_social_onboarding"],
+        [data-testid="settings-menu-dashboard-color-customizer-page"]
+    )
+    > button {
+    > span:last-of-type > span:first-child::after {
+        content: "" / "(Dokan Pro)";
+        display: inline-block;
+        width: 16px;
+        height: 16px;
+        margin-inline-start: 8px;
+        vertical-align: -3px;
+        background: #8a8a94;
+        transition: background-color 0.15s;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294zM5 21h14'/%3E%3C/svg%3E")
+            center / contain no-repeat;
+    }
+
+    &:is(:hover, :focus-visible, [data-active], [aria-expanded="true"])
+        > span:last-of-type
+        > span:first-child::after {
+        background-color: #f2a200;
+    }
+}
+
+/* The background of the Color Customizer preview, laid out like the page in Dokan Pro. */
+.dokan-pro-preview-colors {
+    width: 100%;
+}
+
+.dokan-pro-preview-colors .dokan-pro-preview-colors-types {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 16px;
+}
+
+.dokan-pro-preview-colors-body {
+    display: flex;
+    gap: 24px;
+    margin: 16px 0;
+    padding: 0 16px;
+}
+
+.dokan-pro-preview-colors .dokan-pro-preview-colors-palettes {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 30%;
+    max-width: 384px;
+    margin: 0;
+}
+
+.dokan-pro-preview-colors-palette {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid #e2e2e2;
+    border-radius: 12px;
+}
+
+.dokan-pro-preview-colors-palette.is-selected {
+    border-color: #7047eb;
+}
+
+.dokan-pro-preview-colors-name {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #000;
+}
+
+.dokan-pro-preview-colors-swatches {
+    display: flex;
+    gap: 6px;
+    height: 15px;
+}
+
+.dokan-pro-preview-colors-swatches > span {
+    border-radius: 6px;
+}
+
+.dokan-pro-preview-colors-dashboard {
+    flex: 1;
+    min-width: 0;
+    max-width: 600px;
+}
+
+.dokan-pro-preview-colors-dashboard img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.dokan-pro-preview-colors-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 24px;
+    padding: 8px 12px;
+    border-radius: 24px;
+    background: #efeaff;
+    font-size: 14px;
+    line-height: 16px;
+    font-weight: 600;
+    color: #575757;
+}
+
+@media (max-width: 1024px) {
+    .dokan-pro-preview-colors-body {
+        flex-direction: column;
+    }
+
+    .dokan-pro-preview-colors .dokan-pro-preview-colors-palettes {
+        width: 100%;
+    }
+}
+
+@media (max-width: 640px) {
+    .dokan-pro-preview-colors .dokan-pro-preview-colors-types {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* A running campaign. */
+.dokan-pro-preview-campaign-icon {
+    display: inline-flex;
+    width: 18px;
+    height: 18px;
+    flex: none;
+}
+
+.dokan-pro-preview-campaign-icon svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.dokan-pro-preview-campaign-icon .is-moving {
+    animation: dokan-pro-preview-pop 0.45s cubic-bezier(0.2, 0.8, 0.3, 1.4) both;
+}
+
+.dokan-pro-preview-campaign-icon .move-shake {
+    transform-origin: 50% 60%;
+    animation:
+        dokan-pro-preview-pop 0.45s cubic-bezier(0.2, 0.8, 0.3, 1.4) backwards,
+        dokan-pro-preview-shake 0.5s ease-in-out 0.45s;
+}
+
+.dokan-pro-preview-campaign-icon .move-swing {
+    transform-origin: 50% 0;
+    animation:
+        dokan-pro-preview-pop 0.45s cubic-bezier(0.2, 0.8, 0.3, 1.4) backwards,
+        dokan-pro-preview-swing 0.8s ease-in-out 0.45s;
+}
+
+.dokan-pro-preview-campaign-icon .move-spin {
+    animation:
+        dokan-pro-preview-pop 0.45s cubic-bezier(0.2, 0.8, 0.3, 1.4) backwards,
+        dokan-pro-preview-spin 0.8s ease-in-out 0.45s;
+}
+
+.dokan-pro-preview-campaign-icon .move-fly {
+    animation:
+        dokan-pro-preview-pop 0.45s cubic-bezier(0.2, 0.8, 0.3, 1.4) backwards,
+        dokan-pro-preview-fly 0.7s ease-in-out 0.45s;
+}
+
+.dokan-pro-preview-campaign-icon .move-slide {
+    animation:
+        dokan-pro-preview-pop 0.45s cubic-bezier(0.2, 0.8, 0.3, 1.4) backwards,
+        dokan-pro-preview-slide 0.7s ease-in-out 0.45s;
+}
+
+.dokan-pro-preview-campaign-icon .move-beat {
+    animation:
+        dokan-pro-preview-pop 0.45s cubic-bezier(0.2, 0.8, 0.3, 1.4) backwards,
+        dokan-pro-preview-beat 0.7s ease-in-out 0.45s;
+}
+
+.dokan-pro-preview-campaign-icon .move-flash {
+    animation:
+        dokan-pro-preview-pop 0.45s cubic-bezier(0.2, 0.8, 0.3, 1.4) backwards,
+        dokan-pro-preview-flash 0.6s linear 0.45s;
+}
+
+.dokan-pro-preview-campaign-icon .move-ray path {
+    stroke-dasharray: 1 2;
+    animation: dokan-pro-preview-ray 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+@keyframes dokan-pro-preview-pop {
+    from {
+        opacity: 0;
+        transform: scale(0.3);
+    }
+}
+
+@keyframes dokan-pro-preview-shake {
+    25% {
+        transform: rotate(-14deg);
+    }
+
+    60% {
+        transform: rotate(12deg);
+    }
+}
+
+@keyframes dokan-pro-preview-swing {
+    25% {
+        transform: rotate(16deg);
+    }
+
+    55% {
+        transform: rotate(-12deg);
+    }
+
+    80% {
+        transform: rotate(6deg);
+    }
+}
+
+@keyframes dokan-pro-preview-spin {
+    from {
+        transform: rotate(-120deg);
+    }
+}
+
+@keyframes dokan-pro-preview-fly {
+    45% {
+        transform: translateY(-3px);
+    }
+}
+
+@keyframes dokan-pro-preview-slide {
+    40% {
+        transform: translateX(3px);
+    }
+
+    70% {
+        transform: translateX(-1px);
+    }
+}
+
+@keyframes dokan-pro-preview-beat {
+    25%,
+    75% {
+        transform: scale(1.2);
+    }
+
+    50% {
+        transform: scale(1);
+    }
+}
+
+@keyframes dokan-pro-preview-flash {
+    20%,
+    60% {
+        opacity: 0.35;
+    }
+
+    40%,
+    80% {
+        opacity: 1;
+    }
+}
+
+@keyframes dokan-pro-preview-ray {
+    from {
+        stroke-dashoffset: 1;
+    }
+}
+
+/* The longer campaign button may not fit beside the other one. Then both fill the card, with the upgrade on top. */
+.dokan-pro-preview-card-actions:has(.dokan-pro-preview-campaign-button) {
+    flex-wrap: wrap-reverse;
+}
+
+.dokan-pro-preview-card-actions:has(.dokan-pro-preview-campaign-button) > * {
+    flex: 1 1 auto;
+}
+
+.dokan-pro-preview-campaign-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.dokan-pro-preview-dialog .dokan-pro-preview-campaign-note,
+.dokan-pro-preview-card .dokan-pro-preview-campaign-note {
+    margin: -8px 0 0 !important;
+    font-size: 12px;
+    line-height: 16px;
+    text-align: end;
+    color: #5f5f6b;
+}
+
+.dokan-pro-preview-link.has-campaign {
+    text-align: start;
+}
+
+.has-campaign .dokan-pro-preview-link-offer {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+@media (max-width: 639px) {
+    .dokan-pro-preview-dialog .dokan-pro-preview-campaign-note {
+        text-align: center;
+    }
+}
+
+/* On a greyed setting an always-on offer shows in place of the greyed control, in line with the offers on other rows. */
+@media (min-width: 641px) {
+    .dokan-pro-preview-setting
+        .dokan-pro-preview-link.has-campaign:not(.on-hover) {
+        position: static;
+        opacity: 1;
+        min-height: 32px;
+        padding: 0 4px;
+    }
+
+    .dokan-pro-preview-setting
+        .dokan-pro-preview-link.has-campaign:not(.on-hover)
+        ~ .dokan-pro-preview-control {
+        display: none;
+    }
+}
+
+@media (max-width: 640px) {
+    .dokan-pro-preview-setting > .dokan-pro-preview-link.has-campaign {
+        flex: 0 1 auto;
+        max-width: 100%;
+    }
+
+    .dokan-pro-preview:not(.dokan-pro-preview-setting)
+        > .dokan-pro-preview-link.has-campaign {
+        flex: 0 1 auto;
+        max-width: calc(100% - 56px);
+        padding-inline-end: 0;
+    }
+}
+
+/* Nothing moves for people who turned motion off. */
+@media (prefers-reduced-motion: reduce) {
+    .dokan-pro-preview-methods img {
+        animation: none;
+        filter: grayscale(1);
+    }
+
+    .dokan-pro-preview-works-with li,
+    .dokan-pro-preview-media::before {
+        animation: none;
+    }
+
+    .dokan-pro-preview-campaign-icon svg,
+    .dokan-pro-preview-campaign-icon svg path {
+        animation: none !important;
+    }
+}
