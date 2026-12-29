@@ -354,7 +354,7 @@ class Settings {
         // todo: this connect message is coming from dokan pro, need to move this to dokan pro
         if ( isset( $_GET['status'] ) && isset( $_GET['message'] ) ) { // phpcs:ignore
             $connect_status = sanitize_text_field( wp_unslash( $_GET['status'] ) ); // phpcs:ignore
-            $status_message = wp_kses_post( wp_unslash( $_GET['message'] ) ); // phpcs:ignore
+            $status_message = wp_kses( wp_unslash( $_GET['message'] ), [] ); // phpcs:ignore
 
             $args['connect_status'] = $connect_status;
             $args['status_message'] = $status_message;
