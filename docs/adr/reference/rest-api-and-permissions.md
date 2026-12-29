@@ -116,7 +116,7 @@ sequenceDiagram
 
 Per-product Commission has a matching guard on product REST saves. `Product\Hooks::protect_per_product_commission_meta()` (`lite:includes/Product/Hooks.php::protect_per_product_commission_meta()`, hooked to WooCommerce's `woocommerce_rest_pre_insert_product_object` in `::__construct()`) runs on every product REST route (`wc/v2`, `wc/v3`, `dokan/v1`, `dokan/v3`) after the request's meta is applied. For a caller without `manage_woocommerce`, it puts back the stored values of the keys from `Commission\Settings\Product::admin_only_meta_keys()` (`_per_product_admin_commission`, `_per_product_admin_commission_type`, `_per_product_admin_additional_fee`), or removes them when nothing is stored. This is the same gate the wp-admin product screen uses in `save_per_product_commission_options()`.
 
-`StoreSettingController` (`/dokan/v1/settings`) has a different permission callback. `StoreSettingController::get_settings_permission_callback` calls `get_vendor()` with no request, so it only confirms that the caller is logged in and that `dokan()->vendor->get( dokan_get_current_user_id() )` returns a record with a non-empty ID. `update_settings()` then copies the `vendor_id` parameter into `id` and calls `StoreController::update_store`. Per-store access is therefore decided by the `can_access_vendor_store()` check inside `update_store()`, not by the permission callback.
+`StoreSettingController` (`/dokan/v1/settings`) has a different permission callback. `StoreSettingController::get_settings_permission_callback` requires a logged-in Vendor, Vendor Staff member or Store Admin (`can_access_vendor_store()` on the caller's own Vendor); a Customer gets 403. `StoreSettingControllerV2` inherits the same callback. On v1, `get_settings()` and `update_settings()` copy the `vendor_id` parameter into `id`, and access to that Store is decided by a second `can_access_vendor_store()` check, in `get_settings()` for reads and in `StoreController::update_store()` for writes. Only a Store Admin can name another Vendor. Public store data is served by `dokan/v1/stores/{id}`.
 
 ### 4.3 Abilities layer: Ability Context and the Ownership gate
 
@@ -250,7 +250,7 @@ All routes below are relative to `/wp-json/`. Unless stated, the permission call
 | | `dokan/v1/stores/{id}` | DELETE | `manage_woocommerce` |
 | | `dokan/v1/stores/{id}/products`, `/{id}/reviews`, `/{id}/categories`, `/check`, `/{id}/contact` (POST) | GET / POST | `__return_true`. Products are pinned with `set_forced_author()` and `status=publish`. |
 | | `dokan/v1/stores/{id}/status`, `dokan/v1/stores/batch` | PUT/PATCH | `manage_woocommerce` |
-| `StoreSettingController` (`lite:includes/REST/StoreSettingController.php`) | `dokan/v1/settings` | GET, PUT/PATCH | `get_settings_permission_callback` → logged in, with a vendor record for `dokan_get_current_user_id()`; per-store access is checked in `update_store()` (section 4.2) |
+| `StoreSettingController` (`lite:includes/REST/StoreSettingController.php`) | `dokan/v1/settings` | GET, PUT/PATCH | `get_settings_permission_callback` → Vendor, Vendor Staff or `manage_woocommerce`; per-store access is checked in `get_settings()` and `update_store()` (section 4.2) |
 | `ProductController` (`lite:includes/REST/ProductController.php`) | `dokan/v1/products` | GET | `get_product_permissions_check` → `dokan_view_product_menu` or `manage_options` |
 | | `dokan/v1/products` | POST | `create_product_permissions_check` → `dokan_add_product` or `manage_options` |
 | | `dokan/v1/products/{id}` | GET | `get_single_product_permissions_check` → `manage_options`; otherwise `dokandar` plus `dokan_is_product_author()` |
@@ -313,7 +313,7 @@ Every controller here extends `DokanBaseAdminController`, either directly or thr
 | `AdminDashboardController` (`lite:includes/REST/AdminDashboardController.php`) | `dashboard/feed`, `dashboard/status` (GET) |
 | `AdminDashboardStatsController` (`lite:includes/REST/AdminDashboardStatsController.php`) | `dashboard/todo`, `/analytics`, `/monthly-overview`, `/sales-chart`, `/all-time-stats`, `/top-performing-vendors`, `/most-reviewed-products`, `/vendor-metrics` (GET) |
 | `AdminReportController` (`lite:includes/REST/AdminReportController.php`) | `report/summary`, `report/overview` (GET) |
-| `AdminMiscController` (`lite:includes/REST/AdminMiscController.php`) | `help` (GET), `option` (GET; `section` and `option` sanitized with `sanitize_text_field`) |
+| `AdminMiscController` (`lite:includes/REST/AdminMiscController.php`) | `help` (GET), `option` (GET; `section` and `option` sanitized with `sanitize_text_field`; a `section` that is not a settings section gets a 400, extendable through `dokan_rest_admin_option_allowed_sections`) |
 | `AdminNoticeController` (`lite:includes/REST/AdminNoticeController.php`) | `notices/admin`, `notices/promo` (GET) |
 | `ChangeLogController` (`lite:includes/REST/ChangeLogController.php`) | `changelog/lite` (GET) |
 | `AdminSetupGuideController` (`lite:includes/REST/AdminSetupGuideController.php`) | `setup-guide` (GET, PUT/PATCH), `setup-guide/{id}` (GET, PUT/PATCH) |

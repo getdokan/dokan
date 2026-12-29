@@ -462,7 +462,7 @@ The store REST controllers are covered in detail in the REST architecture docs; 
 | `dokan/v1/stores/{id}/contact` | POST | `__return_true` | Store contact form. |
 | `dokan/v1/stores/{id}/status` | PUT/PATCH | `manage_woocommerce` | `StoreController::update_vendor_status` accepts `active` / `inactive` and calls `make_active()` / `make_inactive()`. |
 | `dokan/v1/stores/batch` | PUT/PATCH | `manage_woocommerce` | Batch operations. |
-| `dokan/v1/settings` | GET, PUT/PATCH | `StoreSettingController::get_settings_permission_callback` (resolves the current Vendor; 404 when none) | Legacy store settings for the current Vendor. |
+| `dokan/v1/settings` | GET, PUT/PATCH | `StoreSettingController::get_settings_permission_callback` (Vendor, Vendor Staff or `manage_woocommerce`; 403 otherwise) | Legacy store settings for the current Vendor. `vendor_id` names another Vendor for a Store Admin only. |
 | `dokan/v2/settings`, `dokan/v2/settings/{group_id}`, `.../{group_id}/{id}`, `.../{group_id}/{parent_id}/{id}` | GET (and PUT/PATCH on group and item routes) | inherited `get_settings_permission_callback` | `StoreSettingControllerV2`. |
 | `dokan/v1/vendor-settings/store` | GET, PUT/PATCH | `VendorStoreSettingsController::check_permission` (`dokandar` and `dokan_view_store_settings_menu`) | Flat schema from `StoreSettingsSchema`, saved through `ValueMapper` and `StoreSettingsWriter`. |
 | `wp/v2/users` field `dokan_meta` | GET | core users permissions | Added by `ApiMeta::register_user_data`. |

@@ -1,5 +1,6 @@
 import { __ } from '@wordpress/i18n';
 import { RawHTML } from '@wordpress/element';
+import { decodeEntities } from '@wordpress/html-entities';
 import { DokanTooltip } from '@src/components';
 import { truncate } from '@src/utilities';
 
@@ -20,16 +21,19 @@ interface ShortContentProps {
  * @param {number}  props.maxLength  - Maximum length before truncation (default: 22)
  * @param {string}  props.className  - Additional CSS classes
  * @param {string}  props.fallback   - Fallback text when content is empty (default: '-')
- * @param {boolean} props.useRawHTML - Whether to render as raw HTML (default: true)
+ * @param {boolean} props.useRawHTML - Render as raw HTML, for trusted markup only (default: false)
  */
 const ShortContent = ( {
     content,
     maxLength = 22,
     className = 'm-0 space-x-2 flex flex-wrap text-wrap leading-6 text-sm text-gray-600',
     fallback = __( '-', 'dokan-lite' ),
-    useRawHTML = true,
+    useRawHTML = false,
 }: ShortContentProps ) => {
-    const displayContent = content || fallback;
+    // Stored names carry entities (&amp;). Decoding is safe here because React escapes the text again.
+    const displayContent = useRawHTML
+        ? content || fallback
+        : decodeEntities( content || fallback );
     const ContentWrapper = useRawHTML ? RawHTML : 'span';
 
     // Short content - display directly.

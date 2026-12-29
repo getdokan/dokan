@@ -383,6 +383,7 @@ Fired by [Lite]:
 | `dokan_rest_admin_settings_response` | filter | `AdminSettingsController::get_items` / `update_item` | REST response schema. |
 | `dokan_rest_before_saving_settings`, `dokan_rest_after_saving_settings` | action | `AdminSettingsController::update_item` | Around the REST save. |
 | `dokan_rest_admin_settings_validate_field`, `dokan_rest_admin_settings_sanitize_field` | filter | `AdminSettingsController` | Per-variant validation and sanitization. |
+| `dokan_rest_admin_option_allowed_sections` | filter | `AdminMiscController::get_allowed_sections` | Settings sections readable through `dokan/v1/admin/option`. Defaults to the registered classic sections plus those the settings schema maps to. |
 | `dokan_settings_sections`, `dokan_settings_fields` | filter | `Admin\Settings` | Classic screen sections and fields; consumed by `Intelligence\Admin\Settings` and `Captcha\Manager`. |
 | `dokan_settings_general_site_options` and other per-group field filters | filter | `Admin\Settings::get_settings_fields` | Classic screen field groups. |
 | `dokan_get_settings_values` | filter | `Admin\Settings::get_settings_value` / `save_settings_value` | Values returned to the classic screen. |

@@ -106,6 +106,10 @@ class StoreSettingController extends StoreController {
         $vendor_id = (int) $request->get_param( 'vendor_id' );
         $request->set_param( 'id', $vendor_id );
 
+        if ( ! $this->can_access_vendor_store( $this->get_vendor_id_for_user( $vendor_id ) ) ) {
+            return new WP_Error( 'dokan_rest_store_cannot_access', __( 'You do not have permission to access this store.', 'dokan-lite' ), [ 'status' => 403 ] );
+        }
+
         return parent::get_store( $request );
     }
 
@@ -123,6 +127,11 @@ class StoreSettingController extends StoreController {
 
         if ( empty( $vendor->get_id() ) ) {
             return new WP_Error( 'no_store_found', __( 'No vendor found', 'dokan-lite' ), [ 'status' => 404 ] );
+        }
+
+        // get_vendor() wraps any logged-in user, so a non-empty ID does not prove the caller is a vendor.
+        if ( ! $this->can_access_vendor_store( $this->get_vendor_id_for_user() ) ) {
+            return new WP_Error( 'dokan_rest_store_cannot_access', __( 'You do not have permission to access vendor settings.', 'dokan-lite' ), [ 'status' => 403 ] );
         }
 
         return true;

@@ -450,31 +450,110 @@ class StoreSettingControllerTest extends DokanTestCase {
     }
 
     /**
-     * Test that customer can access vendor settings (public endpoint with filtered data).
+     * A customer is refused on every vendor settings route.
+     *
+     * @dataProvider provide_settings_routes
+     *
+     * @param string $method HTTP method.
+     * @param string $route  Full route.
+     * @param array  $params Request parameters.
      *
      * @return void
      */
-    public function test_customer_can_access_vendor_settings_public_data(): void {
+    public function test_customer_cannot_access_vendor_settings( string $method, string $route, array $params ): void {
         wp_set_current_user( $this->customer_id );
 
-        // Customer can access vendor settings (public endpoint, so access is allowed)
-        $response = $this->get_request(
-            'settings',
-            [
-                'vendor_id' => $this->seller_id1,
-            ]
-        );
+        $this->assertSame( 403, $this->dispatch_settings( $method, $route, $params )->get_status() );
+    }
 
-        $this->assertEquals( 200, $response->get_status(), 'Customer can access vendor settings (public endpoint)' );
+    /**
+     * Vendors, their staff and admins keep the v2 settings routes.
+     *
+     * @return void
+     */
+    public function test_vendor_staff_and_admin_keep_v2_settings_access(): void {
+        foreach ( [ $this->seller_id1, $this->vendor_staff_id1, $this->admin_id ] as $user_id ) {
+            wp_set_current_user( $user_id );
 
-        $data = $response->get_data();
-        // Verify sensitive data is filtered (unauthorized access gets public data only)
-        $this->assertArrayNotHasKey( 'payment', $data, 'Payment data should be hidden from unauthorized users' );
-        $this->assertArrayNotHasKey( 'enabled', $data, 'Enabled status should be hidden from unauthorized users' );
-        $this->assertArrayNotHasKey( 'admin_commission', $data, 'Admin commission should be hidden from unauthorized users' );
-        // Verify public data is available
-        $this->assertArrayHasKey( 'store_name', $data, 'Store name should be available (public data)' );
-        $this->assertArrayHasKey( 'id', $data, 'Store ID should be available (public data)' );
+            foreach ( [ '/dokan/v2/settings', '/dokan/v2/settings/store' ] as $route ) {
+                $this->assertSame( 200, $this->dispatch_settings( 'GET', $route )->get_status(), "User {$user_id} on {$route}" );
+            }
+        }
+    }
+
+    /**
+     * Vendors and staff read their own store when no vendor_id is sent.
+     *
+     * @return void
+     */
+    public function test_vendor_and_staff_read_own_settings_without_vendor_id(): void {
+        foreach ( [ $this->seller_id1, $this->vendor_staff_id1 ] as $user_id ) {
+            wp_set_current_user( $user_id );
+
+            $response = $this->get_request( 'settings' );
+
+            $this->assertSame( 200, $response->get_status() );
+            $this->assertEquals( $this->seller_id1, $response->get_data()['id'] );
+        }
+    }
+
+    /**
+     * The vendor_id parameter does not open another vendor's settings.
+     *
+     * @return void
+     */
+    public function test_vendor_and_staff_cannot_get_another_vendor_settings(): void {
+        foreach ( [ $this->seller_id1, $this->vendor_staff_id1 ] as $user_id ) {
+            wp_set_current_user( $user_id );
+
+            $this->assertSame( 403, $this->get_request( 'settings', [ 'vendor_id' => $this->seller_id2 ] )->get_status() );
+        }
+    }
+
+    /**
+     * Vendor settings routes, reads and writes.
+     *
+     * @return array<string,array{0:string,1:string,2:array}>
+     */
+    public function provide_settings_routes(): array {
+        return [
+            'v1 read'         => [ 'GET', '/dokan/v1/settings', [] ],
+            'v1 write'        => [ 'PUT', '/dokan/v1/settings', [ 'store_name' => 'Nope' ] ],
+            'v2 list'         => [ 'GET', '/dokan/v2/settings', [] ],
+            'v2 group read'   => [ 'GET', '/dokan/v2/settings/store', [] ],
+            'v2 single read'  => [ 'GET', '/dokan/v2/settings/store/store_name', [] ],
+            'v2 single write' => [ 'PUT', '/dokan/v2/settings/store/store_name', [ 'value' => 'Nope' ] ],
+        ];
+    }
+
+    /**
+     * Dispatch a request to a full settings route.
+     *
+     * @param string $method HTTP method.
+     * @param string $route  Full route.
+     * @param array  $params Request parameters.
+     *
+     * @return WP_REST_Response
+     */
+    protected function dispatch_settings( string $method, string $route, array $params = [] ): WP_REST_Response {
+        $request = new WP_REST_Request( $method, $route );
+
+        foreach ( $params as $key => $value ) {
+            $request->set_param( $key, $value );
+        }
+
+        return $this->server->dispatch( $request );
+    }
+
+    /**
+     * A customer cannot read a named vendor's settings either.
+     *
+     * @return void
+     */
+    public function test_customer_cannot_get_settings_of_a_vendor(): void {
+        wp_set_current_user( $this->customer_id );
+
+        $this->assertSame( 403, $this->get_request( 'settings', [ 'vendor_id' => $this->seller_id1 ] )->get_status() );
     }
 
     /**
