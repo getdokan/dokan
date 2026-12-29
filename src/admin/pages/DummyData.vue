@@ -242,6 +242,8 @@ export default {
                 self.updateProgress( response.vendor_index );
             })
             .fail( ( jqXHR ) => {
+                self.loading = false;
+
                 let message = window.dokan_handle_ajax_error( jqXHR );
                 if ( message ) {
                     Swal.fire(
@@ -255,6 +257,17 @@ export default {
 
         // Run importer button handler.
         importBtnHandler() {
+            // Without vendors nothing would be imported, so it must not end on the completion screen.
+            if ( ! this.allVendors.length ) {
+                Swal.fire(
+                    this.__( 'Something went wrong', 'dokan-lite' ),
+                    this.__( 'The dummy data file could not be loaded, so nothing was imported. Reload the page and try again.', 'dokan-lite' ),
+                    'error'
+                );
+
+                return;
+            }
+
             this.handleImport();
         },
 

@@ -46,6 +46,10 @@ interface ImportResponse {
     vendor_index: number;
 }
 
+interface ClearResponse {
+    message?: string;
+}
+
 interface StatusResponse {
     import_status: string;
 }
@@ -165,6 +169,18 @@ function Index() {
     }
 
     function importBtnHandler() {
+        // Without vendors nothing would be imported, so it must not end on the completion screen.
+        if ( ! allVendors.length ) {
+            toast( {
+                type: 'error',
+                title: __(
+                    'The dummy data file could not be loaded, so nothing was imported. Reload the page and try again.',
+                    'dokan-lite'
+                ),
+            } );
+            return;
+        }
+
         handleImport( 0 );
     }
 
@@ -181,16 +197,10 @@ function Index() {
         if ( ! vendorData ) {
             setLoading( false );
             setDone( true );
-
-            if ( vendorIndex > 0 ) {
-                toast( {
-                    type: 'success',
-                    title: __(
-                        'Dummy data imported successfully',
-                        'dokan-lite'
-                    ),
-                } );
-            }
+            toast( {
+                type: 'success',
+                title: __( 'Dummy data imported successfully', 'dokan-lite' ),
+            } );
             return;
         }
 
@@ -268,21 +278,25 @@ function Index() {
 
     function clearAllDummyData( setIsConfirmOpen: ( value: boolean ) => void ) {
         setLoading( true );
-        apiFetch( {
+        apiFetch< ClearResponse >( {
             path: 'dokan/v1/dummy-data/clear',
             method: 'DELETE',
         } )
-            .then( () => {
+            .then( ( response ) => {
                 resetToImport();
                 loadImportStatus();
+                // Ends the loading state itself, once the vendors to import are back.
                 loadCsvFile();
 
                 toast( {
                     type: 'success',
-                    title: __(
-                        'All dummy data removed successfully',
-                        'dokan-lite'
-                    ),
+                    // The server's message says when accounts were kept.
+                    title:
+                        response?.message ||
+                        __(
+                            'All dummy data removed successfully',
+                            'dokan-lite'
+                        ),
                 } );
             } )
             .catch( ( err: Error ) => {
@@ -292,11 +306,9 @@ function Index() {
                         err?.message ||
                         __( 'Something went wrong', 'dokan-lite' ),
                 } );
-            } )
-            .finally( () => {
                 setLoading( false );
-                setIsConfirmOpen( false );
-            } );
+            } )
+            .finally( () => setIsConfirmOpen( false ) );
     }
 
     const loadImporterBody = () => {

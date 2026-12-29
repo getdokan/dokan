@@ -1065,12 +1065,14 @@ Implement `ProviderInterface` (or extend `AbstractProvider`), register it as a `
 
 | Class | File | Responsibility |
 |---|---|---|
-| `DummyData\Importer` | `lite:includes/DummyData/Importer.php` | Extends `WC_Product_Importer` (`wc:includes/import/abstract-wc-product-importer.php`). `lite:includes/DummyData/Importer.php::create_dummy_vendor()` creates a Vendor and marks user meta `dokan_dummy_data`; `::create_dummy_products_for_vendor()` imports products and marks post meta `dokan_dummy_data`; `::clear_all_dummy_data()` deletes marked products and Vendors and queues `dokan_clear_dummy_data_vendor_orders`; `::delete_dummy_vendor_orders()` deletes the Vendor's orders and their rows in `dokan_orders`, `dokan_vendor_balance` and `dokan_withdraw`. |
+| `DummyData\Importer` | `lite:includes/DummyData/Importer.php` | Extends `WC_Product_Importer` (`wc:includes/import/abstract-wc-product-importer.php`). `lite:includes/DummyData/Importer.php::create_dummy_vendor()` creates a Vendor and marks user meta `dokan_dummy_data` and `dokan_dummy_data_created`, reuses one it created before, and returns a `WP_Error` when the username belongs to any other account or the Vendor cannot be created; `::create_dummy_products_for_vendor()` imports products and marks post meta `dokan_dummy_data`; `::clear_all_dummy_data()` deletes marked products in every status and the Vendors the importer created, whatever their selling status, and queues `dokan_clear_dummy_data_vendor_orders`; `::delete_dummy_vendor_orders()` deletes the Vendor's orders in batches, queueing itself until none are left, and then their rows in `dokan_orders`, `dokan_vendor_balance` and `dokan_withdraw`. |
 | `REST\DummyDataController` | `lite:includes/REST/DummyDataController.php` | Status, import and clear endpoints. |
 
 ### 10.4 Execution flow
 
-The admin UI posts one Vendor at a time (`vendor_index`, `total_vendors`) to the import endpoint; clearing runs synchronously for products and users and asynchronously (WooCommerce Action Scheduler queue, `WC()->queue()->add()`) for orders.
+The admin UI posts one Vendor at a time (`vendor_index`, `total_vendors`) to the import endpoint; clearing runs synchronously for products and users and asynchronously (WooCommerce Action Scheduler queue, `WC()->queue()->add()`) for orders. A failed Vendor stops the import with a 400 error before any of its products are imported.
+
+An account counts as a dummy Vendor when it has `dokan_dummy_data` and either `dokan_dummy_data_created` or, for imports made before that mark existed, one of the bundled CSV's Vendor emails. The current user and anyone with `manage_woocommerce` or `manage_options` never count. Clearing keeps every other marked account, with its orders, and reports how many it kept.
 
 ### 10.5 Hooks
 
@@ -1078,7 +1080,7 @@ Fired: `dokan_clear_dummy_data_vendor_orders` (scheduled action). Consumed: the 
 
 ### 10.6 Data storage
 
-User meta and post meta `dokan_dummy_data`; option `dokan_dummy_data_import_success` (read by the status endpoint).
+User meta and post meta `dokan_dummy_data`; user meta `dokan_dummy_data_created`; option `dokan_dummy_data_import_success` (read by the status endpoint).
 
 ### 10.7 REST / AJAX endpoints
 

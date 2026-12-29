@@ -28,6 +28,33 @@ if ( ! function_exists( 'wp_delete_user' ) ) {
 class Importer extends \WC_Product_Importer {
 
     /**
+     * User meta marking an account the importer created itself.
+     *
+     * @since DOKAN_SINCE
+     */
+    private const CREATED_META_KEY = 'dokan_dummy_data_created';
+
+    /**
+     * Vendor emails in assets/dummy-data/dokan_dummy_data.csv, the same in every release that shipped it.
+     *
+     * @since DOKAN_SINCE
+     */
+    private const BUNDLED_VENDOR_EMAILS = [
+        'dummy_store1@dokan.com',
+        'dummy_store2@dokan.com',
+        'dummy_store3@dokan.com',
+        'dummy_store4@dokan.com',
+        'dummy_store5@dokan.com',
+    ];
+
+    /**
+     * Products, vendors or orders handled per query while clearing.
+     *
+     * @since DOKAN_SINCE
+     */
+    private const CLEAR_BATCH_SIZE = 50;
+
+    /**
      * Created or existing vendor id
      *
      * @var int
@@ -45,7 +72,7 @@ class Importer extends \WC_Product_Importer {
      *
      * @param array $data
      *
-     * @return object|Vendor instance
+     * @return \WeDevs\Dokan\Vendor\Vendor|WP_Error Error when the vendor cannot be created, or the name belongs to an account the importer did not create.
      */
     public function create_dummy_vendor( $data ) {
         $data['name']                    = isset( $data['name'] ) ? sanitize_text_field( $data['name'] ) : '';
@@ -74,20 +101,78 @@ class Importer extends \WC_Product_Importer {
         $data['enabled']                 = isset( $data['enabled'] ) ? sanitize_text_field( $data['enabled'] ) : '';
         $data['trusted']                 = isset( $data['trusted'] ) ? sanitize_text_field( $data['trusted'] ) : '';
 
-        $existing_user = get_user_by( 'slug', $data['store_name'] );
-        if ( ! $existing_user ) {
-            $existing_user = get_user_by( 'login', $data['store_name'] );
-        }
+        // wp_insert_user() stores the strictly sanitized login, so look the account up by the same value.
+        $existing_user = get_user_by( 'login', sanitize_user( $data['user_login'], true ) );
 
         if ( $existing_user ) {
-            $current_vendor = dokan()->vendor->get( $existing_user );
-        } else {
-            $current_vendor = dokan()->vendor->create( $data );
+            if ( $this->is_dummy_vendor( $existing_user ) ) {
+                return dokan()->vendor->get( $existing_user );
+            }
+
+            return $this->get_vendor_error(
+                $data['store_name'],
+                __( 'a user with this username already exists and is not a dummy vendor.', 'dokan-lite' )
+            );
         }
 
-        add_user_meta( $current_vendor->id, 'dokan_dummy_data', true, true );
+        $vendor = dokan()->vendor->create( $data );
 
-        return $current_vendor;
+        if ( is_wp_error( $vendor ) ) {
+            return $this->get_vendor_error( $data['store_name'], $vendor->get_error_message() );
+        }
+
+        add_user_meta( $vendor->get_id(), 'dokan_dummy_data', true, true );
+        add_user_meta( $vendor->get_id(), self::CREATED_META_KEY, true, true );
+
+        return $vendor;
+    }
+
+    /**
+     * Build the error for a dummy vendor that could not be created.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param string $store_name Store name of the vendor.
+     * @param string $reason     Why it failed.
+     *
+     * @return WP_Error
+     */
+    private function get_vendor_error( string $store_name, string $reason ): WP_Error {
+        return new WP_Error(
+            'dokan_dummy_vendor_not_created',
+            sprintf(
+                /* translators: 1: store name 2: reason of the failure */
+                __( 'Could not create the dummy vendor "%1$s": %2$s', 'dokan-lite' ),
+                $store_name,
+                $reason
+            ),
+            [ 'status' => 400 ]
+        );
+    }
+
+    /**
+     * Whether the importer created this account, so it may be reused and deleted.
+     *
+     * Imports before DOKAN_SINCE also tagged existing accounts that shared a store's name, so the tag alone
+     * proves nothing: without the created mark, only the bundled sample stores count.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param \WP_User $user User to check.
+     *
+     * @return bool
+     */
+    private function is_dummy_vendor( \WP_User $user ): bool {
+        if ( ! get_user_meta( $user->ID, 'dokan_dummy_data', true ) ) {
+            return false;
+        }
+
+        if ( get_current_user_id() === $user->ID || user_can( $user, 'manage_woocommerce' ) || user_can( $user, 'manage_options' ) ) {
+            return false;
+        }
+
+        return get_user_meta( $user->ID, self::CREATED_META_KEY, true )
+            || in_array( strtolower( $user->user_email ), self::BUNDLED_VENDOR_EMAILS, true );
     }
 
     /**
@@ -263,51 +348,136 @@ class Importer extends \WC_Product_Importer {
     }
 
     /**
-     * Remove all dummy data ( products and vendors ) that has 'dokan_dummy_data' meta key
+     * Remove the products and vendors the importer created.
+     *
+     * Accounts tagged as dummy data that the importer did not verifiably create are kept and counted in the message.
      *
      * @since 3.6.2
      *
      * @return string
      */
     public function clear_all_dummy_data() {
-        $args = [
-            'post_type'      => 'product',
-            'posts_per_page' => - 1,
-            'post_status'    => 'any',
-            'fields'         => 'ids',
-            'meta_key'       => 'dokan_dummy_data',
-            'meta_value'     => '1'
-        ];
+        $this->delete_dummy_products();
 
-        $query = new WP_Query( $args );
-        $all_products = $query->posts;
+        $kept = $this->delete_dummy_vendors();
 
-        foreach ( $all_products as $product_id ) {
-            wp_delete_post( $product_id, true );
-        }
-
-        $all_vendors = dokan()->vendor->get_vendors(
-            array(
-                'role__in' => [ 'seller' ],
-                'meta_key' => 'dokan_dummy_data', // phpcs:ignore
-            )
-        );
-        foreach ( $all_vendors as $vendor ) {
-            wp_delete_user( $vendor->id );
-
-            $task_args = [
-                'task'      => 'clear_dummy_vendors_orders',
-                'vendor_id' => $vendor->id,
-            ];
-
-            WC()->queue()->add( 'dokan_clear_dummy_data_vendor_orders', [ $task_args ] );
+        if ( $kept > 0 ) {
+            return sprintf(
+                /* translators: %d: number of accounts */
+                _n(
+                    'Cleared the dummy data. %d account marked as dummy data was kept because the importer may not have created it. Please review it manually.',
+                    'Cleared the dummy data. %d accounts marked as dummy data were kept because the importer may not have created them. Please review them manually.',
+                    $kept,
+                    'dokan-lite'
+                ),
+                $kept
+            );
         }
 
         return __( 'Cleared all dummy data successfully.', 'dokan-lite' );
     }
 
     /**
+     * Delete the imported products in every status, trash included.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return void
+     */
+    private function delete_dummy_products(): void {
+        $kept = 0;
+
+        do {
+            $query = new WP_Query(
+                [
+                    'post_type'      => 'product',
+                    'posts_per_page' => self::CLEAR_BATCH_SIZE,
+                    'offset'         => $kept,
+                    'orderby'        => 'ID',
+                    'order'          => 'ASC',
+                    'post_status'    => array_values( get_post_stati() ), // 'any' leaves out the trash.
+                    'fields'         => 'ids',
+                    'no_found_rows'  => true,
+                    'meta_key'       => 'dokan_dummy_data', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+                    'meta_value'     => '1', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+                ]
+            );
+
+            foreach ( $query->posts as $product_id ) {
+                wp_delete_post( $product_id, true );
+
+                // A product a plugin refuses to delete is stepped over, or the loop would never end.
+                if ( get_post( $product_id ) ) {
+                    ++$kept;
+                }
+            }
+        } while ( count( $query->posts ) === self::CLEAR_BATCH_SIZE );
+    }
+
+    /**
+     * Delete the vendors the importer created, whatever their selling status, and queue the removal of their orders.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return int Number of tagged vendors that were kept.
+     */
+    private function delete_dummy_vendors(): int {
+        $kept = 0;
+
+        do {
+            $user_ids = dokan()->vendor->get_vendors(
+                [
+                    'role__in'   => [ 'seller' ],
+                    'status'     => 'all',
+                    'number'     => self::CLEAR_BATCH_SIZE,
+                    'offset'     => $kept,
+                    'fields'     => 'ID',
+                    'meta_key'   => 'dokan_dummy_data', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+                    'meta_value' => '1', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+                ]
+            );
+
+            foreach ( $user_ids as $user_id ) {
+                $user = get_userdata( (int) $user_id );
+
+                // A kept account must not get an order job either.
+                if ( ! $user || ! $this->is_dummy_vendor( $user ) || ! wp_delete_user( $user->ID ) ) {
+                    ++$kept;
+                    continue;
+                }
+
+                $this->queue_order_removal( $user->ID );
+            }
+        } while ( count( $user_ids ) === self::CLEAR_BATCH_SIZE );
+
+        return $kept;
+    }
+
+    /**
+     * Queue the removal of a deleted dummy vendor's orders.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param int $vendor_id Vendor ID.
+     *
+     * @return void
+     */
+    private function queue_order_removal( int $vendor_id ): void {
+        WC()->queue()->add(
+            'dokan_clear_dummy_data_vendor_orders',
+            [
+                [
+                    'task'      => 'clear_dummy_vendors_orders',
+                    'vendor_id' => $vendor_id,
+                ],
+            ]
+        );
+    }
+
+    /**
      * Delete orders data of a dummy vendors from database.
+     *
+     * Handles one batch of orders per run and queues itself again until none are left.
      *
      * @since 3.6.2
      *
@@ -326,10 +496,29 @@ class Importer extends \WC_Product_Importer {
             return;
         }
 
-        $orders = dokan()->order->all( [ 'seller_id' => $vendor_id, 'return' => 'objects' ] );
+        $orders = dokan()->order->all(
+            [
+                'seller_id' => $vendor_id,
+                // Without a status, trashed and draft orders are left out.
+                'status'    => array_merge( array_keys( wc_get_order_statuses() ), [ 'wc-checkout-draft', 'auto-draft', 'trash' ] ),
+                'limit'     => self::CLEAR_BATCH_SIZE,
+                'return'    => 'objects',
+            ]
+        );
+        $deleted = 0;
+
         // Deleting vendors orders.
         foreach ( $orders as $order ) {
-            $order->delete( true );
+            if ( $order->delete( true ) ) {
+                ++$deleted;
+            }
+        }
+
+        // Stop when nothing could be deleted, or the job would queue itself forever.
+        if ( $deleted > 0 && count( $orders ) === self::CLEAR_BATCH_SIZE ) {
+            $this->queue_order_removal( (int) $vendor_id );
+
+            return;
         }
 
         global $wpdb;
