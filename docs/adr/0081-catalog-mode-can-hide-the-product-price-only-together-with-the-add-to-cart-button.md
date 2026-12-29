@@ -15,7 +15,8 @@ Catalog mode (see [ADR-0082](./0082-catalog-mode-hides-add-to-cart-only-when-the
   3. the filter `dokan_catalog_mode_hide_product_price` does not return `no`, and
   4. the product's `_dokan_catalog_mode.hide_product_price` is `on`, or the owning Vendor's store setting `catalog_mode.hide_product_price` is `on`.
 - **Coupling enforced on save.** Every Lite save path forces `hide_product_price = off` whenever `hide_add_to_cart_button` is off:
-  - legacy product editor (the React product editor has no catalog mode section): `Dashboard\Products::save_catalog_mode_data()` (`lite:includes/CatalogMode/Dashboard/Products.php::save_catalog_mode_data()`);
+  - legacy product editor: `Dashboard\Products::save_catalog_mode_data()` (`lite:includes/CatalogMode/Dashboard/Products.php::save_catalog_mode_data()`);
+  - React product editor: `ProductControllerV3::apply_catalog_mode()` (`lite:includes/REST/ProductControllerV3.php::apply_catalog_mode()`). While the admin price option is off it ignores a submitted price flag and keeps the stored one, unless Add to Cart hiding is off;
   - Vendor store settings: `Dashboard\Settings::save_settings_fields()` (`lite:includes/CatalogMode/Dashboard/Settings.php::save_settings_fields()`);
   - new React store settings: `Vendor\Settings\ValueMapper::catalog_mode_slice()` (`lite:includes/Vendor/Settings/ValueMapper.php::catalog_mode_slice()`);
   - bulk "Enable Catalog Mode" turns Add to Cart hiding on and leaves the stored price flag unchanged, except that it sets price hiding off when the admin price option is off; "Disable Catalog Mode" turns both off (`lite:includes/CatalogMode/Dashboard/ProductBulkEdit.php::save_bulk_edit_catalog_mode_data()`).

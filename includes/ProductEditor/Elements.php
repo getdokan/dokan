@@ -24,6 +24,15 @@ class Elements {
     const PRODUCT_TYPE_VARIATION = 'variation';
     const SECTION_LINKED = 'linked';
 
+    /**
+     * Catalog mode section and its fields.
+     *
+     * @since DOKAN_SINCE
+     */
+    const SECTION_CATALOG_MODE = 'catalog_mode';
+    const CATALOG_MODE_HIDE_ADD_TO_CART = 'catalog_mode_hide_add_to_cart_button';
+    const CATALOG_MODE_HIDE_PRICE = 'catalog_mode_hide_product_price';
+
     // Layout IDs.
     const ROOT_LAYOUT               = 'root_layout';
     const PRIMARY_COLUMN            = 'primary_column';

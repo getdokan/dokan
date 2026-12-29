@@ -3,6 +3,7 @@
 namespace WeDevs\Dokan\ProductEditor;
 
 use WC_Product;
+use WeDevs\Dokan\CatalogMode\Helper as CatalogModeHelper;
 use WeDevs\Dokan\ProductCategory\Helper as ProductCategoryHelper;
 use WeDevs\Dokan\Utilities\ProductUtil;
 
@@ -1242,6 +1243,10 @@ class FormSchema {
             ];
         }
 
+        if ( CatalogModeHelper::current_user_can_edit_product_settings() ) {
+            $items = array_merge( $items, $this->get_catalog_mode_fields() );
+        }
+
         $items = apply_filters( 'dokan_product_editor_schema', $items, $product_id );
 
         // Sort the items by priority (fallback to 30 when not set).
@@ -1271,6 +1276,62 @@ class FormSchema {
         }
 
         return $items;
+    }
+
+    /**
+     * Get the catalog mode section and the fields the Store Admin allows.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return array
+     */
+    private function get_catalog_mode_fields(): array {
+        $not_auction = [
+            'comparison' => '!=',
+            'key'        => Elements::TYPE,
+            'value'      => 'auction',
+        ];
+
+        $fields = [
+            [
+                'id'          => Elements::SECTION_CATALOG_MODE,
+                'section_id'  => null,
+                'type'        => 'section',
+                'label'       => __( 'Catalog Mode', 'dokan-lite' ),
+                'description' => __( 'Enable/Disable Catalog Mode for this product', 'dokan-lite' ),
+                'visibility'  => true,
+            ],
+            [
+                'id'           => Elements::CATALOG_MODE_HIDE_ADD_TO_CART,
+                'section_id'   => Elements::SECTION_CATALOG_MODE,
+                'type'         => 'field',
+                'label'        => __( 'Check to remove Add to Cart option from your products.', 'dokan-lite' ),
+                'variant'      => 'checkbox',
+                'dependencies' => [ $not_auction ],
+                'visibility'   => true,
+            ],
+        ];
+
+        if ( CatalogModeHelper::hide_product_price_option_is_enabled_by_admin() ) {
+            $fields[] = [
+                'id'           => Elements::CATALOG_MODE_HIDE_PRICE,
+                'section_id'   => Elements::SECTION_CATALOG_MODE,
+                'type'         => 'field',
+                'label'        => __( 'Check to hide product price from your products.', 'dokan-lite' ),
+                'variant'      => 'checkbox',
+                'dependencies' => [
+                    $not_auction,
+                    [
+                        'comparison' => '==',
+                        'key'        => Elements::CATALOG_MODE_HIDE_ADD_TO_CART,
+                        'value'      => true,
+                    ],
+                ],
+                'visibility'   => true,
+            ];
+        }
+
+        return $fields;
     }
 
     /**
@@ -1477,6 +1538,10 @@ class FormSchema {
             case Elements::SKU:
                 // A variation without a SKU would otherwise show its product's, and saving that back is refused as a duplicate.
                 return $product->get_sku( 'edit' );
+            case Elements::CATALOG_MODE_HIDE_ADD_TO_CART:
+                return 'on' === ( CatalogModeHelper::get_catalog_mode_data_by_product( $product )['hide_add_to_cart_button'] ?? 'off' );
+            case Elements::CATALOG_MODE_HIDE_PRICE:
+                return 'on' === ( CatalogModeHelper::get_catalog_mode_data_by_product( $product )['hide_product_price'] ?? 'off' );
             default:
                 // Get the field name from the key.
                 $field_name = sanitize_key( $key );
