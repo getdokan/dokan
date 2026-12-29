@@ -70,7 +70,7 @@ export class AdminPage {
         customer: {
         },
         adminNotice: {
-            promoNoticesEndpoint: '**/dokan/v1/admin/notices/promo',
+            promoNoticesEndpoint: '**/dokan/v1/admin/notices/promo*',
             mockNotices: [
                 {
                     type: 'promotion',
@@ -172,7 +172,7 @@ export class AdminPage {
         const title = await this.page.evaluate(() => {
             const notices = Array.from(document.querySelectorAll('.dokan-admin-notices .dokan-admin-notice')) as HTMLElement[];
             const visible = notices.find(n => n.offsetParent !== null || window.getComputedStyle(n).display !== 'none');
-            const titleEl = visible?.querySelector('.dokan-message-title') as HTMLElement | null;
+            const titleEl = visible?.querySelector('.dokan-message h3') as HTMLElement | null;
             return titleEl?.textContent?.trim() ?? '';
         });
         return title;

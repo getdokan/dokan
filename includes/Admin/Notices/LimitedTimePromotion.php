@@ -32,9 +32,17 @@ class LimitedTimePromotion {
     /**
      * Render promotional notices via vue.js
      *
+     * @since DOKAN_SINCE Skips the React admin dashboard, whose header lists the promotions itself.
+     *
      * @return void
      */
     public function render_promo_notices_html() {
+        global $plugin_page;
+
+        if ( 'dokan-dashboard' === $plugin_page ) {
+            return;
+        }
+
         echo '<div id="dokan-promo-notices"></div>';
     }
 
