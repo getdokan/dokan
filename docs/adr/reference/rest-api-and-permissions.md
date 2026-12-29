@@ -359,7 +359,8 @@ Registered in `Ajax::__construct` (`lite:includes/Ajax.php::__construct()`). "Ow
 | `wp_ajax[_nopriv]_shop_url` | `shop_url_check` | `dokan_reviews` / `wp_verify_nonce` | none (public) | n/a |
 | `wp_ajax[_nopriv]_dokan_seller_listing_search` | `seller_listing_search` | `dokan-seller-listing-search` / `wp_verify_nonce` | none (public) | n/a |
 | `wp_ajax_nopriv_dokan_get_login_form`, `wp_ajax_nopriv_dokan_login_user` | `get_login_form`, `login_user` | `dokan_reviews` / `check_ajax_referer` | none (logged-out only) | n/a |
-| `wp_ajax_create_pages`, `wp_ajax_check_all_dokan_pages_exists` | `create_pages`, `check_all_dokan_pages_exists` | none | `manage_woocommerce` | n/a |
+| `wp_ajax_create_pages` | `create_pages` | `dokan_admin` / `wp_verify_nonce` | `manage_woocommerce` | n/a |
+| `wp_ajax_check_all_dokan_pages_exists` | `check_all_dokan_pages_exists` | none (read only) | `manage_woocommerce` | n/a |
 | `wp_ajax_dokan_clear_caches` | `clear_caches` | `dokan_admin` / `wp_verify_nonce` | `manage_woocommerce` | n/a |
 | `wp_ajax_dokan-upgrade-dissmiss` | `dismiss_pro_notice` | none | `manage_woocommerce` | n/a |
 

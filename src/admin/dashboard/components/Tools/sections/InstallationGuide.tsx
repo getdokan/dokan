@@ -47,7 +47,8 @@ export default function InstallationGuide() {
             path: '/dokan/v1/admin/tools/check-all-dokan-pages-exists',
             method: 'GET',
         } ).then( ( res ) => {
-            if ( res?.all_pages_exists ) {
+            // The endpoint answers with the string '1' or '0', and '0' is truthy.
+            if ( res?.all_pages_exists === '1' ) {
                 setDisabled( true );
             }
         } );

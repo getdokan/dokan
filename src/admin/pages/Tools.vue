@@ -109,7 +109,7 @@ export default {
 
             self.allPageStatus.loading = true;
 
-            jQuery.post( dokan.ajaxurl, { action: 'create_pages' }, function ( res ) {
+            jQuery.post( dokan.ajaxurl, { action: 'create_pages', nonce: dokan.nonce }, function ( res ) {
                 if ( res.success ) {
                     self.$notify( {
                         title: self.__( 'Success!', 'dokan-lite' ),
@@ -124,7 +124,14 @@ export default {
                         type: 'warn',
                     } );
                 }
-
+            } ).fail( ( jqXHR ) => {
+                // A rejected nonce or capability answers 403, which never reaches the success callback.
+                self.$notify( {
+                    title: self.__( 'Failure!', 'dokan-lite' ),
+                    text: jqXHR.responseJSON?.data || self.__( 'Something went wrong.', 'dokan-lite' ),
+                    type: 'warn',
+                } );
+            } ).always( () => {
                 self.allPageStatus.loading = false;
             } );
         },

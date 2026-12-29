@@ -66,14 +66,14 @@ class ToolsActions {
         foreach ( $this->get_default_pages() as $page ) {
             $existing_id = isset( $dokan_pages[ $page['page_id'] ] ) ? absint( $dokan_pages[ $page['page_id'] ] ) : 0;
 
-            // Already tracked and still a live page; nothing to do.
-            if ( $existing_id && 'page' === get_post_type( $existing_id ) && 'trash' !== get_post_status( $existing_id ) ) {
+            // Already tracked and still published; nothing to do.
+            if ( $this->is_published_page( $existing_id ) ) {
                 continue;
             }
 
-            // A page with the same slug already exists; adopt it instead of duplicating.
+            // A published page on the same slug that already does the job; adopt it instead of duplicating.
             $existing_page = get_page_by_path( $page['slug'] );
-            if ( $existing_page ) {
+            if ( $existing_page && $this->is_published_page( $existing_page->ID ) && $this->has_page_content( $existing_page, $page ) ) {
                 $dokan_pages[ $page['page_id'] ] = $existing_page->ID;
                 continue;
             }
@@ -94,7 +94,7 @@ class ToolsActions {
             }
         }
 
-        update_option( 'dokan_pages', $dokan_pages );
+        dokan_save_legacy_settings_section( 'dokan_pages', $dokan_pages );
         update_option( 'dokan_pages_created', 1 );
         flush_rewrite_rules();
 
@@ -104,16 +104,65 @@ class ToolsActions {
     }
 
     /**
-     * Whether the Dokan default pages have already been created.
+     * Whether every Dokan default page is set and published.
      *
      * @since 5.0.9
+     * @since DOKAN_SINCE Checks the pages themselves instead of the `dokan_pages_created` flag.
      *
      * @return array
      */
     public function check_all_dokan_pages_exists() {
+        $dokan_pages = get_option( 'dokan_pages', [] );
+        $all_exist   = true;
+
+        foreach ( $this->get_default_pages() as $page ) {
+            if ( ! $this->is_published_page( absint( $dokan_pages[ $page['page_id'] ] ?? 0 ) ) ) {
+                $all_exist = false;
+                break;
+            }
+        }
+
         return [
-            'all_pages_exists' => get_option( 'dokan_pages_created', false ) ? '1' : '0',
+            'all_pages_exists' => $all_exist ? '1' : '0',
         ];
+    }
+
+    /**
+     * Whether the ID belongs to a published page.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param int $page_id Page ID.
+     *
+     * @return bool
+     */
+    private function is_published_page( int $page_id ): bool {
+        // An ID of 0 would make the post functions fall back to the current global post.
+        return $page_id > 0 && 'page' === get_post_type( $page_id ) && 'publish' === get_post_status( $page_id );
+    }
+
+    /**
+     * Whether a page holds the shortcode of a default page, or a block that replaces it.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param \WP_Post              $post Page to look into.
+     * @param array<string, string> $page Default page definition.
+     *
+     * @return bool
+     */
+    private function has_page_content( \WP_Post $post, array $page ): bool {
+        // Without the closing bracket, so a shortcode with attributes matches too.
+        if ( false !== strpos( $post->post_content, rtrim( $page['content'], ']' ) ) ) {
+            return true;
+        }
+
+        // Only the store listing has a block equivalent; same markers as dokan_is_store_listing().
+        return 'store_listing' === $page['page_id']
+            && (
+                has_block( 'dokan/store-list', $post )
+                || false !== strpos( $post->post_content, 'wp:pattern {"slug":"dokan/store-listing' )
+            );
     }
 
     /**

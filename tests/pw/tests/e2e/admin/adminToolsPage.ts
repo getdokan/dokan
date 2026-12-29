@@ -153,11 +153,12 @@ export class AdminToolsPage {
 
     // ---- Mocking (route-mock the tool REST endpoints) ----
     /** Stub GET check-all-dokan-pages-exists so the Regenerate button stays
-     * ENABLED (all_pages_exists:false). Without this the button may be disabled
-     * on mount in environments where the pages already exist. */
+     * ENABLED (all_pages_exists:'0'). Without this the button may be disabled
+     * on mount in environments where the pages already exist. The endpoint
+     * answers with the string '1' or '0', not a boolean. */
     async mockCheckPages(allExist = false): Promise<void> {
         await this.page.route(adminToolsEndpoints.checkPages, async (route: Route) => {
-            await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ all_pages_exists: allExist }) });
+            await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ all_pages_exists: allExist ? '1' : '0' }) });
         });
     }
 

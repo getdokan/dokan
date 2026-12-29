@@ -68,10 +68,15 @@ class Ajax {
      * Create the Dokan default pages (legacy Vue admin Tools page).
      *
      * @since 5.0.9
+     * @since DOKAN_SINCE Requires the `dokan_admin` nonce.
      *
      * @return void
      */
     public function create_pages() {
+        if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'dokan_admin' ) ) {
+            wp_send_json_error( __( 'Nonce verification failed', 'dokan-lite' ), 403 );
+        }
+
         if ( ! current_user_can( 'manage_woocommerce' ) ) {
             wp_send_json_error( __( 'You don\'t have enough permission', 'dokan-lite' ), 403 );
         }
