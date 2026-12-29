@@ -1,6 +1,7 @@
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { useState } from '@wordpress/element';
 import apiFetch from '@wordpress/api-fetch';
+import { useToast } from '@getdokan/dokan-ui';
 import { Loader2, ExternalLink } from 'lucide-react';
 import PlaceholderIcon from './PlaceholderIcon';
 import { applyFilters } from '@wordpress/hooks';
@@ -50,6 +51,7 @@ export const ExtensionIcon = ( {
 };
 
 const RecommendedAddons = ( { addons }: { addons: Addon[] } ) => {
+    const toast = useToast();
     const [ installingSlugs, setInstallingSlugs ] = useState< string[] >( [] );
     const [ installedSlugs, setInstalledSlugs ] = useState< string[] >(
         addons.filter( ( a ) => a.installed ).map( ( a ) => a.slug )
@@ -72,9 +74,18 @@ const RecommendedAddons = ( { addons }: { addons: Addon[] } ) => {
             } );
 
             setInstalledSlugs( ( prev ) => [ ...prev, addon.slug ] );
-        } catch ( error ) {
-            // eslint-disable-next-line no-console
-            console.error( 'Plugin install failed:', error );
+        } catch ( error: any ) {
+            toast( {
+                type: 'error',
+                title: __( 'Installation failed', 'dokan-lite' ),
+                subtitle:
+                    error?.message ||
+                    sprintf(
+                        // translators: %s: add-on name
+                        __( 'Could not install %s.', 'dokan-lite' ),
+                        addon.title
+                    ),
+            } );
         } finally {
             setInstallingSlugs( ( prev ) =>
                 prev.filter( ( s ) => s !== addon.slug )

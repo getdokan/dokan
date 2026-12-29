@@ -1,8 +1,10 @@
 import { products } from '../Images';
 import { Settings, PaintbrushVertical, File } from 'lucide-react';
-import { __ } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
+import { getProModulesCount } from '../../admin/dashboard/pages/modules/utils';
 
 function WhySettle() {
+    const modulesCount = getProModulesCount();
     const features = [
         {
             icon: Settings,
@@ -47,7 +49,16 @@ function WhySettle() {
                             <div className="md:w-[65%] lg:w-[45%] h-full flex justify-center flex-col">
                                 <div className="px-4 pt-4 md:!pt-0 md:!px-8">
                                     <h3 className="font-bold text-white mb-2 text-xl lg:!text-3xl">
-                                        { __( '42+ Modules', 'dokan-lite' ) }
+                                        { sprintf(
+                                            // translators: %d: total number of Dokan Pro modules
+                                            _n(
+                                                '%d Module',
+                                                '%d Modules',
+                                                modulesCount,
+                                                'dokan-lite'
+                                            ),
+                                            modulesCount
+                                        ) }
                                     </h3>
                                     <div className="text-white max-w-xs text-[12px] leading-[140%] md:text-base font-normal">
                                         { __(

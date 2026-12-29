@@ -1,6 +1,8 @@
-import { __ } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
+import { createInterpolateElement } from '@wordpress/element';
 import getSettings from '../../settings/getSettings';
 import { DokanModal } from '../../../../components';
+import { getProModulesCount } from './utils';
 
 const UpgradeModal = ( {
     isOpen,
@@ -10,6 +12,7 @@ const UpgradeModal = ( {
     onClose: () => void;
 } ) => {
     const upgradeURL = getSettings( 'pro-modules' ).upgrade_url as string;
+    const modulesCount = getProModulesCount();
     const modalContent = (
         <div className="w-full flex items-center justify-center mx-auto text-center overflow-hidden bg-[url(/assets/images/upgrade-popup-money.png)] bg-[-20px_10px] md:bg-[0px_20px] bg-no-repeat relative">
             <div className="w-full bg-[url(/assets/images/upgrade-popup-saving.png)] bg-[right_-40px_bottom_-40px] md:bg-[right_0px_bottom_-10px] bg-no-repeat">
@@ -41,9 +44,15 @@ const UpgradeModal = ( {
                                     </span>
                                 </div>
                                 <span>
-                                    { __(
-                                        '40+ Premium Modules',
-                                        'dokan-lite'
+                                    { sprintf(
+                                        // translators: %d: total number of Dokan Pro modules
+                                        _n(
+                                            '%d Premium Module',
+                                            '%d Premium Modules',
+                                            modulesCount,
+                                            'dokan-lite'
+                                        ),
+                                        modulesCount
                                     ) }
                                 </span>
                             </div>
@@ -179,11 +188,23 @@ const UpgradeModal = ( {
                     { /* Discount offer */ }
                     <div className="text-center mb-6">
                         <p className="text-white text-2xl font-bold mb-2">
-                            Enjoy{ ' ' }
-                            <span className="text-yellow-400">
-                                { __( 'Flat 20%', 'dokan-lite' ) }
-                            </span>{ ' ' }
-                            OFF
+                            { createInterpolateElement(
+                                sprintf(
+                                    // translators: %1$s: opening highlight tag, %2$s: discount percentage (e.g. 20%), %3$s: closing highlight tag
+                                    __(
+                                        'Enjoy %1$sFlat %2$s%3$s OFF',
+                                        'dokan-lite'
+                                    ),
+                                    '<highlight>',
+                                    '20%',
+                                    '</highlight>'
+                                ),
+                                {
+                                    highlight: (
+                                        <span className="text-yellow-400" />
+                                    ),
+                                }
+                            ) }
                         </p>
                         <p className="text-white">
                             { __(
