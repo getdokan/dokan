@@ -1,6 +1,6 @@
 import { SimpleCheckboxGroup } from '@getdokan/dokan-ui';
 import { __, sprintf } from '@wordpress/i18n';
-import { RawHTML, useState } from '@wordpress/element';
+import { createInterpolateElement, useState } from '@wordpress/element';
 import { Popover } from '@dokan/components';
 
 interface CategorySelectorProps {
@@ -26,34 +26,40 @@ const CategorySelector = ( {
         } )
     );
 
-    const [ popoverAnchor, setPopoverAnchor ] = useState();
+    const [ popoverAnchor, setPopoverAnchor ] =
+        useState< HTMLButtonElement | null >( null );
     const [ isVisible, setIsVisible ] = useState( false );
 
     return (
         <div>
-            { /* eslint-disable-next-line jsx-a11y/click-events-have-key-events,jsx-a11y/no-static-element-interactions */ }
-            <div
-                className="inline-flex items-center gap-x-1 text-sm/6 text-gray-900"
+            <button
+                type="button"
+                className="inline-flex items-center gap-x-1 text-sm/6 text-gray-900 bg-transparent border-0 p-0"
                 onClick={ () => {
                     setIsVisible( ! isVisible );
                 } }
-                // @ts-ignore
+                aria-expanded={ isVisible }
+                aria-haspopup="dialog"
                 ref={ setPopoverAnchor }
             >
-                <p className="text-sm text-gray-500 cursor-pointer flex items-center gap-x-1">
-                    <RawHTML>
-                        { sprintf(
-                            // translators: %1$s: opening tag, %2$s: closing tag
-                            __( 'Select %1$s Category %2$s', 'dokan-lite' ),
-                            '<span class="text-black">',
-                            '</span>'
+                <span className="text-sm text-gray-500 cursor-pointer flex items-center gap-x-1">
+                    <span>
+                        { createInterpolateElement(
+                            sprintf(
+                                // translators: %1$s: opening tag, %2$s: closing tag
+                                __( 'Select %1$s Category %2$s', 'dokan-lite' ),
+                                '<category>',
+                                '</category>'
+                            ),
+                            { category: <span className="text-black" /> }
                         ) }
-                    </RawHTML>
+                    </span>
                     <svg
                         xmlns="http://www.w3.org/2000/svg"
                         viewBox="0 0 20 20"
                         fill="currentColor"
                         className="size-5"
+                        aria-hidden="true"
                     >
                         <path
                             fillRule="evenodd"
@@ -61,19 +67,26 @@ const CategorySelector = ( {
                             clipRule="evenodd"
                         />
                     </svg>
-                </p>
-            </div>
+                </span>
+            </button>
 
             { isVisible && (
                 <Popover
                     animate
                     anchor={ popoverAnchor }
                     focusOnMount={ true }
-                    onClose={ () => {
-                        setIsVisible( ! isVisible );
-                    } }
-                    onFocusOutside={ () => {
-                        setIsVisible( ! isVisible );
+                    onClose={ () => setIsVisible( false ) }
+                    onFocusOutside={ ( event: React.FocusEvent ) => {
+                        // The opener toggles the popover itself; closing here too would make its click reopen it.
+                        if (
+                            popoverAnchor?.contains(
+                                event.relatedTarget as Node | null
+                            )
+                        ) {
+                            return;
+                        }
+
+                        setIsVisible( false );
                     } }
                     className="dokan-layout dokan-lite-module-select-category-popover"
                 >

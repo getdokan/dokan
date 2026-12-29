@@ -66,13 +66,13 @@ const Services = () => {
                                 <ExternalLink size={ 16 } />
                             </Button>
                         </DokanLink>
-                        <DokanLink
-                            as="div"
+                        <button
+                            type="button"
                             onClick={ () => setIsModalOpen( true ) }
-                            className="cursor-pointer dokan-link underline text-sm font-medium"
+                            className="cursor-pointer dokan-link underline text-sm font-medium bg-transparent border-0 p-0"
                         >
                             { __( 'View Details', 'dokan-lite' ) }
-                        </DokanLink>
+                        </button>
                     </div>
                 </div>
             </div>

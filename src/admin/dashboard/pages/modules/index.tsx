@@ -5,6 +5,7 @@ import Card from './Card';
 import UpgradeModal from './UpgradeModal';
 import CategorySelector from './CategorySelector';
 import SearchBox from './SearchBox';
+import { filterModules, getProModulesCount } from './utils';
 
 export type DokanModule = {
     image: string;
@@ -73,34 +74,8 @@ const ModulePage = () => {
         setModules( allModules );
     }, [ allModules ] );
 
-    const searchInModules = (
-        searchTerms: string,
-        searchModules: DokanModule[]
-    ): DokanModule[] => {
-        if ( searchTerms.length === 0 ) {
-            return searchModules;
-        }
-
-        return searchModules.filter( ( module: DokanModule ) => {
-            return module.title
-                .toLowerCase()
-                .includes( searchTerms.toLowerCase() );
-        } );
-    };
-
     useEffect( () => {
-        let filteredModules: Array< DokanModule > = allModules;
-
-        if ( filter.length === 0 ) {
-            setModules( searchInModules( search, allModules ) );
-            return;
-        }
-
-        filteredModules = allModules.filter( ( module: DokanModule ) => {
-            return module.tags.some( ( tag ) => filter.includes( tag ) );
-        } );
-
-        setModules( searchInModules( search, filteredModules ) );
+        setModules( filterModules( allModules, filter, search ) );
     }, [ allModules, filter, search ] );
 
     // Tailwind CSS classes for tags, without it we can not have dynamic classes generated in css.
@@ -130,7 +105,7 @@ const ModulePage = () => {
                             { sprintf(
                                 // translators: %s: total number of modules
                                 __( 'Pro Modules (%s)', 'dokan-lite' ),
-                                allModules.length
+                                String( getProModulesCount() )
                             ) }
                         </div>
                     </div>

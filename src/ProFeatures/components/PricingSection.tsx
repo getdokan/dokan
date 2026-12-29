@@ -1,15 +1,28 @@
 import { useState } from '@wordpress/element';
 import { Check } from 'lucide-react';
-import { __ } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
+import { getProModulesCount } from '../../admin/dashboard/pages/modules/utils';
 
 function PricingSection() {
     const [ isAnnual, setIsAnnual ] = useState( true );
     const buyNowUrl =
         'https://dokan.co/wordpress/pricing/?utm_campaign=liteupgrade&utm_medium=WPDashboard&utm_source=plugin';
 
+    const modulesCount = getProModulesCount();
+    const allModulesLabel = sprintf(
+        // translators: %d: total number of Dokan Pro modules
+        _n(
+            '%d Premium Module',
+            '%d Premium Modules',
+            modulesCount,
+            'dokan-lite'
+        ),
+        modulesCount
+    );
+
     const pricingPlans = [
         {
-            name: 'Starter',
+            name: __( 'Starter', 'dokan-lite' ),
             annualPrice: '$149',
             lifetimePrice: '$745',
             lifetimePriceDiscount: '$707.75',
@@ -22,7 +35,7 @@ function PricingSection() {
             isPopular: false,
         },
         {
-            name: 'Professional',
+            name: __( 'Professional', 'dokan-lite' ),
             annualPrice: '$249',
             lifetimePrice: '$1245',
             lifetimePriceDiscount: '$1,120.50',
@@ -35,26 +48,26 @@ function PricingSection() {
             isPopular: false,
         },
         {
-            name: 'Business',
+            name: __( 'Business', 'dokan-lite' ),
             annualPrice: '$499',
             lifetimePrice: '$2495',
             lifetimePriceDiscount: '$2,120.75',
             features: [
                 __( 'Everything in Professional', 'dokan-lite' ),
-                __( '39 Premium Modules', 'dokan-lite' ),
+                allModulesLabel,
                 __( '5 Sites Licenses', 'dokan-lite' ),
                 __( 'Ticket Based Support', 'dokan-lite' ),
             ],
             isPopular: true,
         },
         {
-            name: 'Enterprise',
+            name: __( 'Enterprise', 'dokan-lite' ),
             annualPrice: '$999',
             lifetimePrice: '$4995',
             lifetimePriceDiscount: '$3,996.00',
             features: [
                 __( 'Everything in Business', 'dokan-lite' ),
-                __( '39 Premium Modules', 'dokan-lite' ),
+                allModulesLabel,
                 __( '10 Sites Licenses', 'dokan-lite' ),
                 __( 'Priority Support', 'dokan-lite' ),
                 __(
