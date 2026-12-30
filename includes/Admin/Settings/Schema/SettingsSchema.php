@@ -13,6 +13,7 @@ use WeDevs\Dokan\Utilities\AdminSettings;
  * Each element is an associative array passed to plugin-ui's Settings component.
  *
  * Extension point: `apply_filters( 'dokan_get_admin_settings_schema', $elements )`
+ * An element's `options`, `display` or `link_url` may be a Closure; SettingsRegistry resolves it for the UI.
  *
  * @since 5.2.0
  */
@@ -1605,32 +1606,35 @@ class SettingsSchema {
      * @return bool
      */
     private static function uses_classic_store_page(): bool {
-        return ! \WeDevs\Dokan\Blocks\Templates::is_available();
+        /** This filter is documented in includes/Rewrites.php */
+        return ! apply_filters( 'dokan_use_store_block_template', \WeDevs\Dokan\Blocks\Templates::is_available() );
     }
 
     /**
      * Store URL of the first approved vendor, for the preview link.
+     *
+     * Sellers first; an administrator who sells is used when there is no seller.
      *
      * @since DOKAN_SINCE
      *
      * @return string Empty when the marketplace has no approved vendor.
      */
     private static function preview_store_url(): string {
-        static $url = null;
+        // Prefer a seller: get_vendors() also counts administrators, whose store is rarely set up.
+        $vendors = dokan()->vendor->get_vendors(
+            [
+                'number'   => 1,
+                'role__in' => [ 'seller' ],
+            ]
+        );
 
-        if ( null === $url ) {
-            // Sellers only: get_vendors() also counts administrators, whose store is rarely set up.
-            $vendors = dokan()->vendor->get_vendors(
-                [
-                    'number'   => 1,
-                    'role__in' => [ 'seller' ],
-                ]
-            );
-            $vendor  = reset( $vendors );
-            $url     = $vendor ? dokan_get_store_url( $vendor->get_id() ) : '';
+        if ( empty( $vendors ) ) {
+            $vendors = dokan()->vendor->get_vendors( [ 'number' => 1 ] );
         }
 
-        return $url;
+        $vendor = reset( $vendors );
+
+        return $vendor ? dokan_get_store_url( $vendor->get_id() ) : '';
     }
 
     /**

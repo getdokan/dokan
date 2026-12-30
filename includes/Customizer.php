@@ -2,6 +2,8 @@
 
 namespace WeDevs\Dokan;
 
+use WeDevs\Dokan\Admin\Settings\Migration\BridgeBootstrap;
+use WeDevs\Dokan\Admin\Settings\Repository\SettingsRepository;
 use WP_Customize_Control;
 use WP_Customize_Manager;
 
@@ -24,6 +26,51 @@ class Customizer {
         add_action( 'customize_register', [ $this, 'add_sections' ] );
         add_action( 'customize_controls_enqueue_scripts', [ $this, 'enqueue_control_scripts' ] );
         add_action( 'customize_preview_init', [ $this, 'enqueue_preview_scripts' ] );
+        add_action( 'switch_theme', [ $this, 'adopt_store_layout_of_new_theme' ] );
+    }
+
+    /**
+     * Adopt the new theme's own sidebar position into Dokan settings on a theme switch.
+     *
+     * Dokan settings hold one sidebar position, shared with the active theme's `store_layout`
+     * theme mod; without this the previous theme's value would show until wp-admin reconciles.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return void
+     */
+    public function adopt_store_layout_of_new_theme() {
+        $mods = BridgeBootstrap::without_overlay(
+            static function () {
+                return get_option( 'theme_mods_' . get_option( 'stylesheet' ) );
+            }
+        );
+
+        $layout = is_array( $mods ) ? ( $mods['store_layout'] ?? null ) : null;
+
+        // A theme with no saved position keeps the shared value.
+        if ( ! in_array( $layout, [ 'left', 'right', 'full' ], true ) ) {
+            return;
+        }
+
+        $settings = dokan_get_container()->get( SettingsRepository::class );
+
+        if ( $layout === $settings->get( 'store_sidebar_position' ) ) {
+            return;
+        }
+
+        // The bridge still maps the previous theme in this request; don't write the value back there.
+        $no_mirror = static function () {
+            return false;
+        };
+
+        add_filter( 'dokan_admin_settings_legacy_mirror', $no_mirror, PHP_INT_MAX );
+
+        try {
+            $settings->update( [ 'store_sidebar_position' => $layout ] );
+        } finally {
+            remove_filter( 'dokan_admin_settings_legacy_mirror', $no_mirror, PHP_INT_MAX );
+        }
     }
 
     /**

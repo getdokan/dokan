@@ -79,7 +79,7 @@ class SettingsRegistry {
         // selects) into concrete arrays. Deferred to here so the front-end
         // legacy-settings bridge — which harvests SettingsSchema but never
         // reads `options` — does not pay for the query on every request.
-        $elements = $this->resolve_dynamic_options( $elements );
+        $elements = $this->resolve_lazy_properties( $elements );
 
         // 6. Validate in debug mode.
         $this->maybe_validate( $elements );
@@ -105,7 +105,7 @@ class SettingsRegistry {
      *
      * @return array
      */
-    private function resolve_dynamic_options( array $elements ): array {
+    private function resolve_lazy_properties( array $elements ): array {
         foreach ( $elements as &$element ) {
             if ( isset( $element['options'] ) && $element['options'] instanceof \Closure ) {
                 $callback           = $element['options'];

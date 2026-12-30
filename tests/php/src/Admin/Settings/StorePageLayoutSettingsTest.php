@@ -27,7 +27,8 @@ class StorePageLayoutSettingsTest extends DokanTestCase {
 
         $this->theme_mods = 'theme_mods_' . get_option( 'stylesheet' );
 
-        delete_option( 'dokan_admin_settings' );
+        $this->flush();
+        dokan_get_container()->get( SettingsRepository::class )->replace( [] );
         delete_option( 'dokan_appearance' );
         delete_option( $this->theme_mods );
         delete_option( LegacyMirror::SNAPSHOT_KEY );
@@ -39,7 +40,7 @@ class StorePageLayoutSettingsTest extends DokanTestCase {
     }
 
     public function tear_down() {
-        delete_option( 'dokan_admin_settings' );
+        dokan_get_container()->get( SettingsRepository::class )->replace( [] );
         delete_option( 'dokan_appearance' );
         delete_option( $this->theme_mods );
         delete_option( LegacyMirror::SNAPSHOT_KEY );
@@ -188,5 +189,61 @@ class StorePageLayoutSettingsTest extends DokanTestCase {
     public function test_the_layout_section_shows_on_a_classic_theme(): void {
         $this->assertFalse( wp_is_block_theme(), 'The test theme is a classic theme.' );
         $this->assertTrue( $this->element( 'store_page_layout_section' )['display'] );
+    }
+
+    public function test_a_theme_switch_adopts_the_new_themes_own_sidebar_position(): void {
+        $repo     = dokan_get_container()->get( SettingsRepository::class );
+        $previous = get_option( 'stylesheet' );
+        $other    = 'dokan-test-other-theme';
+
+        $repo->update( [ 'store_sidebar_position' => 'full' ] );
+        $this->write_raw_row( 'theme_mods_' . $other, [ 'store_layout' => 'left' ] );
+
+        update_option( 'stylesheet', $other );
+        dokan()->customizer->adopt_store_layout_of_new_theme();
+        $adopted = $repo->get( 'store_sidebar_position' );
+        $old_row = get_option( $this->theme_mods );
+        update_option( 'stylesheet', $previous );
+        delete_option( 'theme_mods_' . $other );
+
+        $this->assertSame( 'left', $adopted );
+        $this->assertSame( 'full', $old_row['store_layout'] ?? null, 'The previous theme keeps its own value.' );
+        $this->assertNotFalse( has_action( 'switch_theme', [ dokan()->customizer, 'adopt_store_layout_of_new_theme' ] ) );
+    }
+
+    public function test_a_theme_without_a_saved_position_keeps_the_shared_value(): void {
+        $repo     = dokan_get_container()->get( SettingsRepository::class );
+        $previous = get_option( 'stylesheet' );
+
+        $repo->update( [ 'store_sidebar_position' => 'right' ] );
+
+        update_option( 'stylesheet', 'dokan-test-empty-theme' );
+        dokan()->customizer->adopt_store_layout_of_new_theme();
+        update_option( 'stylesheet', $previous );
+
+        $this->assertSame( 'right', $repo->get( 'store_sidebar_position' ) );
+    }
+
+    public function test_the_layout_section_hides_when_store_pages_use_the_block_template(): void {
+        add_filter( 'dokan_use_store_block_template', '__return_true' );
+        $section = $this->element( 'store_page_layout_section' );
+        remove_filter( 'dokan_use_store_block_template', '__return_true' );
+
+        $this->assertFalse( $section['display'] );
+    }
+
+    public function test_the_preview_link_opens_a_vendor_store(): void {
+        $this->factory()->seller->create();
+        $preview = $this->element( 'store_page_preview' );
+
+        $this->assertTrue( $preview['display'] );
+
+        // The first seller by ID, which may be one an earlier test left behind.
+        $slug   = basename( untrailingslashit( (string) $preview['link_url'] ) );
+        $seller = get_user_by( 'slug', $slug );
+
+        $this->assertNotFalse( $seller );
+        $this->assertSame( dokan_get_store_url( $seller->ID ), $preview['link_url'] );
+        $this->assertTrue( dokan_is_user_seller( $seller->ID ) );
     }
 }
