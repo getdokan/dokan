@@ -69,6 +69,8 @@ const entryPoints = {
     },
     'dokan-status': '/src/Status/index.tsx',
     'dokan-pro-features': '/src/ProFeatures/index.tsx',
+    // Pro features shown as previews in Lite's admin; only enqueued when Dokan Pro is not active.
+    'dokan-pro-preview': '/src/admin/pro-preview/index.tsx',
     // TODO BFCM-2026-REMOVE: seasonal page, remove after the campaign.
     'dokan-black-friday': '/src/BlackFriday/index.tsx',
     'vendor-dashboard/reports/index': './src/vendor-dashboard/reports/index.js',

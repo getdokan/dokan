@@ -329,6 +329,14 @@ Integrating Appsero SDK **DOES NOT IMMEDIATELY** start gathering data, **without
 = Contribute =
 This may have bugs and lack of many features. If you want to contribute on this project, you are more than welcome. Please fork the repository from [Github](https://github.com/getdokan/dokan).
 
+== External services ==
+
+= Dokan offers feed (dokan.co) =
+Dokan loads the list of current Dokan offers from `https://dokan.co/wp-json/org/promotions`. It is used to show a sale notice, and the sale offer on the Dokan Pro previews, in the WordPress admin. Dokan requests the list from the WordPress admin when its saved copy is more than a day old. No store, order, customer or personal data is sent. Like any request WordPress makes, it carries the site address in its user agent. This service is provided by weDevs: [terms of service](https://dokan.co/wordpress/terms-of-service/), [privacy policy](https://dokan.co/wordpress/privacy-policy/).
+
+= YouTube =
+Some Dokan Pro previews in the WordPress admin include a video. When an administrator opens one of these previews, its cover image loads from YouTube (`i.ytimg.com`). The video itself loads from YouTube (`youtube-nocookie.com`) only after the administrator presses play. In both cases YouTube receives the IP address and browser details of that administrator. This service is provided by Google: [terms of service](https://www.youtube.com/t/terms), [privacy policy](https://policies.google.com/privacy).
+
 == Installation ==
 
 Extract the zip file and just drop the contents in the wp-content/plugins/ directory of your WordPress installation and then activate the Plugin from Plugins page.
