@@ -520,6 +520,9 @@ class Hooks {
         /**
          * Filters whether the store product search and sorting bar is hidden.
          *
+         * A Store Tab Content block whose switch is set adds its own callback at priority 10,
+         * so its choice wins over earlier callbacks.
+         *
          * @since DOKAN_SINCE
          *
          * @param bool $hidden Whether the bar is hidden. Defaults to the "Hide product filter" setting.

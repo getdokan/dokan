@@ -303,7 +303,8 @@ class Assets implements Hookable {
                 'window.dokanStoreTabPreview = ' . wp_json_encode(
                     [
                         'tabs'              => $tabs,
-                        'showSearchSorting' => ! dokan_is_store_product_filter_hidden(),
+                        /** This filter is documented in includes/Product/Hooks.php */
+                        'showSearchSorting' => ! apply_filters( 'dokan_store_products_filter_hidden', dokan_is_store_product_filter_hidden() ),
                     ]
                 ) . ';',
                 'before'

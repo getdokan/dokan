@@ -158,10 +158,12 @@ if ( '' !== $current_tab && 'products' !== $current_tab ) {
 $dokan_before_products = '';
 
 // Unset follows the "Hide product filter" setting, so sites that hide the bar keep it hidden.
-$dokan_search_sorting_set  = isset( $attributes['showSearchSorting'] );
+$dokan_search_sorting_set = isset( $attributes['showSearchSorting'] );
+
+/** This filter is documented in includes/Product/Hooks.php */
 $dokan_show_search_sorting = $dokan_search_sorting_set
     ? (bool) $attributes['showSearchSorting']
-    : ! dokan_is_store_product_filter_hidden();
+    : ! apply_filters( 'dokan_store_products_filter_hidden', dokan_is_store_product_filter_hidden() );
 
 if ( ! did_action( 'dokan_store_profile_frame_after' ) && $vendor->data instanceof WP_User ) {
     // Only the search and sorting bar is toggled; the other listeners on the hook still run.

@@ -55,6 +55,7 @@ registerBlockType( metadata.name, {
             name={ metadata.name }
             attributes={ attributes }
             setAttributes={ setAttributes }
+            unsetOnReset={ [ 'showSearchSorting' ] }
         >
             <InspectorControls>
                 <PanelBody title={ __( 'Settings', 'dokan-lite' ) }>
@@ -84,7 +85,7 @@ registerBlockType( metadata.name, {
                     <ToggleControl
                         label={ __( 'Show search and sorting', 'dokan-lite' ) }
                         help={ __(
-                            'Shows the product search and sorting bar above the products.',
+                            'Shows the product search and sorting bar above the products. Until changed here, it follows "Hide product filter" in the Customizer.',
                             'dokan-lite'
                         ) }
                         // Unset follows the "Hide product filter" setting.
