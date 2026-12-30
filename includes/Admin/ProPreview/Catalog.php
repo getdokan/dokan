@@ -18,7 +18,7 @@ class Catalog {
      * `section_id` Put the preview inside this existing card, after the element named in `after`.
      * `subpage_id` Give the preview its own card on this page.
      * `points`     Check list in the popup or card. `list_title` names it.
-     * `video`      YouTube ID and length. The cover ships in assets/images/pro-preview/videos.
+     * `video`      YouTube ID and length. The cover image comes from YouTube.
      * `animation`  File name in assets/images/pro-preview/animations, and its text for screen readers.
      * `docs`       Last part of the docs address on dokan.co, or a full address.
      * `preview`    Settings elements drawn behind the card of a `page`.
@@ -212,7 +212,7 @@ class Catalog {
                     __( 'Customers can filter the store list by category', 'dokan-lite' ),
                 ],
                 'list_title'  => $what_you_get,
-                'video'       => [ 'jAcxR8dAvzA', '2:09' ],
+                'animation'   => [ 'store-category', __( 'A customer picks a category and the store list shows only matching stores.', 'dokan-lite' ) ],
                 'docs'        => 'https://dokan.co/docs/wordpress/all-vendors/store-category/',
             ],
             [
@@ -293,7 +293,7 @@ class Catalog {
                     __( 'Let vendors connect Facebook, X, Google or LinkedIn', 'dokan-lite' ),
                     __( 'Show a verified icon on approved stores', 'dokan-lite' ),
                 ],
-                'video'       => [ 'gdLQJXz9iGE', '2:54' ],
+                'animation'   => [ 'vendor-verification', __( 'The admin approves a vendor ID and the store gets a verified icon.', 'dokan-lite' ) ],
                 'docs'        => 'dokan-seller-verification-admin-settings',
                 'preview'     => self::vendor_verification_preview(),
             ],

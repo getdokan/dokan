@@ -308,7 +308,7 @@ class Hooks implements Hookable {
             'video'        => isset( $item['video'] ) ? [
                 'id'     => $item['video'][0],
                 'length' => $item['video'][1],
-                'cover'  => $images . 'videos/' . $item['video'][0] . '.webp',
+                'cover'  => 'https://i.ytimg.com/vi/' . $item['video'][0] . '/sddefault.jpg',
             ] : null,
             'animation'    => isset( $item['animation'] ) ? [
                 'src' => $images . 'animations/' . $item['animation'][0] . '.svg',

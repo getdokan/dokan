@@ -6,7 +6,7 @@ import type { PreviewAnimation, PreviewFeature, PreviewVideo } from '../types';
 // One round of an animation, with a rest on the last frame.
 const LOOP = 7000;
 
-// YouTube loads only after someone presses play. Until then the cover that ships with the plugin shows.
+// The YouTube player loads only after someone presses play. Until then only the cover image from YouTube shows.
 const Video = ( { video, title }: { video: PreviewVideo; title: string } ) => {
     const [ playing, setPlaying ] = useState( false );
 

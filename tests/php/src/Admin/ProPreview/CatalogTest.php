@@ -79,7 +79,7 @@ class CatalogTest extends DokanTestCase {
             }
 
             if ( isset( $item['video'] ) ) {
-                $this->assertFileExists( $images . 'videos/' . $item['video'][0] . '.webp' );
+                $this->assertMatchesRegularExpression( '/^[\w-]{11}$/', $item['video'][0] );
             }
 
             if ( isset( $item['picture'] ) ) {
