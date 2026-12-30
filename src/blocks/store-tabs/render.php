@@ -89,12 +89,15 @@ foreach ( $store_tabs as $key => $store_tab ) {
     // A rename applies to the shared template, so to every store; empty keeps the tab's own title.
     $tab_title = Styles::text( $dokan_tab_labels[ $key ] ?? '', (string) ( $store_tab['title'] ?? $key ) );
 
+    // Numeric tab keys become ints, so compare as strings.
+    $dokan_is_active_tab = (string) $key === (string) $active_tab;
+
     $items .= sprintf(
         '<li class="dokan-store-tab dokan-store-tab--%1$s%2$s"><a href="%3$s"%4$s>%6$s<span class="dokan-store-tab-label">%5$s</span></a></li>',
         esc_attr( $key ),
-        $key === $active_tab ? ' is-active' : '',
+        $dokan_is_active_tab ? ' is-active' : '',
         esc_url( $tab_url ),
-        $key === $active_tab ? ' aria-current="page"' : '',
+        $dokan_is_active_tab ? ' aria-current="page"' : '',
         esc_html( $tab_title ),
         Styles::icon( $dokan_tab_icons[ $key ] ?? '', '', 'dokan-store-tab-icon' ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by the helper.
     );

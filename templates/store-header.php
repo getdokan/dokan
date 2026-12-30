@@ -175,8 +175,11 @@ if ( 'layout3' === $profile_layout ) {
             <ul class="dokan-list-inline">
                 <?php foreach ( $store_tabs as $key => $tab ) { // phpcs:ignore ?>
                     <?php if ( $tab['url'] ) : ?>
-                        <?php // Same active marker as the Store Tabs block. ?>
-                        <li<?php echo $key === $current_tab ? ' class="is-active"' : ''; ?>><a href="<?php echo esc_url( $tab['url'] ); ?>"<?php echo $key === $current_tab ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $tab['title'] ); ?></a></li>
+                        <?php
+                        // Same active marker as the Store Tabs block; numeric keys become ints, so compare as strings.
+                        $is_active_tab = (string) $key === (string) $current_tab;
+                        ?>
+                        <li<?php echo $is_active_tab ? ' class="is-active"' : ''; ?>><a href="<?php echo esc_url( $tab['url'] ); ?>"<?php echo $is_active_tab ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $tab['title'] ); ?></a></li>
                     <?php endif; ?>
                 <?php } ?>
             </ul>

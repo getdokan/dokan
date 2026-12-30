@@ -531,7 +531,7 @@ The store REST controllers are covered in detail in the REST architecture docs; 
 | Customize registration | `dokan_register_user_role`, `dokan_seller_registration_required_fields`, `dokan_registration_form_role`, `dokan_vendor_reg_form_start`, `dokan_new_seller_created`; for custom forms, `dokan_register_nonce_check` disables the nonce checks. |
 | Customize the Customer → Vendor upgrade | `dokan_customer_migration_required_fields`, `dokan_customer_migration_redirect`, or redefine the pluggable `dokan_user_update_to_seller()`. |
 | Extend the setup wizard | `dokan_seller_wizard_steps` (each step has `name`, `view`, `handler`), field actions listed in 5.1, `dokan_seller_wizard_next_step`. |
-| Add store page tabs or sections | `dokan_store_tabs`; `dokan_rewrite_rules_loaded` to add rules under the store base (then flush); template actions in `store.php` / `store-header.php`. |
+| Add store page tabs or sections | `dokan_store_tabs`; `dokan_rewrite_rules_loaded` to add rules under the store base (then flush); template actions in `store.php` / `store-header.php`. Return the tab's key from `dokan_current_store_tab` on its page, or the store header marks Products as the active tab. |
 | Change store product queries | `dokan_store_page_query_filter`, `dokan_store_tax_query`, `dokan_store_products_per_page`, `dokan_get_store_products_ordering_args`. |
 | Change store URLs | `dokan_get_store_url`. |
 | Customize the store listing | `[dokan-stores]` attributes, `dokan_seller_listing_args`, `dokan_store_list_args`, `dokan_store_lists_sort_by_options`, `dokan_before_filter_user_query`, listing template actions. |
