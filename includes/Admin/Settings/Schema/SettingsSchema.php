@@ -1596,6 +1596,44 @@ class SettingsSchema {
     }
 
     /**
+     * Whether store pages render the classic `store.php` template.
+     *
+     * True on classic themes, and on block themes that override `dokan/store.php`.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return bool
+     */
+    private static function uses_classic_store_page(): bool {
+        return ! \WeDevs\Dokan\Blocks\Templates::is_available();
+    }
+
+    /**
+     * Store URL of the first approved vendor, for the preview link.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return string Empty when the marketplace has no approved vendor.
+     */
+    private static function preview_store_url(): string {
+        static $url = null;
+
+        if ( null === $url ) {
+            // Sellers only: get_vendors() also counts administrators, whose store is rarely set up.
+            $vendors = dokan()->vendor->get_vendors(
+                [
+                    'number'   => 1,
+                    'role__in' => [ 'seller' ],
+                ]
+            );
+            $vendor  = reset( $vendors );
+            $url     = $vendor ? dokan_get_store_url( $vendor->get_id() ) : '';
+        }
+
+        return $url;
+    }
+
+    /**
      * Appearance page schema.
      *
      * @return array
@@ -1938,6 +1976,78 @@ class SettingsSchema {
 					'option' => 'dokan_appearance',
 					'field' => 'enable_theme_store_sidebar',
 				],
+            ],
+
+            // Store Page Layout — classic store page only; block themes use the Site Editor.
+            [
+                'id'          => 'store_page_layout_section',
+                'type'        => 'section',
+                'subpage_id'  => 'store',
+                'title'       => esc_html__( 'Store Page Layout', 'dokan-lite' ),
+                'description' => esc_html__( 'Set up the vendor store page for your theme.', 'dokan-lite' ),
+                'display'     => static function () {
+                    return self::uses_classic_store_page();
+                },
+            ],
+            [
+                'id'         => 'store_page_preview',
+                'type'       => 'field',
+                'variant'    => 'info',
+                'section_id' => 'store_page_layout_section',
+                'title'      => esc_html__( 'See your changes on a real store page.', 'dokan-lite' ),
+                'link_title' => esc_html__( 'Preview store page', 'dokan-lite' ),
+                'link_url'   => static function () {
+                    return self::preview_store_url();
+                },
+                'display'    => static function () {
+                    return self::uses_classic_store_page() && '' !== self::preview_store_url();
+                },
+            ],
+            [
+                'id'         => 'store_sidebar_position',
+                'type'       => 'field',
+                'variant'    => 'radio_capsule',
+                'section_id' => 'store_page_layout_section',
+                'title'      => esc_html__( 'Sidebar Position', 'dokan-lite' ),
+                'default'    => 'left',
+                'options'    => [
+                    [
+                        'value' => 'left',
+                        'title' => esc_html__( 'Left', 'dokan-lite' ),
+                    ],
+                    [
+                        'value' => 'right',
+                        'title' => esc_html__( 'Right', 'dokan-lite' ),
+                    ],
+                    [
+                        'value' => 'full',
+                        'title' => esc_html__( 'No Sidebar', 'dokan-lite' ),
+                    ],
+                ],
+                // The Customizer's theme mod, so both screens share one value.
+                'legacy_key' => [
+                    'option' => 'theme_mods_' . get_option( 'stylesheet' ),
+                    'field'  => 'store_layout',
+                ],
+            ],
+            [
+                'id'                 => 'store_hide_product_filter',
+                'type'               => 'field',
+                'variant'            => 'switch',
+                'section_id'         => 'store_page_layout_section',
+                'title'              => esc_html__( 'Hide Product Filter', 'dokan-lite' ),
+                'description'        => esc_html__( 'Hide the product search and sorting on the store page.', 'dokan-lite' ),
+                'default'            => 'off',
+                'enable_state'       => [
+                    'label' => esc_html__( 'Enable', 'dokan-lite' ),
+                    'value' => 'on',
+                ],
+                'disable_state'      => [
+                    'label' => esc_html__( 'Disable', 'dokan-lite' ),
+                    'value' => 'off',
+                ],
+                'legacy_key'         => 'dokan_appearance.store_products.hide_product_filter',
+                'legacy_transformer' => \WeDevs\Dokan\Admin\Settings\Migration\Transformer\HideProductFilterTransformer::class,
             ],
 
             // Vendor Info Visibility

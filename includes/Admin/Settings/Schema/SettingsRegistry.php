@@ -97,6 +97,7 @@ class SettingsRegistry {
      * the cost is paid only here — when the schema is built for the admin
      * UI/REST. The front-end legacy-settings bridge harvests SettingsSchema
      * directly and never reads `options`, so it never invokes these closures.
+     * A closure `display` or `link_url` is resolved the same way.
      *
      * @since 5.2.0
      *
@@ -106,12 +107,21 @@ class SettingsRegistry {
      */
     private function resolve_dynamic_options( array $elements ): array {
         foreach ( $elements as &$element ) {
-            if ( ! isset( $element['options'] ) || ! ( $element['options'] instanceof \Closure ) ) {
-                continue;
+            if ( isset( $element['options'] ) && $element['options'] instanceof \Closure ) {
+                $callback           = $element['options'];
+                $element['options'] = (array) $callback();
             }
 
-            $callback           = $element['options'];
-            $element['options'] = (array) $callback();
+            // Same deferral for a visibility check or link that needs a query.
+            if ( isset( $element['display'] ) && $element['display'] instanceof \Closure ) {
+                $callback           = $element['display'];
+                $element['display'] = (bool) $callback();
+            }
+
+            if ( isset( $element['link_url'] ) && $element['link_url'] instanceof \Closure ) {
+                $callback            = $element['link_url'];
+                $element['link_url'] = (string) $callback();
+            }
         }
         unset( $element );
 

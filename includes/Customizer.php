@@ -69,9 +69,14 @@ class Customizer {
         $wp_customize->add_section(
             'dokan_store',
             [
-                'title'    => __( 'Store Page', 'dokan-lite' ),
-                'priority' => 10,
-                'panel'    => 'dokan',
+                'title'       => __( 'Store Page', 'dokan-lite' ),
+                'priority'    => 10,
+                'panel'       => 'dokan',
+                'description' => sprintf(
+                    /* translators: %s: Dokan Appearance > Store settings URL */
+                    __( 'More store page options are in <a href="%s">Dokan settings</a>.', 'dokan-lite' ),
+                    esc_url( admin_url( 'admin.php?page=dokan-dashboard#/settings?page_id=appearance&subpage_id=store' ) )
+                ),
             ]
         );
 
