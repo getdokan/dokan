@@ -325,7 +325,7 @@ div:has(.dokan-pro-preview-page) > .sticky {
 
 /* The class is doubled to beat the popup's own centered text on phones. */
 .dokan-pro-preview-dialog.dokan-pro-preview-dialog [data-slot="dialog-header"] {
-    gap: 4px !important;
+    gap: 6px !important;
     text-align: start !important;
 }
 
