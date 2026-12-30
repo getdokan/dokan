@@ -318,7 +318,10 @@ div:has(.dokan-pro-preview-page) > [data-testid^="settings-save-"] {
 /* The popup, sized and spaced like DokanModal. The class is doubled to beat plugin-ui's own dialog styles. */
 div.dokan-pro-preview-dialog.dokan-pro-preview-dialog {
     max-width: min(576px, calc(100% - 32px)) !important;
-    max-height: calc(100vh - 32px);
+    // Stays clear of the admin bar, which would cover the close button on a short screen.
+    max-height: calc(
+        100vh - 2 * var(--wp-admin--admin-bar--height, 32px) - 32px
+    );
     padding-bottom: 16px !important;
     overflow-y: auto;
     grid-auto-rows: max-content;
@@ -611,6 +614,8 @@ button.dokan-pro-preview-video {
     )
     > button {
     > span:last-of-type > span:first-child::after {
+        // Browsers that do not know the text for screen readers still show the crown.
+        content: "";
         content: "" / "(Dokan Pro)";
         display: inline-block;
         width: 16px;

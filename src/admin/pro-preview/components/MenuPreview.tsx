@@ -20,6 +20,14 @@ const MenuPreview = () => {
             const url = new URL( window.location.href );
             url.searchParams.delete( QUERY_ARG );
             window.history.replaceState( window.history.state, '', url );
+
+            // Dokan's menu script marked the clicked item as the open page, but the page is the dashboard.
+            document
+                .querySelectorAll( MENU_LINKS )
+                .forEach(
+                    ( link ) =>
+                        link.parentElement?.classList.remove( 'current' )
+                );
         }
 
         const onClick = ( event: MouseEvent ): void => {
