@@ -2,6 +2,8 @@
 
 namespace WeDevs\Dokan\Abilities\Definitions;
 
+use WeDevs\Dokan\Abilities\Support\Ability;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -34,13 +36,11 @@ class VendorStatsGet extends AbstractVendorAbility {
             'label'               => __( 'Get vendor stats', 'dokan-lite' ),
             'description'         => __( 'Get the current vendor\'s available balance and withdrawal summary.', 'dokan-lite' ),
             'category'            => 'dokan',
+            'ability_class'       => Ability::class,
             'input_schema'        => [
                 // No `properties` key: an empty PHP array encodes as `[]`, which MCP clients reject.
                 'type'                 => 'object',
                 'additionalProperties' => false,
-                // Allows the ability to be invoked with no arguments: the Abilities API normalizes a
-                // null input to this default before schema validation (see WP_Ability::normalize_input()).
-                'default'              => [],
             ],
             'output_schema'       => [
                 'type'                 => 'object',

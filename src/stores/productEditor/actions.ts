@@ -219,7 +219,14 @@ export const actions = {
                 }
 
                 if ( productId ) {
-                    const variations = select.getVariations( productId ) || [];
+                    // Only read variations the page already asked for: the selector fetches them, and Lite has no such route.
+                    const hasRequestedVariations = select.hasStartedResolution(
+                        'getVariations',
+                        [ productId ]
+                    );
+                    const variations = hasRequestedVariations
+                        ? select.getVariations( productId ) ?? []
+                        : [];
                     const expandedVariations = variations.filter(
                         ( v: VariationType ) => select.hasForm( v.id )
                     );
@@ -517,7 +524,11 @@ export const actions = {
         };
     },
 
-    reorderVariations: ( productId: number, variations: VariationType[] ) => {
+    reorderVariations: (
+        productId: number,
+        variations: VariationType[],
+        startOrder = 0
+    ) => {
         return async ( { dispatch }: { dispatch: any } ) => {
             // Update the store immediately for instant UI feedback.
             dispatch( actions.setVariations( productId, variations ) );
@@ -529,7 +540,7 @@ export const actions = {
                     data: {
                         update: variations.map( ( v, i ) => ( {
                             id: v.id,
-                            menu_order: i,
+                            menu_order: startOrder + i,
                         } ) ),
                     },
                 } );

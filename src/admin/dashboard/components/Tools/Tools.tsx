@@ -5,6 +5,7 @@ import { applyFilters } from '@wordpress/hooks';
 import HeaderImage from './HeaderImage';
 import InstallationGuide from './sections/InstallationGuide';
 import ClearDokanCaches from './sections/ClearDokanCaches';
+import RunDbUpdater from './sections/RunDbUpdater';
 import { ToolsProps } from './types';
 
 type SectionItem = { id: string; component: React.ComponentType };
@@ -15,6 +16,7 @@ export default function Tools( props: ToolsProps ) {
     // "Clear Dokan Caches" so the free button always stays at the tail.
     const baseSections: Array< SectionItem > = [
         { id: 'create_pages', component: InstallationGuide },
+        { id: 'run_db_updater', component: RunDbUpdater },
         { id: 'clear_dokan_caches', component: ClearDokanCaches },
     ];
 

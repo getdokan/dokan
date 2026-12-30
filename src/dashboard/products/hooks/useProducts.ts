@@ -34,7 +34,7 @@ interface UseProductsReturn {
     updateProductsStatus: (
         productIds: number[],
         status: string
-    ) => Promise< void >;
+    ) => Promise< ProductItem[] >;
 }
 
 export const useProducts = (
@@ -279,9 +279,9 @@ export const useProducts = (
 
     const updateProductsStatus = useCallback(
         async ( productIds: number[], status: string ) => {
-            await Promise.all(
+            return await Promise.all(
                 productIds.map( ( id ) =>
-                    apiFetch( {
+                    apiFetch< ProductItem >( {
                         path: `/dokan/v1/products/${ id }`,
                         method: 'PUT',
                         data: { status },

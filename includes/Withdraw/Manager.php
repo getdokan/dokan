@@ -37,15 +37,17 @@ class Manager {
         $all_withdraw_charges = dokan_withdraw_get_method_charges();
         $charge_data = $all_withdraw_charges[ $method ];
 
-        if ( empty( $amount ) ) {
+        // A zero amount is formatted as "0.00", which empty() does not catch.
+        if ( empty( $amount ) || ( is_numeric( $amount ) && 0.0 === (float) $amount ) ) {
             return new WP_Error( 'dokan_withdraw_empty', __( 'Withdraw amount required ', 'dokan-lite' ) );
         }
 
-        // Compare in integer cents so an exact-balance withdrawal is not rejected by IEEE-754 drift.
-        $balance_cents = (int) round( (float) $balance * 100 );
-        $amount_cents  = (int) round( (float) $amount * 100 );
+        // Compare in whole cents so an exact-balance withdrawal is not rejected by IEEE-754 drift; kept as floats because an (int) cast wraps a huge amount negative.
+        $balance_cents = round( (float) $balance * 100 );
+        $amount_cents  = round( (float) $amount * 100 );
 
-        if ( $amount_cents > $balance_cents ) {
+        // An amount beyond the float range is formatted as "inf", which reads as 0 cents, so it is refused here as well.
+        if ( ! is_numeric( $amount ) || $amount_cents > $balance_cents ) {
             return new WP_Error( 'dokan_withdraw_not_enough_balance', __( 'You don\'t have enough balance for this request', 'dokan-lite' ) );
         }
 

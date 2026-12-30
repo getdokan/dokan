@@ -7,6 +7,14 @@ import { useEffect } from '@wordpress/element';
 import { setLocaleData } from '@wordpress/i18n';
 import { getTranslatedStrings } from '@src/utilities/getTranslatedStrings';
 import { DokanAdminRoute } from './Dashboard';
+import { useAdminNotices } from '../pages/dashboard/hooks/useAdminNotices';
+
+// Only the dashboard home lists the notices; every route follows them (fetched again on each route), so a running data update toasts wherever the admin is.
+const NoticeToasts = () => {
+    useAdminNotices( { scope: 'global', autoSlide: false } );
+
+    return null;
+};
 
 const Layout = ( {
     children,
@@ -33,6 +41,7 @@ const Layout = ( {
                 </div>
                 <PluginArea scope={ 'dokan-admin-dashboard-' + route.id } />
             </ThemeProvider>
+            <NoticeToasts key={ route.id } />
             <DokanToaster />
         </SlotFillProvider>
     );

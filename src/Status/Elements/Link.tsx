@@ -1,16 +1,14 @@
 import { StatusElement } from '../Status';
-import SettingsParser from '../SettingsParser';
-import { RawHTML } from '@wordpress/element';
 
+// self-start: in the section's column the link would stretch, so its click area and focus ring spanned the whole row.
 const Link = ( { element }: { element: StatusElement } ) => {
     return (
         <a
-            data-hook={ element.hook_key }
-            href={ element?.url }
-            title={ element?.title_text }
-            className="!text-xs leading-4 font-medium underline !text-[#7047EB]"
+            data-hook={ element.id }
+            href={ element.url }
+            className="self-start !text-xs leading-4 font-medium underline !text-[#7047EB]"
         >
-            <RawHTML>{ element.title }</RawHTML>
+            { element.title }
         </a>
     );
 };

@@ -123,16 +123,16 @@ $next_text        = \WeDevs\Dokan\Blocks\Styles::text( $card['next_text'], __( '
                                                 <?php
                                                     printf(
                                                         // translators: 1) seller rating
-                                                        esc_attr__( 'Rated %s out of 5', 'dokan-lite' ), esc_html( number_format_i18n( $store_rating['rating'] ) )
+                                                        esc_attr__( 'Rated %s out of 5', 'dokan-lite' ), esc_html( number_format_i18n( $store_rating['rating'], 2 ) )
                                                     );
                                                 ?>
                                                 ">
                                                 <?php echo wp_kses_post( dokan_generate_ratings( $store_rating['rating'], 5 ) ); ?>
                                                 <p class="rating">
                                                     <?php
-                                                    echo esc_html(
+                                                    printf(
                                                         // translators: 1) seller rating
-                                                        sprintf( __( '%s out of 5', 'dokan-lite' ), number_format_i18n( $store_rating['rating'] ) )
+                                                        esc_html__( '%s out of 5', 'dokan-lite' ), esc_html( number_format_i18n( $store_rating['rating'], 2 ) )
                                                     );
                                                     ?>
                                                 </p>
@@ -219,7 +219,19 @@ $next_text        = \WeDevs\Dokan\Blocks\Styles::text( $card['next_text'], __( '
                     $pagination_links .= "</li>\n</ul>\n";
                     $pagination_links .= '</div>';
 
-                    echo wp_kses_post( $pagination_links );
+                    // The links repeat the request's query string, so square brackets in them are percent-encoded to stay plain text.
+                    $pagination_links = strtr(
+                        wp_kses_post( $pagination_links ),
+                        [
+                            '['     => '%5B',
+                            ']'     => '%5D',
+                            // The same brackets as HTML entities, which WordPress turns back into brackets.
+                            '&#91;' => '%5B',
+                            '&#93;' => '%5D',
+                        ]
+                    );
+
+                    echo $pagination_links; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by wp_kses_post() above.
                 }
 
                 echo '</div>';

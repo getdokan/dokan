@@ -27,6 +27,7 @@ export interface AdminNoticeAction {
     loading_text?: string;
     completed_text?: string;
     reload?: boolean;
+    refresh?: boolean;
 }
 
 export interface TodoData {
@@ -167,6 +168,8 @@ export interface AdminNotice {
         [ key: string ]: any;
     };
     priority?: number;
+    toast?: string;
+    refresh_interval?: number;
 }
 
 export type AdminNoticesData = AdminNotice[];

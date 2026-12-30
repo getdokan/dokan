@@ -96,6 +96,9 @@ class PayloadResolver {
 
             if ( is_numeric( $data[ $key ] ) ) {
                 $data[ $key ] = (int) $data[ $key ];
+            } elseif ( $data[ $key ] === '' && in_array( $key, Elements::UNLIMITED_WHEN_BLANK, true ) ) {
+                // Without this, clearing the field would keep the old limit.
+                $data[ $key ] = -1;
             } elseif ( $data[ $key ] === '' || $data[ $key ] === null ) {
                 unset( $data[ $key ] );
             }

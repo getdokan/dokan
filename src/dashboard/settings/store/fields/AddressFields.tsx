@@ -1,6 +1,13 @@
+import { useMemo } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { useSettings, Input, type SettingsElement } from '@wedevs/plugin-ui';
-import { fieldKeyOf, useCountries } from './shared';
+import { decodeEntities } from '@wordpress/html-entities';
+import {
+    useSettings,
+    Input,
+    SmartSelect,
+    type SettingsElement,
+} from '@wedevs/plugin-ui';
+import { RequiredBadge, fieldKeyOf, useCountries } from './shared';
 
 type AddressValue = {
     street_1: string;
@@ -50,11 +57,16 @@ const TEXT_PARTS: Array< {
     },
 ];
 
-// Text subfields render through plugin-ui's <Input> so they match the default
-// text fields (e.g. Store Name); only the native country/state selects keep a
-// hand-styled class.
-const selectClass =
-    'w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:border-dokan-btn focus:outline-none';
+const smartSelectClass = 'w-full bg-white font-normal text-gray-900';
+
+const DEFAULT_PART_ORDER: Array< keyof AddressValue > = [
+    'street_1',
+    'street_2',
+    'city',
+    'zip',
+    'country',
+    'state',
+];
 
 // `vendor_address` variant — the six legacy address subkeys with a WC-backed
 // country → state cascade (falls back to free text when the country list is
@@ -62,6 +74,18 @@ const selectClass =
 const AddressFields = ( { element }: { element: SettingsElement } ) => {
     const { updateValue } = useSettings();
     const fieldKey = fieldKeyOf( element );
+    // Only the setup wizard sends these options.
+    const requiredParts: Array< keyof AddressValue > = Array.isArray(
+        element.required_parts
+    )
+        ? ( element.required_parts as Array< keyof AddressValue > )
+        : [];
+    const statelessCountries: string[] = Array.isArray(
+        element.stateless_countries
+    )
+        ? ( element.stateless_countries as string[] )
+        : [];
+    const allowedCountries = element.allowed_countries as string[] | undefined;
     const value: AddressValue = {
         ...EMPTY_ADDRESS,
         ...( ( element.value as Partial< AddressValue > ) || {} ),
@@ -79,105 +103,192 @@ const AddressFields = ( { element }: { element: SettingsElement } ) => {
         updateValue( fieldKey, next );
     };
 
-    const selectedCountry = countries.find(
-        ( country ) => country.code === value.country
+    // Memoized because the field renders on every key press.
+    const countryOptions = useMemo(
+        () =>
+            countries
+                .filter(
+                    ( country ) =>
+                        ! allowedCountries ||
+                        allowedCountries.includes( country.code )
+                )
+                .map( ( country ) => ( {
+                    value: country.code,
+                    label: country.name,
+                } ) ),
+        [ countries, allowedCountries ]
     );
-    const states = selectedCountry?.states || [];
+    const selectedCountry = useMemo(
+        () => countries.find( ( country ) => country.code === value.country ),
+        [ countries, value.country ]
+    );
+    const stateOptions = useMemo(
+        () =>
+            ( selectedCountry?.states || [] ).map( ( state ) => ( {
+                value: state.code,
+                label: state.name,
+            } ) ),
+        [ selectedCountry ]
+    );
+
+    // Same rule as SetupWizardSchema::validate_address().
+    const stateIsRequired =
+        !! value.country && ! statelessCountries.includes( value.country );
+
+    const isRequired = ( part: keyof AddressValue ) =>
+        requiredParts.includes( part ) &&
+        ( 'state' !== part || stateIsRequired );
+
+    // The marketplace may have stopped selling to the saved country.
+    const countryNotAllowed =
+        !! value.country &&
+        !! allowedCountries &&
+        ! allowedCountries.includes( value.country );
+    // The server returns one error for the whole address, so find the parts it is about.
+    const missingParts = requiredParts.filter(
+        ( part ) =>
+            isRequired( part ) &&
+            ( ! value[ part ] || ( 'country' === part && countryNotAllowed ) )
+    );
+
+    const partLabel = ( label: string, part: keyof AddressValue ) => (
+        <span className="flex items-center gap-1">
+            { label }
+            { isRequired( part ) && <RequiredBadge /> }
+        </span>
+    );
+
+    const partError = ( part: keyof AddressValue ) =>
+        !! element.validationError && missingParts.includes( part ) ? (
+            <span className="text-xs font-normal text-red-500" role="alert">
+                { __( 'This field is required', 'dokan-lite' ) }
+            </span>
+        ) : null;
+
+    const declaredOrder = Array.isArray( element.part_order )
+        ? ( element.part_order as Array< keyof AddressValue > ).filter(
+              ( part ) => DEFAULT_PART_ORDER.includes( part )
+          )
+        : [];
+    const partOrder = declaredOrder.length ? declaredOrder : DEFAULT_PART_ORDER;
+
+    const renderTextPart = ( part: keyof AddressValue ) => {
+        const config = TEXT_PARTS.find( ( entry ) => entry.part === part );
+
+        if ( ! config ) {
+            return null;
+        }
+
+        return (
+            <label
+                key={ part }
+                htmlFor={ `${ fieldKey }-${ part }` }
+                className="flex flex-col gap-1.5 text-sm font-medium text-gray-700"
+            >
+                { partLabel( config.label, part ) }
+                <Input
+                    id={ `${ fieldKey }-${ part }` }
+                    placeholder={ config.placeholder }
+                    value={ value[ part ] }
+                    onChange={ ( event ) => update( part, event.target.value ) }
+                />
+                { partError( part ) }
+            </label>
+        );
+    };
+
+    // Falls back to a text input when there are no options.
+    const renderSelectPart = (
+        part: 'country' | 'state',
+        options: Array< { value: string; label: string } >,
+        labels: {
+            title: string;
+            placeholder: string;
+            searchPlaceholder: string;
+            emptyMessage: string;
+            fallbackPlaceholder: string;
+        }
+    ) => (
+        <div
+            key={ part }
+            data-testid={ `dokan-address-${ part }` }
+            className="flex flex-col gap-1.5 text-sm font-medium text-gray-700"
+        >
+            { partLabel( labels.title, part ) }
+            { options.length ? (
+                <SmartSelect
+                    options={ options }
+                    value={
+                        'country' === part && countryNotAllowed
+                            ? ''
+                            : value[ part ]
+                    }
+                    onValueChange={ ( selected: string ) =>
+                        update( part, selected )
+                    }
+                    placeholder={ labels.placeholder }
+                    searchPlaceholder={ labels.searchPlaceholder }
+                    emptyMessage={ labels.emptyMessage }
+                    showClear
+                    className={ smartSelectClass }
+                />
+            ) : (
+                <Input
+                    id={ `${ fieldKey }-${ part }` }
+                    placeholder={ labels.fallbackPlaceholder }
+                    value={ value[ part ] }
+                    onChange={ ( event ) => update( part, event.target.value ) }
+                />
+            ) }
+            { partError( part ) }
+        </div>
+    );
+
+    const renderCountry = () =>
+        renderSelectPart( 'country', countryOptions, {
+            title: __( 'Country', 'dokan-lite' ),
+            placeholder: __( 'Select a country', 'dokan-lite' ),
+            searchPlaceholder: __( 'Search country', 'dokan-lite' ),
+            emptyMessage: __( 'No countries found.', 'dokan-lite' ),
+            fallbackPlaceholder: __( 'Country code', 'dokan-lite' ),
+        } );
+
+    const renderState = () =>
+        renderSelectPart( 'state', stateOptions, {
+            title: __( 'State', 'dokan-lite' ),
+            placeholder: __( 'Select a state', 'dokan-lite' ),
+            searchPlaceholder: __( 'Search state', 'dokan-lite' ),
+            emptyMessage: __( 'No states found.', 'dokan-lite' ),
+            fallbackPlaceholder: __( 'State', 'dokan-lite' ),
+        } );
+
+    const gridClass =
+        1 === element.part_columns
+            ? 'grid grid-cols-1 gap-4'
+            : 'grid grid-cols-1 gap-3 sm:grid-cols-2';
 
     return (
         <div className="dokan-vendor-address-field flex w-full flex-col gap-3 p-4">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                { TEXT_PARTS.map( ( { part, label, placeholder } ) => (
-                    <label
-                        key={ part }
-                        htmlFor={ `${ fieldKey }-${ part }` }
-                        className="flex flex-col gap-1 text-xs text-gray-600"
-                    >
-                        { label }
-                        <Input
-                            id={ `${ fieldKey }-${ part }` }
-                            placeholder={ placeholder }
-                            value={ value[ part ] }
-                            onChange={ ( event ) =>
-                                update( part, event.target.value )
-                            }
-                        />
-                    </label>
-                ) ) }
-
-                <label
-                    htmlFor={ `${ fieldKey }-country` }
-                    className="flex flex-col gap-1 text-xs text-gray-600"
-                >
-                    { __( 'Country', 'dokan-lite' ) }
-                    { countries.length ? (
-                        <select
-                            id={ `${ fieldKey }-country` }
-                            className={ selectClass }
-                            value={ value.country }
-                            onChange={ ( event ) =>
-                                update( 'country', event.target.value )
-                            }
-                        >
-                            <option value="">
-                                { __( 'Select a country…', 'dokan-lite' ) }
-                            </option>
-                            { countries.map( ( country ) => (
-                                <option
-                                    key={ country.code }
-                                    value={ country.code }
-                                >
-                                    { country.name }
-                                </option>
-                            ) ) }
-                        </select>
-                    ) : (
-                        <Input
-                            id={ `${ fieldKey }-country` }
-                            placeholder={ __( 'Country code', 'dokan-lite' ) }
-                            value={ value.country }
-                            onChange={ ( event ) =>
-                                update( 'country', event.target.value )
-                            }
-                        />
-                    ) }
-                </label>
-
-                <label
-                    htmlFor={ `${ fieldKey }-state` }
-                    className="flex flex-col gap-1 text-xs text-gray-600"
-                >
-                    { __( 'State', 'dokan-lite' ) }
-                    { states.length ? (
-                        <select
-                            id={ `${ fieldKey }-state` }
-                            className={ selectClass }
-                            value={ value.state }
-                            onChange={ ( event ) =>
-                                update( 'state', event.target.value )
-                            }
-                        >
-                            <option value="">
-                                { __( 'Select a state…', 'dokan-lite' ) }
-                            </option>
-                            { states.map( ( state ) => (
-                                <option key={ state.code } value={ state.code }>
-                                    { state.name }
-                                </option>
-                            ) ) }
-                        </select>
-                    ) : (
-                        <Input
-                            id={ `${ fieldKey }-state` }
-                            placeholder={ __( 'State', 'dokan-lite' ) }
-                            value={ value.state }
-                            onChange={ ( event ) =>
-                                update( 'state', event.target.value )
-                            }
-                        />
-                    ) }
-                </label>
+            <div className={ gridClass }>
+                { partOrder.map( ( part ) => {
+                    if ( 'country' === part ) {
+                        return renderCountry();
+                    }
+                    if ( 'state' === part ) {
+                        return renderState();
+                    }
+                    return renderTextPart( part );
+                } ) }
             </div>
+
+            { element.validationError && ! missingParts.length && (
+                <p
+                    className="m-0 text-sm whitespace-pre-line text-red-500"
+                    role="alert"
+                >
+                    { decodeEntities( element.validationError ) }
+                </p>
+            ) }
         </div>
     );
 };

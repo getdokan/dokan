@@ -13,8 +13,11 @@ class CommonServiceProvider extends BaseServiceProvider {
 	protected $services = [
         \WeDevs\Dokan\Withdraw\Hooks::class,
         \WeDevs\Dokan\Product\Hooks::class,
+        \WeDevs\Dokan\Product\VariableProduct\Hooks::class,
+        \WeDevs\Dokan\Product\VariableProduct\Ajax::class,
         \WeDevs\Dokan\ProductCategory\Hooks::class,
         \WeDevs\Dokan\Upgrade\Hooks::class,
+        \WeDevs\Dokan\Install\Hooks::class,
         \WeDevs\Dokan\Vendor\Hooks::class,
         \WeDevs\Dokan\Vendor\UserSwitch::class,
         \WeDevs\Dokan\CacheInvalidate::class,

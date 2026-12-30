@@ -3,6 +3,7 @@ const entryPoints = {
     'dokan-tailwind': './src/base-tailwind.css',
 
     frontend: './src/dashboard/index.tsx',
+    'vendor-setup-wizard': './src/vendor-dashboard/setup-wizard/index.tsx',
     'dokan-admin-dashboard': './src/admin/dashboard/index.tsx',
     'dokan-admin-switching': './src/admin/panel-switcher/index.tsx',
     'dokan-admin-panel-header': './src/admin/header/index.tsx',
@@ -29,6 +30,7 @@ const entryPoints = {
         './assets/src/js/withdraw.js',
         './assets/src/js/dokan-daterangepicker.js',
     ],
+    'dokan-product-variation': './assets/src/js/product-variation.js',
     'login-form-popup': './assets/src/js/login-form-popup.js',
     'dokan-maps-compat': './assets/src/js/dokan-maps-compat.js',
     'dokan-admin': './assets/src/js/admin.js',

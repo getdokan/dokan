@@ -18,7 +18,6 @@ class OrdersSummaryGetTest extends DokanTestCase {
 
         $this->assertSame( 'dokan/orders-summary-get', OrdersSummaryGet::get_name() );
         $this->assertSame( 'dokan', $args['category'] );
-        $this->assertSame( [], $args['input_schema']['default'] );
         $this->assertTrue( $args['meta']['annotations']['readonly'] );
         $this->assertTrue( is_callable( $args['permission_callback'] ) );
     }
