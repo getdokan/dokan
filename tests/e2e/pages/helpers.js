@@ -767,9 +767,9 @@ module.exports = {
         I.checkOption(locator.EnableStripe);
         I.checkOption(locator.ConnectOnTestMode);
         I.uncheckOption(locator.EnableStripeCheckOut);
-        I.fillField(locator.StripeSecretKey,'sk_test_DoMOe1KGxXxEqDi0DWqRqggp00zHAkctNi');
-        I.fillField(locator.StripePublicKey,'pk_test_Hg1UlS12grPn9EMWCj3j9qng00VYJ7sx4w');
-        I.fillField(locator.StripeClientId,'ca_GNk3MaeyPFft911y4ruiyZeZirFMsSl5');
+        I.fillField(locator.StripeSecretKey, process.env.STRIPE_SECRET_KEY);
+        I.fillField(locator.StripePublicKey, process.env.STRIPE_PUBLIC_KEY);
+        I.fillField(locator.StripeClientId, process.env.STRIPE_CLIENT_ID);
         I.click('Save changes');
 	        I.click('Dokan');
 	        I.wait(3);
