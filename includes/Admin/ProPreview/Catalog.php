@@ -466,15 +466,16 @@ class Catalog {
      * @return array<int, array<string, mixed>>
      */
     protected static function shipment_preview(): array {
-        $providers = [];
-
-        foreach ( [ 'DHL', 'DPD', 'FedEx', 'UPS', 'USPS' ] as $provider ) {
-            $providers[] = self::switch_field( $provider, '', true );
-        }
-
-        foreach ( [ 'Australia Post', 'Canada Post', 'Royal Mail' ] as $provider ) {
-            $providers[] = self::switch_field( $provider, '', false );
-        }
+        $providers = [
+            self::switch_field( 'DHL', '', true ),
+            self::switch_field( 'DPD', '', true ),
+            self::switch_field( 'FedEx', '', true ),
+            self::switch_field( 'UPS', '', true ),
+            self::switch_field( 'USPS', '', true ),
+            self::switch_field( 'Australia Post', '', false ),
+            self::switch_field( 'Canada Post', '', false ),
+            self::switch_field( 'Royal Mail', '', false ),
+        ];
 
         return self::build_preview(
             'shipment',

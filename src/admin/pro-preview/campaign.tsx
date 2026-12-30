@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+import { Button } from '@wedevs/plugin-ui';
 import { campaign, linkOnHover, prefersReducedMotion } from './config';
 
 type IconState = { step: number; icon: number };
@@ -264,21 +265,29 @@ export const campaignText = ( text: string ): string =>
           )
         : text;
 
-export const UpgradeButtonText = ( {
-    text,
+// Opens the upgrade page in a new tab. `start` is the campaign icon it begins with.
+export const UpgradeButton = ( {
+    url,
     start,
 }: {
-    text: string;
+    url: string;
     start?: number;
-} ) =>
-    campaign ? (
-        <span className="dokan-pro-preview-campaign-button">
-            <CampaignIcon start={ start } />
-            { campaignText( text ) }
-        </span>
-    ) : (
-        <>{ text }</>
+} ) => {
+    const text = campaignText( __( 'Upgrade to Pro', 'dokan-lite' ) );
+
+    return (
+        <Button onClick={ () => window.open( url, '_blank', 'noopener' ) }>
+            { campaign ? (
+                <span className="dokan-pro-preview-campaign-button">
+                    <CampaignIcon start={ start } />
+                    { text }
+                </span>
+            ) : (
+                text
+            ) }
+        </Button>
     );
+};
 
 export const CampaignNote = () =>
     campaign ? (

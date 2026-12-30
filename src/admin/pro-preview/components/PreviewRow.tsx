@@ -1,45 +1,7 @@
 import { useEffect, useRef, useState } from '@wordpress/element';
-import { __ } from '@wordpress/i18n';
-import CampaignIcon, { campaignText } from '../campaign';
-import { campaign, linkOnHover } from '../config';
 import type { PreviewElement } from '../types';
-import { CrownIcon } from './Icons';
 import PreviewDialog from './PreviewDialog';
-
-// The link on a row. During a campaign it also shows the offer.
-export const RowLink = ( {
-    title,
-    onClick,
-}: {
-    title: string;
-    onClick: () => void;
-} ) => {
-    const text = campaignText( __( 'Available in Dokan Pro', 'dokan-lite' ) );
-
-    return (
-        <button
-            type="button"
-            className={
-                'dokan-pro-preview-link' +
-                ( campaign ? ' has-campaign' : '' ) +
-                ( linkOnHover ? ' on-hover' : '' )
-            }
-            aria-haspopup="dialog"
-            aria-label={ `${ text }: ${ title }` }
-            onClick={ onClick }
-        >
-            <span className="dokan-pro-preview-link-offer">
-                { campaign && <CampaignIcon row /> }
-                <span>
-                    { text }
-                    <span className="dokan-pro-preview-arrow" aria-hidden>
-                        →
-                    </span>
-                </span>
-            </span>
-        </button>
-    );
-};
+import { RowLink, RowText } from './RowParts';
 
 // The icon moves four times. It starts when the row comes into view, because many rows sit low on the page.
 const RowIcon = ( { src }: { src: string } ) => {
@@ -79,19 +41,12 @@ const RowIcon = ( { src }: { src: string } ) => {
 // A Pro module, shown as a row in the place its settings have in Dokan Pro.
 const PreviewRow = ( { element }: { element: PreviewElement } ) => {
     const [ open, setOpen ] = useState( false );
-    const methods = element.methods || [];
+    const { methods } = element;
 
     return (
         <div className="dokan-pro-preview" id={ element.id }>
             { element.image_url && <RowIcon src={ element.image_url } /> }
-            <div className="dokan-pro-preview-text">
-                <span className="dokan-pro-preview-title">
-                    { element.title }
-                    <CrownIcon />
-                </span>
-                <span className="dokan-pro-preview-description">
-                    { element.description }
-                </span>
+            <RowText element={ element }>
                 { methods.length > 0 && (
                     <span className="dokan-pro-preview-methods">
                         { methods.map( ( method, index ) => (
@@ -109,7 +64,7 @@ const PreviewRow = ( { element }: { element: PreviewElement } ) => {
                         ) ) }
                     </span>
                 ) }
-            </div>
+            </RowText>
             <RowLink
                 title={ element.title }
                 onClick={ () => setOpen( true ) }

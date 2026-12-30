@@ -252,31 +252,27 @@ class Hooks implements Hookable {
             $field['preview_elements'] = $feature['preview'];
         }
 
-        $elements = [];
-        $group    = [
-            'id'         => 'pro_preview_group_' . $id,
-            'type'       => 'fieldgroup',
-            'section_id' => $feature['section_id'] ?? 'pro_preview_section_' . $id,
+        $section_id              = $feature['section_id'] ?? 'pro_preview_section_' . $id;
+        $field['field_group_id'] = 'pro_preview_group_' . $id;
+
+        $elements = [
+            [
+                'id'         => $field['field_group_id'],
+                'type'       => 'fieldgroup',
+                'section_id' => $section_id,
+            ],
+            $field,
         ];
 
         if ( isset( $feature['subpage_id'] ) ) {
             $section = [
-                'id'         => 'pro_preview_section_' . $id,
+                'id'         => $section_id,
                 'type'       => 'section',
                 'subpage_id' => $feature['subpage_id'],
             ];
 
-            if ( isset( $feature['priority'] ) ) {
-                $section['priority'] = $feature['priority'];
-            }
-
-            $elements[] = $section;
+            array_unshift( $elements, $section + wp_array_slice_assoc( $feature, [ 'priority' ] ) );
         }
-
-        $field['field_group_id'] = $group['id'];
-
-        $elements[] = $group;
-        $elements[] = $field;
 
         return $elements;
     }
@@ -296,7 +292,6 @@ class Hooks implements Hookable {
         $images = DOKAN_PLUGIN_ASSEST . '/images/pro-preview/';
 
         return [
-            'feature_id'   => $id,
             'title'        => $item['title'],
             'description'  => $item['description'],
             'plan'         => $item['plan'],

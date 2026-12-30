@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Button } from '@wedevs/plugin-ui';
-import { CampaignNote, UpgradeButtonText } from '../campaign';
+import { CampaignNote, UpgradeButton } from '../campaign';
 import type { PreviewElement } from '../types';
 import { CheckList, PlanLine } from './Icons';
 import PreviewBackground from './PreviewBackground';
@@ -71,7 +71,7 @@ const PreviewPage = ( { element }: { element: PreviewElement } ) => {
                 <p className="dokan-pro-preview-card-text">
                     { element.description }
                 </p>
-                <CheckList items={ element.points || [] } />
+                <CheckList items={ element.points } />
                 <PlanLine plan={ element.plan } />
                 <div className="dokan-pro-preview-card-actions">
                     <Button
@@ -82,19 +82,7 @@ const PreviewPage = ( { element }: { element: PreviewElement } ) => {
                     >
                         { __( 'See all Pro features', 'dokan-lite' ) }
                     </Button>
-                    <Button
-                        onClick={ () =>
-                            window.open(
-                                element.upgrade_url,
-                                '_blank',
-                                'noopener'
-                            )
-                        }
-                    >
-                        <UpgradeButtonText
-                            text={ __( 'Upgrade to Pro', 'dokan-lite' ) }
-                        />
-                    </Button>
+                    <UpgradeButton url={ element.upgrade_url } />
                 </div>
                 <CampaignNote />
             </section>

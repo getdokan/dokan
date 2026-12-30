@@ -49,7 +49,7 @@ const Video = ( { video, title }: { video: PreviewVideo; title: string } ) => {
     );
 };
 
-// The file loads once. Each round shows it under a new local address, which makes the browser play it from the start.
+// The file loads once each time the animation is shown. Each round shows it under a new local address, which makes the browser play it from the start.
 const Animation = ( { animation }: { animation: PreviewAnimation } ) => {
     const [ src, setSrc ] = useState(
         () => animation.src + '?run=' + Date.now()
@@ -108,32 +108,20 @@ type Props = {
     restartKey?: number;
 };
 
-export const hasMedia = ( feature: Props[ 'feature' ] ): boolean =>
-    Boolean( feature.video || feature.animation || feature.picture );
-
 // A video, animation or picture inside the frame with the moving light.
 const PreviewMedia = ( { feature, restartKey }: Props ) => {
-    if ( ! hasMedia( feature ) ) {
-        return null;
+    const { title, video, animation, picture } = feature;
+    let media = (
+        <img className="dokan-pro-preview-picture" src={ picture } alt="" />
+    );
+
+    if ( video ) {
+        media = <Video video={ video } title={ title } />;
+    } else if ( animation ) {
+        media = <Animation key={ restartKey } animation={ animation } />;
     }
 
-    return (
-        <div className="dokan-pro-preview-media">
-            { feature.video && (
-                <Video video={ feature.video } title={ feature.title } />
-            ) }
-            { ! feature.video && feature.animation && (
-                <Animation key={ restartKey } animation={ feature.animation } />
-            ) }
-            { ! feature.video && ! feature.animation && feature.picture && (
-                <img
-                    className="dokan-pro-preview-picture"
-                    src={ feature.picture }
-                    alt=""
-                />
-            ) }
-        </div>
-    );
+    return <div className="dokan-pro-preview-media">{ media }</div>;
 };
 
 export default PreviewMedia;

@@ -1,7 +1,7 @@
 import { createRoot } from '@wordpress/element';
 import { addFilter } from '@wordpress/hooks';
 import domReady from '@wordpress/dom-ready';
-import { ThemeProvider, type SettingsElement } from '@wedevs/plugin-ui';
+import { ThemeProvider } from '@wedevs/plugin-ui';
 import config from './config';
 import type { PreviewElement } from './types';
 import ColorCustomizerPreview from './components/ColorCustomizerPreview';
@@ -20,46 +20,25 @@ import './style.scss';
  * variant sent by `Admin\ProPreview\Hooks` is drawn by one component below.
  */
 
-// A Pro module, in the place its settings have in Dokan Pro.
-addFilter(
-    'dokan_settings_pro_preview_row_field',
-    'dokan-lite/pro-preview-row',
-    ( _defaultComponent: React.ReactNode, element: PreviewElement ) => (
-        <PreviewRow element={ element } />
-    )
-);
+const variants = {
+    // A Pro module, in the place its settings have in Dokan Pro.
+    row: PreviewRow,
+    // One Pro setting on a free page.
+    setting: PreviewSetting,
+    // A page only Dokan Pro has.
+    page: PreviewPage,
+    // Two rows that only appear inside the background of a preview page.
+    color_customizer: ColorCustomizerPreview,
+    action: PreviewAction,
+};
 
-// One Pro setting on a free page.
-addFilter(
-    'dokan_settings_pro_preview_setting_field',
-    'dokan-lite/pro-preview-setting',
-    ( _defaultComponent: React.ReactNode, element: PreviewElement ) => (
-        <PreviewSetting element={ element } />
-    )
-);
-
-// A page only Dokan Pro has.
-addFilter(
-    'dokan_settings_pro_preview_page_field',
-    'dokan-lite/pro-preview-page',
-    ( _defaultComponent: React.ReactNode, element: PreviewElement ) => (
-        <PreviewPage element={ element } />
-    )
-);
-
-// Two rows that only appear inside the background of a preview page.
-addFilter(
-    'dokan_settings_pro_preview_color_customizer_field',
-    'dokan-lite/pro-preview-color-customizer',
-    ( _defaultComponent: React.ReactNode, element: SettingsElement ) => (
-        <ColorCustomizerPreview element={ element } />
-    )
-);
-addFilter(
-    'dokan_settings_pro_preview_action_field',
-    'dokan-lite/pro-preview-action',
-    ( _defaultComponent: React.ReactNode, element: SettingsElement ) => (
-        <PreviewAction element={ element } />
+Object.entries( variants ).forEach( ( [ variant, Component ] ) =>
+    addFilter(
+        `dokan_settings_pro_preview_${ variant }_field`,
+        `dokan-lite/pro-preview-${ variant }`,
+        ( _defaultComponent: React.ReactNode, element: PreviewElement ) => (
+            <Component element={ element } />
+        )
     )
 );
 

@@ -1,3 +1,4 @@
+import { useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import {
     Button,
@@ -8,10 +9,10 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@wedevs/plugin-ui';
-import { CampaignNote, getOpenedIcon, UpgradeButtonText } from '../campaign';
+import { CampaignNote, getOpenedIcon, UpgradeButton } from '../campaign';
 import type { PreviewFeature } from '../types';
 import { CheckList, DocsLink, PlanLine } from './Icons';
-import PreviewMedia, { hasMedia } from './PreviewMedia';
+import PreviewMedia from './PreviewMedia';
 
 type Props = {
     feature: PreviewFeature;
@@ -21,26 +22,15 @@ type Props = {
 
 // The popup every row, greyed setting and menu item opens. It only shows what it is given.
 const PreviewDialog = ( { feature, open, onOpenChange }: Props ) => {
-    const methods = feature.methods || [];
-    const points = feature.points || [];
-    // Without a video the first control is the docs link, so focus starts on the buttons instead.
-    const initialFocus = feature.video
-        ? {}
-        : {
-              initialFocus: () =>
-                  document.querySelector< HTMLElement >(
-                      '.dokan-pro-preview-dialog [data-slot="dialog-footer"] button'
-                  ),
-          };
+    const { methods, points } = feature;
+    const cancel = useRef< HTMLButtonElement >( null );
 
     return (
-        <Dialog open={ open } onOpenChange={ ( next ) => onOpenChange( next ) }>
+        <Dialog open={ open } onOpenChange={ onOpenChange }>
             <DialogContent
-                className={
-                    'dokan-pro-preview-dialog' +
-                    ( hasMedia( feature ) ? '' : ' is-plain' )
-                }
-                { ...initialFocus }
+                className="dokan-pro-preview-dialog"
+                // Without a video the first control is the docs link, so focus starts on the buttons instead.
+                initialFocus={ feature.video ? undefined : cancel }
             >
                 <PreviewMedia feature={ feature } />
                 <DialogHeader>
@@ -90,25 +80,16 @@ const PreviewDialog = ( { feature, open, onOpenChange }: Props ) => {
                 <PlanLine plan={ feature.plan } />
                 <DialogFooter>
                     <Button
+                        ref={ cancel }
                         variant="outline"
                         onClick={ () => onOpenChange( false ) }
                     >
                         { __( 'Not now', 'dokan-lite' ) }
                     </Button>
-                    <Button
-                        onClick={ () =>
-                            window.open(
-                                feature.upgrade_url,
-                                '_blank',
-                                'noopener'
-                            )
-                        }
-                    >
-                        <UpgradeButtonText
-                            text={ __( 'Upgrade to Pro', 'dokan-lite' ) }
-                            start={ getOpenedIcon() }
-                        />
-                    </Button>
+                    <UpgradeButton
+                        url={ feature.upgrade_url }
+                        start={ getOpenedIcon() }
+                    />
                 </DialogFooter>
                 <CampaignNote />
             </DialogContent>

@@ -1,10 +1,9 @@
 import { useState } from '@wordpress/element';
 import { ButtonToggleGroup } from '@wedevs/plugin-ui';
 import type { PreviewElement } from '../types';
-import { CrownIcon } from './Icons';
 import Inert from './Inert';
 import PreviewDialog from './PreviewDialog';
-import { RowLink } from './PreviewRow';
+import { RowLink, RowText } from './RowParts';
 
 // One Pro setting, greyed out in its usual place. Its control is the real component, but nothing can reach it.
 const PreviewSetting = ( { element }: { element: PreviewElement } ) => {
@@ -19,15 +18,7 @@ const PreviewSetting = ( { element }: { element: PreviewElement } ) => {
             className="dokan-pro-preview dokan-pro-preview-setting"
             id={ element.id }
         >
-            <div className="dokan-pro-preview-text">
-                <div className="dokan-pro-preview-title">
-                    { element.title }
-                    <CrownIcon />
-                </div>
-                <span className="dokan-pro-preview-description">
-                    { element.description }
-                </span>
-            </div>
+            <RowText element={ element } />
             <RowLink
                 title={ element.title }
                 onClick={ () => setOpen( true ) }

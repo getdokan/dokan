@@ -19,7 +19,6 @@ export type PayoutMethod = {
 
 // What a row, card or popup shows. Sent by Catalog (PHP) with every preview.
 export type PreviewFeature = {
-    feature_id: string;
     title: string;
     description: string;
     plan: string;
@@ -43,7 +42,6 @@ export type PreviewElement = SettingsElement &
 
 // A campaign icon: the feed names it, the plugin ships its shape and how it moves.
 export type CampaignIconShape = {
-    name: string;
     move: string;
     paths: string[];
 };
@@ -53,7 +51,6 @@ export type Campaign = {
     note: string;
     show: 'hover' | 'always';
     icons: CampaignIconShape[];
-    url: string;
 };
 
 export type ProPreviewConfig = {

@@ -1,3 +1,4 @@
+import { memo } from '@wordpress/element';
 import { applyFilters } from '@wordpress/hooks';
 import {
     FieldRenderer,
@@ -64,4 +65,5 @@ const PreviewBackground = ( { elements }: { elements: SettingsElement[] } ) => (
     </Inert>
 );
 
-export default PreviewBackground;
+// The page around it renders again on every hover; the drawing never changes.
+export default memo( PreviewBackground );
