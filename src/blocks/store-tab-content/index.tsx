@@ -19,20 +19,26 @@ type StoreTabContentAttributes = {
     showPagination: boolean;
     previewTab: string;
     noProductsText: string;
+    showSearchSorting?: boolean;
 };
 
 type TabOption = { value: string; label: string };
+
+type StoreTabPreview = { tabs?: TabOption[]; showSearchSorting?: boolean };
+
+const storeTabPreview = (): StoreTabPreview =>
+    (
+        window as unknown as {
+            dokanStoreTabPreview?: StoreTabPreview;
+        }
+     ).dokanStoreTabPreview ?? {};
 
 /*
  * The store tabs are server-side — extensions add theirs through
  * `dokan_store_tabs` — so Blocks\Manager hands the editor the list.
  */
 const previewTabs = (): TabOption[] => {
-    const tabs = (
-        window as unknown as {
-            dokanStoreTabPreview?: { tabs?: TabOption[] };
-        }
-     ).dokanStoreTabPreview?.tabs;
+    const tabs = storeTabPreview().tabs;
 
     return tabs?.length
         ? tabs
@@ -72,6 +78,22 @@ registerBlockType( metadata.name, {
                         checked={ !! attributes.showPagination }
                         onChange={ ( showPagination ) =>
                             setAttributes( { showPagination } )
+                        }
+                        __nextHasNoMarginBottom
+                    />
+                    <ToggleControl
+                        label={ __( 'Show search and sorting', 'dokan-lite' ) }
+                        help={ __(
+                            'Shows the product search and sorting bar above the products.',
+                            'dokan-lite'
+                        ) }
+                        // Unset follows the "Hide product filter" setting.
+                        checked={
+                            attributes.showSearchSorting ??
+                            storeTabPreview().showSearchSorting !== false
+                        }
+                        onChange={ ( showSearchSorting ) =>
+                            setAttributes( { showSearchSorting } )
                         }
                         __nextHasNoMarginBottom
                     />

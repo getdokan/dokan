@@ -280,7 +280,7 @@ class Assets implements Hookable {
      * The tab list is server-side — extensions add tabs through `dokan_store_tabs`
      * — so the editor's Preview tab control cannot know it on its own. Read for
      * the id-less preview store, which is what extensions check to offer their
-     * tabs in the editor.
+     * tabs in the editor. Also passes whether the search and sorting bar shows by default.
      *
      * @since 5.3.7
      *
@@ -300,7 +300,12 @@ class Assets implements Hookable {
         foreach ( [ 'dokan/store-tab-content', 'dokan/store-tabs' ] as $block_name ) {
             wp_add_inline_script(
                 generate_block_asset_handle( $block_name, 'editorScript' ),
-                'window.dokanStoreTabPreview = ' . wp_json_encode( [ 'tabs' => $tabs ] ) . ';',
+                'window.dokanStoreTabPreview = ' . wp_json_encode(
+                    [
+                        'tabs'              => $tabs,
+                        'showSearchSorting' => ! dokan_is_store_product_filter_hidden(),
+                    ]
+                ) . ';',
                 'before'
             );
         }

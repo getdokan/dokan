@@ -17,6 +17,7 @@
 
 use WeDevs\Dokan\Blocks\Styles;
 use WeDevs\Dokan\Blocks\VendorResolver;
+use WeDevs\Dokan\Product\Hooks as ProductHooks;
 
 if ( ! defined( 'ABSPATH' ) ) {
     exit; // Exit if accessed directly
@@ -156,14 +157,38 @@ if ( '' !== $current_tab && 'products' !== $current_tab ) {
  */
 $dokan_before_products = '';
 
+// Unset follows the "Hide product filter" setting, so sites that hide the bar keep it hidden.
+$dokan_search_sorting_set  = isset( $attributes['showSearchSorting'] );
+$dokan_show_search_sorting = $dokan_search_sorting_set
+    ? (bool) $attributes['showSearchSorting']
+    : ! dokan_is_store_product_filter_hidden();
+
 if ( ! did_action( 'dokan_store_profile_frame_after' ) && $vendor->data instanceof WP_User ) {
-    $dokan_before_products = $resolver->render_in_store_context(
-        $vendor,
-        function () use ( $vendor ) {
-            /** This action is documented in templates/store.php */
-            do_action( 'dokan_store_profile_frame_after', $vendor->data, $vendor->get_shop_info() );
-        }
-    );
+    // Only the search and sorting bar is toggled; the other listeners on the hook still run.
+    $dokan_search_sorting_filter = static function () use ( $dokan_show_search_sorting ) {
+        return ! $dokan_show_search_sorting;
+    };
+
+    if ( $dokan_search_sorting_set ) {
+        add_filter( 'dokan_store_products_filter_hidden', $dokan_search_sorting_filter );
+    }
+
+    try {
+        $dokan_before_products = $resolver->render_in_store_context(
+            $vendor,
+            function () use ( $vendor ) {
+                /** This action is documented in templates/store.php */
+                do_action( 'dokan_store_profile_frame_after', $vendor->data, $vendor->get_shop_info() );
+            }
+        );
+    } finally {
+        remove_filter( 'dokan_store_products_filter_hidden', $dokan_search_sorting_filter );
+    }
+} elseif ( $dokan_preview && $dokan_show_search_sorting ) {
+    // The preview vendor never fires the hook, so show the bar on its own.
+    ob_start();
+    dokan_get_container()->get( ProductHooks::class )->render_store_products_filter( 0 );
+    $dokan_before_products = ob_get_clean();
 }
 
 /*

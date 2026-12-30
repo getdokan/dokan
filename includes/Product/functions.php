@@ -643,6 +643,20 @@ function dokan_get_translated_product_stock_status( $stock = false ) {
 }
 
 /**
+ * Whether the "Hide product filter" setting hides the store product search and sorting bar.
+ *
+ * @since DOKAN_SINCE
+ *
+ * @return bool
+ */
+function dokan_is_store_product_filter_hidden() {
+    $store_products = dokan_get_option( 'store_products', 'dokan_appearance', [] );
+
+    // The Customizer saves the control id as the value, not 'on'.
+    return is_array( $store_products ) && ! empty( $store_products['hide_product_filter'] );
+}
+
+/**
  * Get dokan store products filter catalog orderby
  *
  * @since 3.2.7

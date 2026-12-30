@@ -31,6 +31,9 @@
         "noProductsText": {
             "type": "string",
             "default": ""
+        },
+        "showSearchSorting": {
+            "type": "boolean"
         }
     },
     "supports": {

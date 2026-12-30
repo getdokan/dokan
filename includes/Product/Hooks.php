@@ -517,15 +517,33 @@ class Hooks {
      * @return void
      */
     public function store_products_orderby() {
-        $store_products = dokan_get_option( 'store_products', 'dokan_appearance' );
-
-        if ( ! empty( $store_products['hide_product_filter'] ) ) {
+        /**
+         * Filters whether the store product search and sorting bar is hidden.
+         *
+         * @since DOKAN_SINCE
+         *
+         * @param bool $hidden Whether the bar is hidden. Defaults to the "Hide product filter" setting.
+         */
+        if ( apply_filters( 'dokan_store_products_filter_hidden', dokan_is_store_product_filter_hidden() ) ) {
             return;
         }
 
+        $store_user = dokan()->vendor->get( get_query_var( 'author' ) );
+
+        $this->render_store_products_filter( $store_user->get_id() );
+    }
+
+    /**
+     * Render the store product search and sorting bar.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param int $store_id Vendor ID the search runs for.
+     *
+     * @return void
+     */
+    public function render_store_products_filter( int $store_id ) {
         $orderby_options = dokan_store_product_catalog_orderby();
-        $store_user      = dokan()->vendor->get( get_query_var( 'author' ) );
-        $store_id        = $store_user->get_id();
         ?>
         <div class="dokan-store-products-filter-area dokan-clearfix">
             <form class="dokan-store-products-ordeby" method="get">
