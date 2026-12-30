@@ -219,6 +219,7 @@
 /* A whole page that needs Pro: its settings behind, a card in front. */
 .dokan-pro-preview-page {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     width: 100%;
 }
 
@@ -247,7 +248,7 @@
     box-sizing: border-box;
     width: min(440px, calc(100% - 32px));
     margin: 48px 16px;
-    padding: 32px;
+    padding: 24px 24px 16px;
     display: flex;
     flex-direction: column;
     align-items: stretch;
@@ -274,12 +275,15 @@
     color: #25252d;
 }
 
+/* The same footer as the popup. */
 .dokan-pro-preview-card-actions {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
-    gap: 8px;
-    margin: 0;
+    gap: 12px;
+    margin: 12px -24px 0;
+    padding: 16px 24px 0;
+    border-top: 1px solid #e5e7eb;
 }
 
 /* Nothing to save on a preview page. The bar is only hidden: the settings screen keeps the address in step from inside it. */
@@ -360,16 +364,10 @@ div.dokan-pro-preview-dialog.dokan-pro-preview-dialog
 /* The buttons sit in a footer like the one of Dokan's own modal: a line above, 16px around, 12px between. */
 div.dokan-pro-preview-dialog.dokan-pro-preview-dialog
     > [data-slot="dialog-footer"] {
-    margin: 4px -24px 0;
+    margin: 12px -24px 0;
     padding: 16px 24px 0;
     border-top: 1px solid #e5e7eb;
     gap: 12px !important;
-}
-
-/* Rows of a list are 12px apart in the popup, Dokan's usual gap between items. */
-.dokan-pro-preview-dialog .dokan-pro-preview-list,
-.dokan-pro-preview-dialog .dokan-pro-preview-works-with {
-    gap: 12px;
 }
 
 /* The class is doubled to beat the popup's own centered text on phones. */
@@ -446,7 +444,7 @@ div.dokan-pro-preview-dialog.dokan-pro-preview-dialog
 /* Check lists and the plan line. One text scale for every popup and card: title 18/24, everything else 14/20. */
 .dokan-pro-preview-list {
     display: grid;
-    gap: 8px;
+    gap: 12px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -477,7 +475,7 @@ div.dokan-pro-preview-dialog.dokan-pro-preview-dialog
 
 .dokan-pro-preview-works-with {
     display: grid;
-    gap: 8px;
+    gap: 12px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -940,6 +938,17 @@ button.dokan-pro-preview-video {
 
 .dokan-pro-preview-card-actions:has(.dokan-pro-preview-campaign-button) > * {
     flex: 1 1 auto;
+}
+
+/* An offer can be wider than the card on a phone, so its text wraps there. */
+@media (max-width: 640px) {
+    .dokan-pro-preview-card .dokan-pro-preview-card-actions > button {
+        max-width: 100%;
+        height: auto !important;
+        min-height: 36px;
+        padding-block: 7px !important;
+        white-space: normal !important;
+    }
 }
 
 .dokan-pro-preview-campaign-button {
