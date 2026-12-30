@@ -317,10 +317,59 @@ div:has(.dokan-pro-preview-page) > .sticky {
     row-gap: 16px !important;
 }
 
-/* The X lines up with the edge of the media and sits 8px above it. */
-.dokan-pro-preview-dialog > [data-slot="dialog-close"] {
-    top: 12px;
-    inset-inline-end: 16px;
+/* As wide as Dokan's own modal. The selector is made stronger to beat the popup's own width. */
+div.dokan-pro-preview-dialog.dokan-pro-preview-dialog {
+    width: 100%;
+    max-width: min(576px, calc(100% - 32px)) !important;
+    padding-bottom: 16px !important;
+}
+
+/* The round close button of Dokan's own modal, 16px from the top and the end. */
+div.dokan-pro-preview-dialog.dokan-pro-preview-dialog
+    > [data-slot="dialog-close"] {
+    top: 16px !important;
+    inset-inline-end: 16px !important;
+    width: 28px !important;
+    height: 28px !important;
+    min-height: 0 !important;
+    padding: 3px !important;
+    border: 1px solid transparent !important;
+    border-radius: 9999px !important;
+    background: #eee !important;
+    color: #99a1af !important;
+    transition:
+        color 0.2s,
+        background-color 0.2s,
+        border-color 0.2s;
+}
+
+div.dokan-pro-preview-dialog.dokan-pro-preview-dialog
+    > [data-slot="dialog-close"]
+    svg {
+    width: 20px !important;
+    height: 20px !important;
+}
+
+div.dokan-pro-preview-dialog.dokan-pro-preview-dialog
+    > [data-slot="dialog-close"]:hover {
+    border-color: #e7000b !important;
+    background: #fef2f2 !important;
+    color: #e7000b !important;
+}
+
+/* The buttons sit in a footer like the one of Dokan's own modal: a line above, 16px around, 12px between. */
+div.dokan-pro-preview-dialog.dokan-pro-preview-dialog
+    > [data-slot="dialog-footer"] {
+    margin: 4px -24px 0;
+    padding: 16px 24px 0;
+    border-top: 1px solid #e5e7eb;
+    gap: 12px !important;
+}
+
+/* Rows of a list are 12px apart in the popup, Dokan's usual gap between items. */
+.dokan-pro-preview-dialog .dokan-pro-preview-list,
+.dokan-pro-preview-dialog .dokan-pro-preview-works-with {
+    gap: 12px;
 }
 
 /* The class is doubled to beat the popup's own centered text on phones. */
@@ -461,10 +510,6 @@ div:has(.dokan-pro-preview-page) > .sticky {
 }
 
 /* The crown takes the width of a logo, so the plan text lines up with the names above it. */
-div:has(> .dokan-pro-preview-works-with) + .dokan-pro-preview-plan {
-    margin-top: 8px;
-}
-
 div:has(> .dokan-pro-preview-works-with)
     + .dokan-pro-preview-plan
     .dokan-pro-preview-crown {
