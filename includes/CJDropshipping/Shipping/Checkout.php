@@ -44,6 +44,7 @@ class Checkout implements Hookable {
         add_filter( 'dokan_delivery_time_skip_pickup_package', [ $this, 'skip_pickup' ], 10, 2 );
         add_filter( 'woocommerce_available_payment_gateways', [ $this, 'hide_cod' ], 20 );
         add_filter( 'woocommerce_checkout_fields', [ $this, 'add_tax_id_field' ] );
+        add_filter( 'woocommerce_form_field_text', [ $this, 'tax_id_not_optional' ], 10, 2 );
         add_action( 'woocommerce_after_checkout_validation', [ $this, 'validate' ], 20, 2 );
         add_action( 'woocommerce_checkout_create_order_line_item', [ $this, 'add_line_item_meta' ], 20, 3 );
         add_action( 'woocommerce_checkout_create_order_shipping_item', [ $this, 'add_shipping_item_meta' ], 20, 3 );
@@ -142,6 +143,10 @@ class Checkout implements Hookable {
      */
     public static function missing_rate_messages(): array {
         $messages = [];
+
+        if ( self::shipping_skipped() ) {
+            return [ 'dokan_cj_skipped' => self::shipping_skipped_message() ];
+        }
 
         foreach ( WC()->shipping()->get_packages() as $key => $package ) {
             if ( empty( $package[ self::PACKAGE_KEY ] ) || ! empty( $package['rates'] ) ) {
@@ -303,13 +308,31 @@ class Checkout implements Hookable {
         }
 
         $fields['billing'][ self::TAX_ID_KEY ] = [
-            'label'       => __( 'Tax ID', 'dokan-lite' ),
-            'description' => __( 'Some countries need your personal tax ID for customs.', 'dokan-lite' ),
+            'label'       => __( 'Tax ID (needed for customs in some countries)', 'dokan-lite' ),
+            'description' => __( 'Some countries, such as Brazil, need your personal tax ID for customs. Checkout tells you if yours does.', 'dokan-lite' ),
             'required'    => false,
             'priority'    => 120,
         ];
 
         return $fields;
+    }
+
+    /**
+     * Drop WooCommerce's "(optional)" from the tax ID label, since some countries need it.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param string $field Field HTML.
+     * @param string $key   Field key.
+     *
+     * @return string
+     */
+    public function tax_id_not_optional( $field, $key ): string {
+        if ( self::TAX_ID_KEY !== $key ) {
+            return (string) $field;
+        }
+
+        return (string) preg_replace( '#\s*(&nbsp;)?<span class="optional">[^<]*</span>#', '', (string) $field );
     }
 
     /**
@@ -326,11 +349,13 @@ class Checkout implements Hookable {
 
         woocommerce_register_additional_checkout_field(
             [
-                'id'       => self::BLOCK_TAX_ID,
-                'label'    => __( 'Tax ID (needed for customs in some countries)', 'dokan-lite' ),
-                'location' => 'order',
-                'type'     => 'text',
-                'required' => false,
+                'id'            => self::BLOCK_TAX_ID,
+                'label'         => __( 'Tax ID (needed for customs in some countries)', 'dokan-lite' ),
+                // Not "(optional)": some countries need it, and checkout says so.
+                'optionalLabel' => __( 'Tax ID (needed for customs in some countries)', 'dokan-lite' ),
+                'location'      => 'order',
+                'type'          => 'text',
+                'required'      => false,
             ]
         );
     }
@@ -347,6 +372,10 @@ class Checkout implements Hookable {
      * @throws \Automattic\WooCommerce\StoreApi\Exceptions\RouteException When a field is missing.
      */
     public function validate_store_api( $order, $request ): void {
+        if ( self::shipping_skipped() ) {
+            throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException( 'dokan_cj_shipping', esc_html( self::shipping_skipped_message() ), 400 );
+        }
+
         $required = self::required_fields();
         $fields   = (array) ( $request['additional_fields'] ?? [] );
         $phone    = $order->get_billing_phone() ? $order->get_billing_phone() : $order->get_shipping_phone();
@@ -396,6 +425,12 @@ class Checkout implements Hookable {
      * @return void
      */
     public function validate( $data, $errors ): void {
+        if ( self::shipping_skipped() ) {
+            $errors->add( 'dokan_cj_shipping', self::shipping_skipped_message() );
+
+            return;
+        }
+
         $required = self::required_fields();
 
         if ( in_array( 'phone', $required, true ) && empty( $data['billing_phone'] ) ) {
@@ -612,5 +647,80 @@ class Checkout implements Hookable {
         }
 
         return false;
+    }
+
+    /**
+     * Whether a CJ item in the cart gets no shipping, e.g. no shipping method set up.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return bool
+     */
+    public static function shipping_skipped(): bool {
+        return ! empty( self::unshipped_cj_items() );
+    }
+
+    /**
+     * CJ cart items left out of shipping, so CJ never prices or checks them.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return array Cart items.
+     */
+    protected static function unshipped_cj_items(): array {
+        if ( ! function_exists( 'WC' ) || ! WC()->cart ) {
+            return [];
+        }
+
+        $links = new LinkRepository();
+        $cj    = array_filter( WC()->cart->get_cart(), static fn( $item ) => self::is_cj_item( (array) $item, $links ) );
+
+        // WooCommerce skips shipping for the whole cart, e.g. no shipping method.
+        if ( ! $cj || ! WC()->cart->needs_shipping() ) {
+            return $cj;
+        }
+
+        // Packages not worked out yet: nothing to compare against.
+        $packages = WC()->shipping()->get_packages();
+
+        if ( ! $packages ) {
+            return [];
+        }
+
+        // An item can still be left out of every package, e.g. Pro's "This product does not need shipping".
+        $packed = [];
+
+        foreach ( $packages as $package ) {
+            foreach ( array_keys( (array) ( $package['contents'] ?? [] ) ) as $key ) {
+                $packed[ (string) $key ] = true;
+            }
+        }
+
+        return array_filter( $cj, static fn( $key ) => ! isset( $packed[ (string) $key ] ), ARRAY_FILTER_USE_KEY );
+    }
+
+    /**
+     * Message naming the CJ items that get no shipping.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return string
+     */
+    public static function shipping_skipped_message(): string {
+        $names = [];
+
+        foreach ( self::unshipped_cj_items() as $item ) {
+            if ( $item['data'] instanceof \WC_Product ) {
+                $names[] = $item['data']->get_name();
+            }
+        }
+
+        $names = array_unique( $names );
+
+        return sprintf(
+            /* translators: %s: product names */
+            _n( '%s can\'t be shipped right now. Remove this item to continue.', '%s can\'t be shipped right now. Remove these items to continue.', max( 1, count( $names ) ), 'dokan-lite' ),
+            implode( ', ', $names )
+        );
     }
 }

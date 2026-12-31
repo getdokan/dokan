@@ -288,4 +288,23 @@ class OrderPanelTest extends DokanTestCase {
         $this->assertStringContainsString( 'cj-no-cover', $html );
         $this->assertStringContainsString( 'CJ takes no disputes for this shipping method', $html );
     }
+
+    public function test_empty_boxes_are_not_saved_and_clearing_saved_numbers_says_so() {
+        $order      = $this->cj_order( $this->seller_id1 );
+        $fulfilment = new Fulfilment();
+        $group      = array_key_first( $fulfilment->groups( $order ) );
+
+        $empty = $fulfilment->save( $order, $this->seller_id1, $group, '', '' );
+        $this->assertWPError( $empty );
+        $this->assertSame( 'dokan_cj_order_no_missing', $empty->get_error_code() );
+
+        $tracking_only = $fulfilment->save( $order, $this->seller_id1, $group, '', 'TRK1' );
+        $this->assertSame( 'dokan_cj_order_no_missing', $tracking_only->get_error_code(), 'Tracking needs a CJ order number' );
+
+        $saved = $fulfilment->save( $order, $this->seller_id1, $group, 'CJ-1', 'TRK1' );
+        $this->assertFalse( $saved['cleared'] );
+
+        $cleared = $fulfilment->save( wc_get_order( $order->get_id() ), $this->seller_id1, $group, '', '' );
+        $this->assertTrue( $cleared['cleared'], 'Emptying saved numbers clears them' );
+    }
 }

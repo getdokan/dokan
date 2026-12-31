@@ -190,6 +190,24 @@ class Monitor implements Hookable {
             ];
         }
 
+        // WooCommerce skips shipping without a method, and checkout then refuses CJ items.
+        if ( Status::DISCONNECTED !== $state && function_exists( 'wc_shipping_enabled' ) && ( ! wc_shipping_enabled() || 0 === wc_get_shipping_method_count( true ) ) ) {
+            $notices[] = [
+                'type'        => 'alert',
+                'scope'       => 'global',
+                'priority'    => 2,
+                'title'       => __( 'Set up shipping to sell CJ products', 'dokan-lite' ),
+                'description' => __( 'WooCommerce has no shipping method, so buyers can\'t check out with CJ products. Add a shipping zone with any shipping method; CJ prices the shipping on CJ items.', 'dokan-lite' ),
+                'actions'     => [
+                    [
+                        'type'   => 'primary',
+                        'text'   => __( 'Open shipping settings', 'dokan-lite' ),
+                        'action' => admin_url( 'admin.php?page=wc-settings&tab=shipping' ),
+                    ],
+                ],
+            ];
+        }
+
         if ( Settings::rate_is_stale() ) {
             $notices[] = [
                 'type'        => 'alert',

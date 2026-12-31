@@ -741,6 +741,87 @@ class CheckoutTest extends DokanTestCase {
         WC()->cart->empty_cart();
     }
 
+    public function test_cj_items_cannot_be_ordered_when_woocommerce_skips_shipping() {
+        $cj    = $this->factory()->product->create_and_get( [ 'regular_price' => 9, 'name' => 'Walnut Case' ] );
+        $plain = $this->factory()->product->create_and_get( [ 'regular_price' => 5 ] );
+        ( new LinkRepository() )->link( $cj->get_id(), $cj->get_id(), $this->seller_id1, 'VA', 'P1' );
+        $line = static fn( $product ) => [
+            'product_id'   => $product->get_id(),
+            'variation_id' => 0,
+            'quantity'     => 1,
+            'data'         => $product,
+        ];
+
+        // Like a store with no shipping method: WooCommerce says the cart needs no shipping.
+        update_option( 'woocommerce_ship_to_countries', 'disabled' );
+
+        WC()->cart->set_cart_contents( [ 'p' => $line( $plain ) ] );
+        $this->assertFalse( Checkout::shipping_skipped(), 'Carts without CJ items are left alone' );
+
+        WC()->cart->set_cart_contents( [ 'p' => $line( $plain ), 'c' => $line( $cj ) ] );
+        $this->assertTrue( Checkout::shipping_skipped() );
+        $message = "Walnut Case can't be shipped right now. Remove this item to continue.";
+        $this->assertSame( [ 'dokan_cj_skipped' => $message ], Checkout::missing_rate_messages() );
+
+        $errors = new WP_Error();
+        ( new Checkout() )->validate( [], $errors );
+        $this->assertSame( [ $message ], $errors->get_error_messages( 'dokan_cj_shipping' ) );
+
+        try {
+            ( new Checkout() )->validate_store_api( wc_create_order(), new \WP_REST_Request() );
+            $this->fail( 'The block checkout must refuse the order' );
+        } catch ( \Automattic\WooCommerce\StoreApi\Exceptions\RouteException $e ) {
+            $this->assertSame( 'dokan_cj_shipping', $e->getErrorCode() );
+        }
+
+        update_option( 'woocommerce_ship_to_countries', '' );
+        WC()->cart->empty_cart();
+    }
+
+    public function test_cj_item_left_out_of_every_package_cannot_be_ordered() {
+        $cj    = $this->factory()->product->create_and_get( [ 'regular_price' => 9, 'name' => 'Walnut Case' ] );
+        $plain = $this->factory()->product->create_and_get( [ 'regular_price' => 5, 'name' => 'Mug' ] );
+        ( new LinkRepository() )->link( $cj->get_id(), $cj->get_id(), $this->seller_id1, 'VA', 'P1' );
+        $line = static fn( $product ) => [
+            'product_id'   => $product->get_id(),
+            'variation_id' => 0,
+            'quantity'     => 1,
+            'data'         => $product,
+        ];
+
+        // Shipping is set up, so the cart needs shipping.
+        $zone = new \WC_Shipping_Zone();
+        $zone->set_zone_name( 'Everywhere' );
+        $zone->save();
+        $zone->add_shipping_method( 'flat_rate' );
+        \WC_Cache_Helper::get_transient_version( 'shipping', true );
+
+        WC()->cart->set_cart_contents( [ 'p' => $line( $plain ), 'c' => $line( $cj ) ] );
+        $this->assertTrue( WC()->cart->needs_shipping() );
+
+        // Like Pro's "This product does not need shipping": only the mug is packed.
+        WC()->shipping()->packages = [ [ 'contents' => [ 'p' => $line( $plain ) ] ] ];
+        $this->assertTrue( Checkout::shipping_skipped() );
+        $this->assertSame( "Walnut Case can't be shipped right now. Remove this item to continue.", Checkout::shipping_skipped_message(), 'Names only the left-out CJ item' );
+
+        WC()->shipping()->packages[] = [ Checkout::PACKAGE_KEY => true, 'contents' => [ 'c' => $line( $cj ) ] ];
+        $this->assertFalse( Checkout::shipping_skipped(), 'Packed CJ items are fine' );
+
+        WC()->shipping()->packages = [];
+        $this->assertFalse( Checkout::shipping_skipped(), 'No packages worked out yet: no guess' );
+
+        WC()->cart->empty_cart();
+        $zone->delete();
+    }
+
+    public function test_tax_id_label_never_says_optional() {
+        $checkout = new Checkout();
+        $html     = '<label for="x">Tax ID (needed for customs in some countries)&nbsp;<span class="optional">(optional)</span></label>';
+
+        $this->assertSame( '<label for="x">Tax ID (needed for customs in some countries)</label>', $checkout->tax_id_not_optional( $html, Checkout::TAX_ID_KEY ) );
+        $this->assertSame( $html, $checkout->tax_id_not_optional( $html, 'billing_company' ), 'Other fields keep it' );
+    }
+
     public function test_country_or_method_cj_does_not_cover_still_ships_and_tells_the_buyer() {
         $this->stock( 'VA', [ 'CN' => 100 ] );
 

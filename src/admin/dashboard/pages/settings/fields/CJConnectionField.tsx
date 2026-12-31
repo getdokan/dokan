@@ -29,6 +29,9 @@ type Props = {
 
 const PATH = 'dokan/v1/admin/cj-dropshipping/connection';
 
+// Other CJ fields listen for this to reload once the connection changes.
+export const CJ_CONNECTION_EVENT = 'dokan-cj-connection-changed';
+
 // Connect, check and disconnect the marketplace CJ account; the key never comes back unmasked.
 export default function CJConnectionField( { element }: Props ) {
     const [ connection, setConnection ] = useState< Connection | null >( null );
@@ -61,7 +64,10 @@ export default function CJConnectionField( { element }: Props ) {
                     .then( setConnection )
                     .catch( () => undefined );
             } )
-            .finally( () => setBusy( false ) );
+            .finally( () => {
+                setBusy( false );
+                window.dispatchEvent( new Event( CJ_CONNECTION_EVENT ) );
+            } );
     };
 
     const connect = () =>
