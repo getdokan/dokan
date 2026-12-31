@@ -5,6 +5,7 @@ namespace WeDevs\Dokan\Test\Abilities\Mcp;
 use WeDevs\Dokan\Abilities\Mcp\Access;
 use WeDevs\Dokan\Abilities\Mcp\DisplayFields;
 use WeDevs\Dokan\Abilities\Mcp\Status;
+use WeDevs\Dokan\Admin\Settings\Schema\SettingsSchema;
 use WeDevs\Dokan\Test\DokanTestCase;
 
 /**
@@ -22,6 +23,7 @@ class DisplayFieldsTest extends DokanTestCase {
                 'mcp_vendor_access'              => 'off',
                 'mcp_connector_url'              => 'https://example.com/wp-json/dokan/mcp',
                 'mcp_sign_in'                    => 'Assistants sign in with a WordPress application password',
+                'mcp_token'                      => '',
                 'mcp_adapter_notice'             => '',
                 'mcp_woocommerce_feature_notice' => '',
                 'mcp_https_notice'               => '',
@@ -37,6 +39,24 @@ class DisplayFieldsTest extends DokanTestCase {
             ],
             $stored
         );
+    }
+
+    public function test_the_token_field_carries_the_signed_in_admin_and_is_never_stored() {
+        $admin = $this->factory()->user->create(
+            [
+                'role'       => 'administrator',
+                'user_login' => 'second_store_admin',
+            ]
+        );
+        wp_set_current_user( $admin );
+
+        $fields = array_filter( SettingsSchema::get_schema(), fn( $element ) => 'mcp_token' === ( $element['id'] ?? '' ) );
+        $field  = reset( $fields );
+
+        // The browser builds the token from this login and the pasted password; neither is a setting.
+        $this->assertSame( 'second_store_admin', $field['username'] );
+        $this->assertArrayNotHasKey( 'value', $field );
+        $this->assertContains( 'mcp_token', DisplayFields::DISPLAY_FIELDS );
     }
 
     public function test_every_notice_the_screen_can_show_is_listed() {

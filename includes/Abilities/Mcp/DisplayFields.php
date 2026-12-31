@@ -25,6 +25,7 @@ class DisplayFields implements Hookable {
     const DISPLAY_FIELDS = [
         'mcp_connector_url',
         'mcp_sign_in',
+        'mcp_token',
         'mcp_adapter_notice',
         'mcp_woocommerce_feature_notice',
         'mcp_https_notice',
