@@ -517,23 +517,23 @@ class Hooks {
      * @return void
      */
     public function store_products_orderby() {
+        $store_id = dokan()->vendor->get( get_query_var( 'author' ) )->get_id();
+
         /**
          * Filters whether the store product search and sorting bar is hidden.
          *
-         * A Store Tab Content block whose switch is set adds its own callback at priority 10,
-         * so its choice wins over earlier callbacks.
+         * A Store Tab Content block whose switch is set has the last word (priority PHP_INT_MAX).
          *
          * @since DOKAN_SINCE
          *
-         * @param bool $hidden Whether the bar is hidden. Defaults to the "Hide product filter" setting.
+         * @param bool $hidden   Whether the bar is hidden. Defaults to the "Hide product filter" setting.
+         * @param int  $store_id Vendor ID, or 0 in the block editor preview.
          */
-        if ( apply_filters( 'dokan_store_products_filter_hidden', dokan_is_store_product_filter_hidden() ) ) {
+        if ( apply_filters( 'dokan_store_products_filter_hidden', dokan_is_store_product_filter_hidden(), $store_id ) ) {
             return;
         }
 
-        $store_user = dokan()->vendor->get( get_query_var( 'author' ) );
-
-        $this->render_store_products_filter( $store_user->get_id() );
+        $this->render_store_products_filter( $store_id );
     }
 
     /**

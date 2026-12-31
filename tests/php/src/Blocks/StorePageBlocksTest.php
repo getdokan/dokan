@@ -403,14 +403,53 @@ class StorePageBlocksTest extends DokanTestCase {
         unset( $GLOBALS['wp_actions']['dokan_store_profile_frame_after'] );
         $on = $this->render_store_tab_content( [ 'showSearchSorting' => true ] );
 
+        // A real editor preview: no store page in the query.
+        set_query_var( $this->store_var, '' );
         set_current_screen( 'edit-page' );
         $preview = $this->render( 'dokan/store-tab-content' );
 
         remove_filter( 'dokan_store_products_filter_hidden', '__return_true' );
+        $preview_without_filter = $this->render( 'dokan/store-tab-content' );
 
         $this->assertStringNotContainsString( 'dokan-store-products-filter-area', $unset );
         $this->assertStringContainsString( 'dokan-store-products-filter-area', $on, 'The block switch wins.' );
         $this->assertStringNotContainsString( 'dokan-store-products-filter-area', $preview, 'The preview follows the filter too.' );
+        $this->assertStringContainsString( 'dokan-store-products-filter-area', $preview_without_filter, 'Without the filter the preview shows the bar.' );
+    }
+
+    /**
+     * @test
+     */
+    public function the_block_switch_wins_over_a_later_filter_callback() {
+        add_filter( 'dokan_store_products_filter_hidden', '__return_true', 20 );
+
+        $html = $this->render_store_tab_content( [ 'showSearchSorting' => true ] );
+
+        remove_filter( 'dokan_store_products_filter_hidden', '__return_true', 20 );
+
+        $this->assertStringContainsString( 'dokan-store-products-filter-area', $html );
+    }
+
+    /**
+     * @test
+     */
+    public function the_filter_receives_the_store_id() {
+        $received = null;
+        $capture  = static function ( $hidden, $store_id ) use ( &$received ) {
+            $received = $store_id;
+
+            return $hidden;
+        };
+
+        add_filter( 'dokan_store_products_filter_hidden', $capture, 10, 2 );
+
+        $seller_id = $this->factory()->seller->create();
+        $this->view_store( get_user_by( 'id', $seller_id )->user_nicename );
+        $this->render( 'dokan/store-tab-content' );
+
+        remove_filter( 'dokan_store_products_filter_hidden', $capture, 10 );
+
+        $this->assertSame( $seller_id, $received );
     }
 
     /**

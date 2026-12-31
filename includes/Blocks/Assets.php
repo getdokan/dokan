@@ -304,7 +304,7 @@ class Assets implements Hookable {
                     [
                         'tabs'              => $tabs,
                         /** This filter is documented in includes/Product/Hooks.php */
-                        'showSearchSorting' => ! apply_filters( 'dokan_store_products_filter_hidden', dokan_is_store_product_filter_hidden() ),
+                        'showSearchSorting' => ! apply_filters( 'dokan_store_products_filter_hidden', dokan_is_store_product_filter_hidden(), 0 ),
                     ]
                 ) . ';',
                 'before'
