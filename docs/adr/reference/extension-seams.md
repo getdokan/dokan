@@ -68,6 +68,7 @@ Dokan Lite is designed to be extended in place. Add-ons do not call a separate A
 | `dokan_admin_notices` | filter | `lite:includes/Admin/Notices/Helper.php::dokan_get_admin_notices()` | Notices shown on Dokan admin pages. | Yes |
 | `dokan_widgets` | filter | `lite:includes/Widgets/Manager.php::__construct()` | Widget id → widget class map. | Yes |
 | `dokan_store_tabs` | filter | `lite:includes/functions.php::dokan_get_store_tabs()` | Tabs on the Store page. | Yes |
+| `dokan_current_store_tab` | filter | `lite:includes/functions.php::dokan_get_current_store_tab()` | Key of the Store tab being viewed, args `( $tab, $store_id, $is_viewed )`; extension tabs return their key so it is marked active. | Yes |
 | `dokan_cli_commands` | filter | `lite:includes/CLI/Manager.php::register_commands()` | `wp dokan <command>` registry ([ADR-0008](../0008-lite-owns-the-wp-dokan-cli-namespace.md)). | Yes |
 | `dokan_upgrade_upgrades` | filter | `lite:includes/Upgrade/Manager.php::get_upgrades()` | Versioned upgrader classes. | Yes |
 | `dokan_register_scripts` | action | `lite:includes/Assets.php::register_all_scripts()` | After Lite registers all its scripts and styles. | Yes |

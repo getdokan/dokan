@@ -278,6 +278,7 @@ flowchart TD
 | `dokan_is_shop_url_available` | filter | `VendorUtil::is_shop_url_available` | Refuse more store URLs, for example reserved slugs. |
 | `dokan_store_social_profiles` | filter | `templates/store-header.php` | Social links shown in the store header. |
 | `dokan_store_tabs` | filter | `dokan_get_store_tabs()` | Store page tabs. |
+| `dokan_current_store_tab` | filter | `dokan_get_current_store_tab()` | Key of the store tab being viewed; args `( $tab, $store_id, $is_viewed )`. Extension tabs return their key here so the store header and Store Tabs block mark them active. |
 | `dokan_store_profile_frame_after`, `dokan_sidebar_store_before`, `dokan_sidebar_store_after`, `dokan_store_header_after_store_name`, `dokan_store_header_info_fields`, `dokan_after_store_tabs`, `dokan_store_before_{section}_product_section`, `dokan_store_after_{section}_product_section` | action | `templates/store*.php` | Store page injection points. |
 | `woocommerce_before_main_content`, `woocommerce_after_main_content` | action | `templates/store.php`, `templates/store-toc.php` | [Lite] fires these WooCommerce-named hooks so themes wrap store pages. |
 | `dokan_store_lists_filter`, `dokan_show_seller_search` | filter | `templates/store-lists.php` | Toggle filter bar / search. |

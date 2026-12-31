@@ -134,6 +134,11 @@ class StoreHeaderActiveTabTest extends DokanTestCase {
         $this->assertSame( [], $this->active_tabs( $this->render_header( false, false ) ) );
     }
 
+    /**
+     * Renders from the built assets/blocks; run `npm run build:blocks` first.
+     *
+     * @group blocks
+     */
     public function test_the_store_tabs_block_marks_a_numeric_key_tab(): void {
         $seller_id = $this->factory()->seller->create();
         $add_tab   = static function ( $tabs ) {
