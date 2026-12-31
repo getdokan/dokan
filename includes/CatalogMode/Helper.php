@@ -185,4 +185,17 @@ class Helper {
 
         return $catalog_mode_data;
     }
+
+    /**
+     * Whether the current user may see and change a product's catalog mode settings in the product editor.
+     *
+     * Vendor Staff can hold the `dokandar` capability too, so they are excluded by role.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return bool
+     */
+    public static function current_user_can_edit_product_settings(): bool {
+        return static::is_enabled_by_admin() && current_user_can( 'dokandar' ) && ! current_user_can( 'vendor_staff' );
+    }
 }

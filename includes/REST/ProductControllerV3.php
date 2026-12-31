@@ -5,6 +5,7 @@ namespace WeDevs\Dokan\REST;
 use WC_Product;
 use WC_Product_Simple;
 use WC_REST_Products_Controller;
+use WeDevs\Dokan\CatalogMode\Helper as CatalogModeHelper;
 use WeDevs\Dokan\Intelligence\Manager;
 use WeDevs\Dokan\Intelligence\Services\Model;
 use WeDevs\Dokan\ProductEditor\Elements;
@@ -373,6 +374,8 @@ class ProductControllerV3 extends WC_REST_Products_Controller {
             return $invalid;
         }
 
+        $this->apply_catalog_mode( $product, $request );
+
         /**
          * Filters a vendor product prepared for the database, before it is saved.
          *
@@ -394,6 +397,54 @@ class ProductControllerV3 extends WC_REST_Products_Controller {
         }
 
         return $product;
+    }
+
+    /**
+     * Set the product's catalog mode from the editor's fields, under the same rules that decide whether the editor shows them.
+     *
+     * A field that is not sent, or that the Store Admin does not allow, keeps its stored value.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param WC_Data         $product Product assembled from the request, not yet saved.
+     * @param WP_REST_Request $request Full details about the request.
+     *
+     * @return void
+     */
+    protected function apply_catalog_mode( $product, $request ): void {
+        if ( ! $product instanceof WC_Product || 'auction' === $product->get_type() || ! CatalogModeHelper::current_user_can_edit_product_settings() ) {
+            return;
+        }
+
+        $fields = [ 'hide_add_to_cart_button' => Elements::CATALOG_MODE_HIDE_ADD_TO_CART ];
+
+        if ( CatalogModeHelper::hide_product_price_option_is_enabled_by_admin() ) {
+            $fields['hide_product_price'] = Elements::CATALOG_MODE_HIDE_PRICE;
+        }
+
+        $submitted = [];
+
+        foreach ( $fields as $key => $field_id ) {
+            $value = $request->get_param( $field_id );
+
+            if ( null !== $value ) {
+                // Unlike wc_string_to_bool(), this also reads the stored "on" and "off".
+                $submitted[ $key ] = filter_var( $value, FILTER_VALIDATE_BOOLEAN ) ? 'on' : 'off';
+            }
+        }
+
+        if ( ! $submitted ) {
+            return;
+        }
+
+        $catalog_mode = array_merge( CatalogModeHelper::get_defaults(), CatalogModeHelper::get_catalog_mode_data_by_product( $product ), $submitted );
+
+        // The price can be hidden only together with the Add to Cart button.
+        if ( 'on' !== $catalog_mode['hide_add_to_cart_button'] ) {
+            $catalog_mode['hide_product_price'] = 'off';
+        }
+
+        $product->update_meta_data( '_dokan_catalog_mode', $catalog_mode );
     }
 
     /**
