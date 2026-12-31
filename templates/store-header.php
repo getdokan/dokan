@@ -5,6 +5,7 @@ $store_user    = dokan()->vendor->get( get_query_var( 'author' ) );
 $store_info    = $store_user->get_shop_info();
 $social_info   = $store_user->get_social_profiles();
 $store_tabs    = dokan_get_store_tabs( $store_user->get_id() );
+$current_tab   = dokan_get_current_store_tab( $store_user->get_id() );
 $social_fields = dokan_get_social_profile_fields();
 
 /**
@@ -174,7 +175,11 @@ if ( 'layout3' === $profile_layout ) {
             <ul class="dokan-list-inline">
                 <?php foreach ( $store_tabs as $key => $tab ) { // phpcs:ignore ?>
                     <?php if ( $tab['url'] ) : ?>
-                        <li><a href="<?php echo esc_url( $tab['url'] ); ?>"><?php echo esc_html( $tab['title'] ); ?></a></li>
+                        <?php
+                        // Same active marker as the Store Tabs block; numeric keys become ints, so compare as strings.
+                        $is_active_tab = (string) $key === (string) $current_tab;
+                        ?>
+                        <li<?php echo $is_active_tab ? ' class="is-active"' : ''; ?>><a href="<?php echo esc_url( $tab['url'] ); ?>"<?php echo $is_active_tab ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $tab['title'] ); ?></a></li>
                     <?php endif; ?>
                 <?php } ?>
             </ul>

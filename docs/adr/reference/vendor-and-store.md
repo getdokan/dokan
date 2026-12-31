@@ -278,6 +278,7 @@ flowchart TD
 | `dokan_is_shop_url_available` | filter | `VendorUtil::is_shop_url_available` | Refuse more store URLs, for example reserved slugs. |
 | `dokan_store_social_profiles` | filter | `templates/store-header.php` | Social links shown in the store header. |
 | `dokan_store_tabs` | filter | `dokan_get_store_tabs()` | Store page tabs. |
+| `dokan_current_store_tab` | filter | `dokan_get_current_store_tab()` | Key of the store tab being viewed; args `( $tab, $store_id, $is_viewed )`. Extension tabs return their key here so the store header and Store Tabs block mark them active. |
 | `dokan_store_profile_frame_after`, `dokan_sidebar_store_before`, `dokan_sidebar_store_after`, `dokan_store_header_after_store_name`, `dokan_store_header_info_fields`, `dokan_after_store_tabs`, `dokan_store_before_{section}_product_section`, `dokan_store_after_{section}_product_section` | action | `templates/store*.php` | Store page injection points. |
 | `woocommerce_before_main_content`, `woocommerce_after_main_content` | action | `templates/store.php`, `templates/store-toc.php` | [Lite] fires these WooCommerce-named hooks so themes wrap store pages. |
 | `dokan_store_lists_filter`, `dokan_show_seller_search` | filter | `templates/store-lists.php` | Toggle filter bar / search. |
@@ -531,7 +532,7 @@ The store REST controllers are covered in detail in the REST architecture docs; 
 | Customize registration | `dokan_register_user_role`, `dokan_seller_registration_required_fields`, `dokan_registration_form_role`, `dokan_vendor_reg_form_start`, `dokan_new_seller_created`; for custom forms, `dokan_register_nonce_check` disables the nonce checks. |
 | Customize the Customer → Vendor upgrade | `dokan_customer_migration_required_fields`, `dokan_customer_migration_redirect`, or redefine the pluggable `dokan_user_update_to_seller()`. |
 | Extend the setup wizard | `dokan_seller_wizard_steps` (each step has `name`, `view`, `handler`), field actions listed in 5.1, `dokan_seller_wizard_next_step`. |
-| Add store page tabs or sections | `dokan_store_tabs`; `dokan_rewrite_rules_loaded` to add rules under the store base (then flush); template actions in `store.php` / `store-header.php`. |
+| Add store page tabs or sections | `dokan_store_tabs`; `dokan_rewrite_rules_loaded` to add rules under the store base (then flush); template actions in `store.php` / `store-header.php`. Return the tab's key from `dokan_current_store_tab` on its page, or the store header marks Products as the active tab. |
 | Change store product queries | `dokan_store_page_query_filter`, `dokan_store_tax_query`, `dokan_store_products_per_page`, `dokan_get_store_products_ordering_args`. |
 | Change store URLs | `dokan_get_store_url`. |
 | Customize the store listing | `[dokan-stores]` attributes, `dokan_seller_listing_args`, `dokan_store_list_args`, `dokan_store_lists_sort_by_options`, `dokan_before_filter_user_query`, listing template actions. |

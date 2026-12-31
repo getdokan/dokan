@@ -1348,13 +1348,12 @@ function dokan_get_store_tabs( $store_id ) {
 /**
  * Get the store tab the current request is viewing.
  *
- * The classic store page has no notion of an active tab — each tab is its own
- * template takeover — so there is nothing to read. Block themes render every tab
- * through one template, which means the tab navigation and the tab body both
- * need to agree on which tab is current, from one source.
+ * The classic store header marks this tab active, and block themes render every
+ * tab through one template, so the tab navigation and the tab body agree on which
+ * tab is current from this one source.
  *
- * Lite only knows its own tabs. Extensions that add a tab register their query
- * var through the `dokan_current_store_tab` filter.
+ * Lite only knows its own tabs. Extensions that add a tab return its key through
+ * the `dokan_current_store_tab` filter; otherwise their page marks Products active.
  *
  * @since 5.3.7
  *
