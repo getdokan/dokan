@@ -31,12 +31,12 @@ lost.
 A server registered on the adapter gets no ability by itself; only the default
 server discovers abilities, by their MCP exposure flag. So `Mcp\Server` gathers
 the tools itself and **follows the default server**: every ability that server
-would offer on the site (WordPress's `core/*`, WooCommerce's product and order
-abilities, any other plugin's public ones) is offered here too, under its own
-name (`woocommerce/products-query` and so on; no Dokan-named alias, no schema
-rewrite), and Dokan's own abilities are added. The WooCommerce product and
-order abilities are also named in `Server::ABILITIES`, so they stay offered on
-a WooCommerce that does not flag them. Abilities a WooCommerce version does
+would offer on the site (WordPress's `core/*`, WooCommerce's product, order and
+coupon abilities, any other plugin's public ones) is offered here too, under its
+own name (`woocommerce/products-query` and so on; no Dokan-named alias, no schema
+rewrite), and Dokan's own abilities are added. The WooCommerce product, order
+and coupon abilities are also named in `Server::ABILITIES`, so they stay offered
+on a WooCommerce that does not flag them. Abilities a WooCommerce version does
 not register are skipped. Dokan's own abilities are registered with
 `meta.mcp.public` off, so the default server neither lists nor runs them:
 they are offered at `/dokan/mcp` and nowhere else. The server's description is
@@ -74,7 +74,11 @@ always the signed-in user's own (Vendor Staff create theirs), and the wp-admin
 block stays as it is. The tab is the Vendor
 Dashboard's side of "Allow vendors to connect": it is offered only while both
 switches are on and that account may connect, to a Store Admin as well, who can
-connect either way and creates theirs on the profile screen. It lives on the
+connect either way and creates theirs on the profile screen. That screen shows
+a new password but no token, so the MCP Server settings screen has one field
+that turns a pasted Application Password into its token, with the same
+conversion in the browser; the password stays in that field and is never sent
+or saved. The tab lives on the
 React Store settings page; the legacy Store settings form has no counterpart
 yet.
 
@@ -92,7 +96,7 @@ served by the default server and by any third-party one:
   explains itself instead of answering 404.
 - **Who may use the tools is decided in the permission callback too.** `Gate`
   wraps the permission callback of every ability Dokan governs (its own and the
-  WooCommerce product and order abilities it vendor-scopes) so that a request
+  WooCommerce product, order and coupon abilities it vendor-scopes) so that a request
   that came through MCP, on whichever server, is refused with a reason when the
   switch is off (`dokan/*` only) or when `Access::user_can_connect()` says no: a
   Store Admin
@@ -172,10 +176,18 @@ served by the default server and by any third-party one:
   refusal apply to it without a code change. A vendor runs only the order
   abilities named in `OrderAbilityScope::VENDOR_ORDER_ABILITIES`, so one added
   later stays with the Store Admin until it is named there.
+- **Coupons follow the vendor rules once a vendor coupon feature opens them.**
+  Dokan Lite has no vendor coupons, so WooCommerce 11.4's coupon abilities stay
+  with the Store Admin until `dokan_ability_vendor_coupons_enabled` is filtered
+  on. From then a Vendor lists, creates and edits only their own store's
+  coupons (`CouponAbilityScope`), with the coupon capabilities the dashboard
+  checks, and a coupon Vendor Staff create belongs to the store. What a vendor
+  coupon may contain is the rule of the feature that opens them.
 
 The settings screens describe the connection with their ordinary field types
 (plugin-ui `switch`, `copy_field`, `info` and `notice` variants; legacy
-`switcher` and `html` fields), filled in when the screen is built. Display-only
+`switcher` and `html` fields), filled in when the screen is built; the token
+field is the one variant of Dokan's own, on the new screen only. Display-only
 values are stripped before a save (`DisplayFields`). The screen says what is
 missing: the MCP Adapter plugin (WooCommerce 11.3 and newer), WooCommerce's
 "MCP Integration" feature (10.9 to 11.2, which bundle the adapter behind it),
@@ -195,14 +207,14 @@ after the ability (`dokan-current-vendor`, `woocommerce-products-query`), so a
 call is one step. An ability WordPress or WooCommerce adds later arrives there
 by itself once its owner marks it public for MCP; the
 `dokan_mcp_server_abilities` filter adds or removes one. The vendor rules cover
-WooCommerce's product and order abilities by name prefix; anything else keeps
-its own permission check and nothing more.
+WooCommerce's product, order and coupon abilities by name prefix; anything else
+keeps its own permission check and nothing more.
 
 Dokan's abilities leave the adapter's default server, where 5.0.15 to 5.3.x
 listed them with no switch at all. That server keeps serving WooCommerce's
 abilities as WooCommerce exposes them, and the vendor rules follow them there:
-gating the WooCommerce product and order abilities for vendors behind the two
-switches is an intentional tightening. On a site that already had the adapter
+gating the WooCommerce product, order and coupon abilities for vendors behind
+the two switches is an intentional tightening. On a site that already had the adapter
 and the 5.0.15 scoping, a vendor's assistant stops working until the marketplace
 opts vendors in, and a subscriber's or customer's assistant never reaches the
 store beyond what the `core/*` abilities answer.

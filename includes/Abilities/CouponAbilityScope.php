@@ -82,8 +82,7 @@ class CouponAbilityScope implements Hookable {
         add_filter( 'wp_ability_permission_result', [ $this, 'explain_vendor_denial' ], AbilityArgs::EXPLAIN_RESULT_PRIORITY, 2 );
         add_filter( 'wp_ability_execute_result', [ $this, 'enrich_unwrapped_result' ], 10, 2 );
 
-        // A coupon Vendor Staff creates belongs to the store, not to the staff account. Early, so
-        // the listeners after it (the vendor's coupon cache among them) read the store as its owner.
+        // A coupon Vendor Staff creates belongs to the store; early, so later listeners read the store as its owner.
         add_action( 'woocommerce_new_coupon', [ $this, 'assign_vendor_as_coupon_author' ], 5 );
     }
 
