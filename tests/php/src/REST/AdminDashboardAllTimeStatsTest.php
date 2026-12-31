@@ -2,6 +2,7 @@
 
 namespace WeDevs\Dokan\Test\REST;
 
+use WeDevs\Dokan\Commission\Settings\GlobalSetting;
 use WeDevs\Dokan\REST\AdminDashboardStatsController;
 use WeDevs\Dokan\Test\DokanTestCase;
 
@@ -19,6 +20,15 @@ class AdminDashboardAllTimeStatsTest extends DokanTestCase {
      */
     public function test_totals_include_orders_older_than_seven_days() {
         global $wpdb;
+
+        // Without a Commission rate the commission total is 0 and proves nothing.
+        ( new GlobalSetting( 0 ) )->save(
+            [
+                'type'       => 'fixed',
+                'percentage' => 10,
+                'flat'       => 0,
+            ]
+        );
 
         $parent_id = $this->create_multi_vendor_order();
         $this->run_all_pending_queue();
@@ -50,6 +60,7 @@ class AdminDashboardAllTimeStatsTest extends DokanTestCase {
         $stats = ( new AdminDashboardStatsController() )->get_all_time_stats();
 
         $this->assertGreaterThan( 0, $expected_sales );
+        $this->assertGreaterThan( 0, $expected_commission );
         $this->assertEqualsWithDelta( $expected_sales, $stats['total_sales']['count'], 0.01 );
         $this->assertEqualsWithDelta( $expected_commission, $stats['total_commissions']['count'], 0.01 );
     }
