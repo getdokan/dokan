@@ -68,7 +68,7 @@ class Manager {
     public function currency_symbol( $amount ) {
         $price = wc_price( $amount, [ 'in_span' => false ] );
 
-        return html_entity_decode( $price );
+        return html_entity_decode( $price, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401 );
     }
 
     /**
@@ -158,6 +158,8 @@ class Manager {
 				'dokan_reverse_withdrawal_invoice_email_sent',
 				'woocommerce_order_status_completed_notification',
                 'wp_set_comment_status',
+                'comment_unapproved_to_approved',
+                'comment_spam_to_approved',
                 'comment_post',
             )
         );

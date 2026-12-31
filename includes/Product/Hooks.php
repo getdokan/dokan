@@ -37,6 +37,7 @@ class Hooks {
         add_filter( 'dokan_post_status', [ $this, 'offer_publish_status' ], 3, 2 );
         add_filter( 'dokan_get_default_product_status', [ $this, 'apply_product_status_setting' ], 10, 1 );
         add_action( 'dokan_new_product_added', [ $this, 'set_new_product_email_status' ], 1, 1 );
+        add_action( 'pending_to_publish', [ $this, 'send_notification_on_product_publish' ] );
 
         // Add WooCommerce product brands support.
         add_action( 'dokan_new_product_added', [ $this, 'update_product_brands_by_id' ], 10, 2 );
@@ -772,6 +773,30 @@ class Hooks {
         } else {
             update_post_meta( $product_id, '_dokan_new_product_email_sent', 'no' );
         }
+    }
+
+    /**
+     * Send notification to the seller once a product is published from pending
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param \WP_Post $post
+     *
+     * @return void
+     */
+    public function send_notification_on_product_publish( $post ) {
+        if ( $post->post_type !== 'product' ) {
+            return;
+        }
+
+        // Re-enabling a vendor restores all their products at once; that is not an approval, so don't email each one.
+        if ( doing_action( 'dokan_product_status_changer_async' ) ) {
+            return;
+        }
+
+        $seller = get_user_by( 'id', $post->post_author );
+
+        do_action( 'dokan_pending_product_published_notification', $post, $seller );
     }
 
     /**

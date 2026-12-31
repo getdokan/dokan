@@ -310,6 +310,8 @@ class ProductControllerV3 extends WC_REST_Products_Controller {
      * @return WP_Error|WP_REST_Response
      */
     public function update_item( $request ) {
+        $old_status = get_post_field( 'post_status', (int) $request['id'] );
+
         $product = parent::update_item( $request );
 
         if ( is_wp_error( $product ) ) {
@@ -320,7 +322,12 @@ class ProductControllerV3 extends WC_REST_Products_Controller {
         $params     = $request->get_params();
         $this->populate_post_data( $params );
 
-        do_action( 'dokan_product_updated', $product_id, $params );
+        // The editor opens on an auto-draft, so its first save is the one that adds the product.
+        if ( 'auto-draft' === $old_status ) {
+            do_action( 'dokan_new_product_added', $product_id, $params );
+        } else {
+            do_action( 'dokan_product_updated', $product_id, $params );
+        }
 
         return $product;
     }
