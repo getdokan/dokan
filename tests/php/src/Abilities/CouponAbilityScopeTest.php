@@ -27,6 +27,11 @@ class CouponAbilityScopeTest extends DokanTestCase {
         RequestContext::reset();
     }
 
+    public function tear_down() {
+        RequestContext::reset();
+        parent::tear_down();
+    }
+
     private function force_ability_context(): void {
         add_filter( 'dokan_is_ability_context', '__return_true' );
     }
@@ -295,6 +300,24 @@ class CouponAbilityScopeTest extends DokanTestCase {
 
         wp_set_current_user( $this->admin_id );
         $this->assertFalse( $this->sut->explain_vendor_denial( false, 'woocommerce/coupon-update' ) );
+    }
+
+    public function test_a_vendor_runs_only_the_named_coupon_abilities_and_a_list_that_can_be_scoped() {
+        $this->force_ability_context();
+        $this->enable_vendor_coupons();
+        wp_set_current_user( $this->seller_id1 );
+
+        // A coupon ability WooCommerce adds later stays with the Store Admin.
+        $this->assertSame( 'dokan_coupon_ability_store_admin_only', $this->sut->limit_vendor_coupon_abilities( true, 'woocommerce/coupon-delete' )->get_error_code() );
+        $this->assertTrue( $this->sut->limit_vendor_coupon_abilities( true, 'woocommerce/coupon-update' ) );
+
+        // A list registered without a callback cannot be limited to the store, so its read is not granted.
+        $this->assertTrue( $this->sut->scope_coupon_permissions( false, 'read', 0, 'shop_coupon' ) );
+        $this->sut->extend_coupon_abilities( [ 'permission_callback' => '__return_true' ], 'woocommerce/coupons-query' );
+        $this->assertFalse( $this->sut->scope_coupon_permissions( false, 'read', 0, 'shop_coupon' ) );
+
+        wp_set_current_user( $this->admin_id );
+        $this->assertTrue( $this->sut->limit_vendor_coupon_abilities( true, 'woocommerce/coupon-delete' ) );
     }
 
     public function test_the_real_coupons_query_lists_only_the_vendors_coupons() {

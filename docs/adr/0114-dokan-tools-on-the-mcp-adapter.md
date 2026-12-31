@@ -182,7 +182,9 @@ served by the default server and by any third-party one:
   on. From then a Vendor lists, creates and edits only their own store's
   coupons (`CouponAbilityScope`), with the coupon capabilities the dashboard
   checks, and a coupon Vendor Staff create belongs to the store. What a vendor
-  coupon may contain is the rule of the feature that opens them.
+  coupon may contain is the rule of the feature that opens them. A vendor runs
+  only the coupon abilities named in `CouponAbilityScope::VENDOR_COUPON_ABILITIES`,
+  so one added later stays with the Store Admin until it is named there.
 
 The settings screens describe the connection with their ordinary field types
 (plugin-ui `switch`, `copy_field`, `info` and `notice` variants; legacy

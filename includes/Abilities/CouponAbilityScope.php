@@ -45,11 +45,29 @@ class CouponAbilityScope implements Hookable {
     ];
 
     /**
+     * The WooCommerce coupon abilities a Vendor may run; one added later stays with the Store Admin until it is named here.
+     *
+     * @var string[]
+     */
+    private const VENDOR_COUPON_ABILITIES = [
+        'woocommerce/coupons-query',
+        'woocommerce/coupon-create',
+        'woocommerce/coupon-update',
+    ];
+
+    /**
      * Vendor the coupon list in progress is limited to; 0 for no limit.
      *
      * @var int
      */
     private int $forced_query_author = 0;
+
+    /**
+     * Whether the coupon list was registered without a callback to wrap, so its rows cannot be limited to a vendor.
+     *
+     * @var bool
+     */
+    private bool $list_unscoped = false;
 
     /**
      * Coupon abilities registered without an execute callback: WooCommerce builds its write
@@ -78,7 +96,8 @@ class CouponAbilityScope implements Hookable {
 
         add_filter( 'wp_register_ability_args', [ $this, 'extend_coupon_abilities' ], AbilityArgs::SCOPE_PRIORITY, 2 );
 
-        // WordPress 7.1 also filters the permission result: the same explanation, a second time.
+        // WordPress 7.1 also filters the permission result: the same rule and explanation, a second time.
+        add_filter( 'wp_ability_permission_result', [ $this, 'limit_vendor_coupon_abilities' ], AbilityArgs::RULE_RESULT_PRIORITY, 2 );
         add_filter( 'wp_ability_permission_result', [ $this, 'explain_vendor_denial' ], AbilityArgs::EXPLAIN_RESULT_PRIORITY, 2 );
         add_filter( 'wp_ability_execute_result', [ $this, 'enrich_unwrapped_result' ], 10, 2 );
 
@@ -143,7 +162,7 @@ class CouponAbilityScope implements Hookable {
         }
 
         // Collection level: rows are scoped by the query, gated like the dashboard's coupon menu.
-        return OwnershipGate::has_read_capability( 'shop_coupon', 'list' );
+        return ! $this->list_unscoped && OwnershipGate::has_read_capability( 'shop_coupon', 'list' );
     }
 
     /**
@@ -175,11 +194,9 @@ class CouponAbilityScope implements Hookable {
      * @return array
      */
     public function extend_coupon_abilities( $args, $name ) {
-        $name       = (string) $name;
-        $is_filter  = in_array( $name, self::COUPON_FILTER_ABILITIES, true );
-        $has_output = in_array( $name, self::COUPON_OUTPUT_ABILITIES, true );
+        $name = (string) $name;
 
-        if ( ! is_array( $args ) || ! ( $is_filter || $has_output ) ) {
+        if ( ! is_array( $args ) || 0 !== strpos( $name, 'woocommerce/coupon' ) ) {
             return $args;
         }
 
@@ -187,9 +204,16 @@ class CouponAbilityScope implements Hookable {
         $args = AbilityArgs::wrap_permission(
             $args,
             function ( $result ) use ( $name ) {
-                return $this->explain_vendor_denial( $result, $name );
+                return $this->explain_vendor_denial( $this->limit_vendor_coupon_abilities( $result, $name ), $name );
             }
         );
+
+        $is_filter  = in_array( $name, self::COUPON_FILTER_ABILITIES, true );
+        $has_output = in_array( $name, self::COUPON_OUTPUT_ABILITIES, true );
+
+        if ( ! $is_filter && ! $has_output ) {
+            return $args;
+        }
 
         $args = $is_filter ? $this->inject_vendor_filter_schema( $args ) : $args;
         $args = $has_output ? $this->inject_vendor_output_schema( $args ) : $args;
@@ -208,7 +232,37 @@ class CouponAbilityScope implements Hookable {
             $this->unwrapped_abilities[] = $name;
         }
 
+        // A list that cannot be limited to the vendor's store is not opened to vendors.
+        $this->list_unscoped = $this->list_unscoped || $is_filter;
+
         return $args;
+    }
+
+    /**
+     * Keep every coupon ability but the named ones with the Store Admin.
+     *
+     * The ownership gate alone would admit a coupon ability WooCommerce adds later, before the
+     * vendor coupon rules cover it.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param bool|\WP_Error $result       The permission decided so far.
+     * @param string         $ability_name The ability being checked.
+     *
+     * @return bool|\WP_Error
+     */
+    public function limit_vendor_coupon_abilities( $result, $ability_name ) {
+        $ability_name = (string) $ability_name;
+
+        if ( is_wp_error( $result ) || 0 !== strpos( $ability_name, 'woocommerce/coupon' ) || in_array( $ability_name, self::VENDOR_COUPON_ABILITIES, true ) ) {
+            return $result;
+        }
+
+        if ( current_user_can( 'manage_woocommerce' ) || ! dokan_is_user_seller( dokan_get_current_user_id() ) ) {
+            return $result;
+        }
+
+        return new \WP_Error( 'dokan_coupon_ability_store_admin_only', __( 'Only the Store Admin can use this coupon tool.', 'dokan-lite' ), [ 'status' => 403 ] );
     }
 
     /**
