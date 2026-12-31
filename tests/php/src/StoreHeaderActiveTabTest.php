@@ -71,16 +71,18 @@ class StoreHeaderActiveTabTest extends DokanTestCase {
      * @return array
      */
     private function active_tabs( string $html ): array {
-        $dom = new \DOMDocument();
-        libxml_use_internal_errors( true );
+        $dom      = new \DOMDocument();
+        $previous = libxml_use_internal_errors( true );
         $dom->loadHTML( '<?xml encoding="utf-8"?>' . $html );
         libxml_clear_errors();
+        libxml_use_internal_errors( $previous );
 
         $active = [];
 
         foreach ( ( new \DOMXPath( $dom ) )->query( '//ul[contains(@class,"dokan-list-inline")]/li' ) as $li ) {
             $link = $li->getElementsByTagName( 'a' )->item( 0 );
 
+            $this->assertNotNull( $link, 'Every tab has a link.' );
             $this->assertSame(
                 'is-active' === $li->getAttribute( 'class' ),
                 'page' === $link->getAttribute( 'aria-current' ),
@@ -130,5 +132,37 @@ class StoreHeaderActiveTabTest extends DokanTestCase {
 
     public function test_no_tab_is_active_when_the_store_page_is_not_viewed(): void {
         $this->assertSame( [], $this->active_tabs( $this->render_header( false, false ) ) );
+    }
+
+    public function test_the_store_tabs_block_marks_a_numeric_key_tab(): void {
+        $seller_id = $this->factory()->seller->create();
+        $add_tab   = static function ( $tabs ) {
+            $tabs['2024'] = [
+                'title' => 'Archive 2024',
+                'url'   => 'https://example.org/archive-2024/',
+            ];
+
+            return $tabs;
+        };
+        $current   = static function () {
+            return '2024';
+        };
+
+        add_filter( 'dokan_store_tabs', $add_tab );
+        add_filter( 'dokan_current_store_tab', $current );
+        set_query_var( $this->store_var, get_user_by( 'id', $seller_id )->user_nicename );
+
+        $html = render_block(
+            [
+                'blockName'    => 'dokan/store-tabs',
+                'attrs'        => [],
+                'innerBlocks'  => [],
+                'innerHTML'    => '',
+                'innerContent' => [],
+            ]
+        );
+
+        $this->assertMatchesRegularExpression( '#<li class="dokan-store-tab dokan-store-tab--2024 is-active"><a href="[^"]*" aria-current="page">#', $html );
+        $this->assertStringNotContainsString( 'dokan-store-tab--products is-active', $html );
     }
 }
