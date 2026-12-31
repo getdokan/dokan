@@ -280,4 +280,41 @@ class StorePageLayoutSettingsTest extends DokanTestCase {
 
         $this->assertSame( 'left', $this->element( 'store_sidebar_position' )['value'] );
     }
+
+    public function test_a_layout_published_with_activate_and_publish_is_kept(): void {
+        foreach ( [ 'twentytwentyfour', 'twentytwentyfive' ] as $theme ) {
+            if ( ! wp_get_theme( $theme )->exists() ) {
+                $this->markTestSkipped( "$theme is not installed." );
+            }
+        }
+
+        $original = get_stylesheet();
+        $repo     = dokan_get_container()->get( SettingsRepository::class );
+
+        try {
+            // Theme A is on "right"; theme B saved "left" long ago.
+            switch_theme( 'twentytwentyfour' );
+            $repo->update( [ 'store_sidebar_position' => 'right' ] );
+            $this->write_raw_row( 'theme_mods_twentytwentyfive', [ 'store_layout' => 'left' ] );
+
+            // Activate & Publish: core switches the theme, then saves the previewed theme mods.
+            switch_theme( 'twentytwentyfive' );
+            set_theme_mod( 'store_layout', 'right' );
+
+            $this->flush();
+            dokan_get_container()->get( LegacyMirror::class )->maybe_reconcile();
+            $this->flush();
+
+            $flat     = $repo->get( 'store_sidebar_position' );
+            $theme_mod = get_theme_mod( 'store_layout' );
+        } finally {
+            switch_theme( $original );
+            delete_option( 'theme_mods_twentytwentyfour' );
+            delete_option( 'theme_mods_twentytwentyfive' );
+            $this->flush();
+        }
+
+        $this->assertSame( 'right', $flat );
+        $this->assertSame( 'right', $theme_mod );
+    }
 }

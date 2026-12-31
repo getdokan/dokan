@@ -3,7 +3,10 @@
 namespace WeDevs\Dokan;
 
 use WeDevs\Dokan\Admin\Settings\Migration\BridgeBootstrap;
+use WeDevs\Dokan\Admin\Settings\Migration\LegacyMirror;
+use WeDevs\Dokan\Admin\Settings\Migration\LegacySettingsBridge;
 use WeDevs\Dokan\Admin\Settings\Repository\SettingsRepository;
+use WeDevs\Dokan\Admin\Settings\Schema\SettingsSchema;
 use WP_Customize_Control;
 use WP_Customize_Manager;
 
@@ -42,6 +45,12 @@ class Customizer {
             return;
         }
 
+        // Point the settings bridge at the new theme now: the Customizer's "Activate & Publish" saves its theme mods later in this request.
+        $container = dokan_get_container();
+        $container->get( LegacySettingsBridge::class )->flush_cache();
+        $container->get( BridgeBootstrap::class )->register_overlay_filters();
+        $container->get( LegacyMirror::class )->register_write_listeners();
+
         $mods = BridgeBootstrap::without_overlay(
             static function () {
                 return get_option( 'theme_mods_' . get_option( 'stylesheet' ) );
@@ -51,27 +60,14 @@ class Customizer {
         $layout = is_array( $mods ) ? ( $mods['store_layout'] ?? null ) : null;
 
         // A theme with no saved position keeps the shared value.
-        if ( ! in_array( $layout, [ 'left', 'right', 'full' ], true ) ) {
+        if ( ! in_array( $layout, SettingsSchema::STORE_LAYOUTS, true ) ) {
             return;
         }
 
-        $settings = dokan_get_container()->get( SettingsRepository::class );
+        $settings = $container->get( SettingsRepository::class );
 
-        if ( $layout === $settings->get( 'store_sidebar_position' ) ) {
-            return;
-        }
-
-        // The bridge may still map the previous theme in this request; don't write the value there.
-        $no_mirror = static function () {
-            return false;
-        };
-
-        add_filter( 'dokan_admin_settings_legacy_mirror', $no_mirror, PHP_INT_MAX );
-
-        try {
+        if ( $layout !== $settings->get( 'store_sidebar_position' ) ) {
             $settings->update( [ 'store_sidebar_position' => $layout ] );
-        } finally {
-            remove_filter( 'dokan_admin_settings_legacy_mirror', $no_mirror, PHP_INT_MAX );
         }
     }
 

@@ -20,6 +20,11 @@ use WeDevs\Dokan\Utilities\AdminSettings;
 class SettingsSchema {
 
     /**
+     * Sidebar positions the store templates understand.
+     */
+    public const STORE_LAYOUTS = [ 'left', 'right', 'full' ];
+
+    /**
      * Get the complete admin settings schema.
      *
      * @return array Flat array of settings elements.
@@ -1620,8 +1625,10 @@ class SettingsSchema {
      * @return string Empty when the marketplace has no approved vendor.
      */
     private static function preview_store_url(): string {
-        // Both the link and its visibility ask; cache briefly so one settings load runs the query once.
-        $url = wp_cache_get( 'store_page_preview_url', 'dokan_settings' );
+        // Both the link and its visibility ask; a per-request cache runs the query once per settings load.
+        wp_cache_add_non_persistent_groups( [ 'dokan_settings_schema' ] );
+
+        $url = wp_cache_get( 'store_page_preview_url', 'dokan_settings_schema' );
 
         if ( false !== $url ) {
             return (string) $url;
@@ -1642,7 +1649,7 @@ class SettingsSchema {
         $vendor = reset( $vendors );
         $url    = $vendor ? dokan_get_store_url( $vendor->get_id() ) : '';
 
-        wp_cache_set( 'store_page_preview_url', $url, 'dokan_settings', MINUTE_IN_SECONDS );
+        wp_cache_set( 'store_page_preview_url', $url, 'dokan_settings_schema' );
 
         return $url;
     }
@@ -1679,7 +1686,7 @@ class SettingsSchema {
      * @return string Falls back to `left`, the templates' default.
      */
     public static function sanitize_store_layout( $value ): string {
-        return in_array( $value, [ 'left', 'right', 'full' ], true ) ? $value : 'left';
+        return in_array( $value, self::STORE_LAYOUTS, true ) ? $value : 'left';
     }
 
     /**
