@@ -26,6 +26,9 @@ class StorePageBlocksTest extends DokanTestCase {
         set_query_var( 'toc', '' );
         set_query_var( 'author', '' );
 
+        // Editor preview tests switch the screen; a failed assertion must not leave is_admin() on.
+        set_current_screen( 'front' );
+
         parent::tear_down();
     }
 
@@ -292,5 +295,183 @@ class StorePageBlocksTest extends DokanTestCase {
 
         $this->view_store( get_user_by( 'id', $seller_id )->user_nicename, true );
         $this->assertSame( '', $this->render( 'dokan/store-product-section', $attrs ) );
+    }
+
+    /**
+     * Render the Store Tab Content block on a new vendor's store page.
+     *
+     * @param array $attrs Block attributes.
+     *
+     * @return string
+     */
+    protected function render_store_tab_content( array $attrs = [] ): string {
+        $seller_id = $this->factory()->seller->create();
+
+        $this->view_store( get_user_by( 'id', $seller_id )->user_nicename );
+
+        return $this->render( 'dokan/store-tab-content', $attrs );
+    }
+
+    /**
+     * Set the "Hide product filter" setting.
+     *
+     * @param bool $hidden Whether the setting hides the bar.
+     *
+     * @return void
+     */
+    protected function hide_product_filter_setting( bool $hidden ): void {
+        update_option( 'dokan_appearance', [ 'store_products' => [ 'hide_product_filter' => $hidden ? 'hide_product_filter' : '' ] ] );
+    }
+
+    /**
+     * @test
+     * @dataProvider search_sorting_cases
+     */
+    public function the_search_and_sorting_bar_follows_the_block_switch_then_the_setting( $attribute, bool $setting_hides, bool $shown ) {
+        $this->hide_product_filter_setting( $setting_hides );
+
+        $html = $this->render_store_tab_content( null === $attribute ? [] : [ 'showSearchSorting' => $attribute ] );
+
+        if ( $shown ) {
+            $this->assertStringContainsString( 'dokan-store-products-filter-area', $html );
+        } else {
+            $this->assertStringNotContainsString( 'dokan-store-products-filter-area', $html );
+        }
+
+        $this->assertFalse( has_filter( 'dokan_store_products_filter_hidden' ), 'The block removes its filter after rendering.' );
+    }
+
+    public function search_sorting_cases(): array {
+        return [
+            'unset, setting shows'  => [ null, false, true ],
+            'unset, setting hides'  => [ null, true, false ],
+            'on, setting hides'     => [ true, true, true ],
+            'off, setting shows'    => [ false, false, false ],
+            'on, setting shows'     => [ true, false, true ],
+            'off, setting hides'    => [ false, true, false ],
+        ];
+    }
+
+    /**
+     * @test
+     */
+    public function hiding_the_search_and_sorting_bar_keeps_the_other_listeners() {
+        add_action(
+            'dokan_store_profile_frame_after',
+            static function () {
+                echo '<div class="other-listener"></div>';
+            }
+        );
+
+        $html = $this->render_store_tab_content( [ 'showSearchSorting' => false ] );
+
+        $this->assertStringNotContainsString( 'dokan-store-products-filter-area', $html );
+        $this->assertStringContainsString( 'other-listener', $html );
+    }
+
+    /**
+     * @test
+     * @dataProvider preview_cases
+     */
+    public function the_editor_preview_shows_the_search_and_sorting_bar_by_the_switch_then_the_setting( $attribute, bool $setting_hides, bool $shown ) {
+        $this->hide_product_filter_setting( $setting_hides );
+        set_current_screen( 'edit-page' );
+
+        $html = $this->render( 'dokan/store-tab-content', null === $attribute ? [] : [ 'showSearchSorting' => $attribute ] );
+
+        $this->assertSame( $shown, false !== strpos( $html, 'dokan-store-products-filter-area' ) );
+    }
+
+    public function preview_cases(): array {
+        return [
+            'unset, setting shows' => [ null, false, true ],
+            'unset, setting hides' => [ null, true, false ],
+            'on, setting hides'    => [ true, true, true ],
+            'off, setting shows'   => [ false, false, false ],
+        ];
+    }
+
+    /**
+     * @test
+     */
+    public function a_filter_callback_hides_the_bar_unless_the_block_switch_is_set() {
+        add_filter( 'dokan_store_products_filter_hidden', '__return_true' );
+
+        $unset = $this->render_store_tab_content();
+
+        // The block fires the store hook once per request; let the second render fire it again.
+        unset( $GLOBALS['wp_actions']['dokan_store_profile_frame_after'] );
+        $on = $this->render_store_tab_content( [ 'showSearchSorting' => true ] );
+
+        // A real editor preview: no store page in the query.
+        set_query_var( $this->store_var, '' );
+        set_current_screen( 'edit-page' );
+        $preview = $this->render( 'dokan/store-tab-content' );
+
+        remove_filter( 'dokan_store_products_filter_hidden', '__return_true' );
+        $preview_without_filter = $this->render( 'dokan/store-tab-content' );
+
+        $this->assertStringNotContainsString( 'dokan-store-products-filter-area', $unset );
+        $this->assertStringContainsString( 'dokan-store-products-filter-area', $on, 'The block switch wins.' );
+        $this->assertStringNotContainsString( 'dokan-store-products-filter-area', $preview, 'The preview follows the filter too.' );
+        $this->assertStringContainsString( 'dokan-store-products-filter-area', $preview_without_filter, 'Without the filter the preview shows the bar.' );
+    }
+
+    /**
+     * @test
+     */
+    public function the_block_switch_wins_over_a_later_filter_callback() {
+        add_filter( 'dokan_store_products_filter_hidden', '__return_true', 20 );
+
+        $html = $this->render_store_tab_content( [ 'showSearchSorting' => true ] );
+
+        remove_filter( 'dokan_store_products_filter_hidden', '__return_true', 20 );
+
+        $this->assertStringContainsString( 'dokan-store-products-filter-area', $html );
+    }
+
+    /**
+     * @test
+     */
+    public function the_filter_receives_the_store_id() {
+        $received = null;
+        $capture  = static function ( $hidden, $store_id ) use ( &$received ) {
+            $received = $store_id;
+
+            return $hidden;
+        };
+
+        add_filter( 'dokan_store_products_filter_hidden', $capture, 10, 2 );
+
+        $seller_id = $this->factory()->seller->create();
+        $this->view_store( get_user_by( 'id', $seller_id )->user_nicename );
+        $this->render( 'dokan/store-tab-content' );
+
+        remove_filter( 'dokan_store_products_filter_hidden', $capture, 10 );
+
+        $this->assertSame( $seller_id, $received );
+    }
+
+    /**
+     * @test
+     */
+    public function the_classic_store_page_follows_the_setting() {
+        $seller_id = $this->factory()->seller->create();
+        $vendor    = dokan()->vendor->get( $seller_id );
+
+        set_query_var( 'author', $seller_id );
+
+        $render = static function () use ( $vendor ) {
+            ob_start();
+            dokan_get_container()->get( \WeDevs\Dokan\Product\Hooks::class )->store_products_orderby( $vendor->data, $vendor->get_shop_info() );
+
+            return (string) ob_get_clean();
+        };
+
+        $this->hide_product_filter_setting( false );
+        $this->assertStringContainsString( 'dokan-store-products-filter-area', $render() );
+
+        $this->hide_product_filter_setting( true );
+        $this->assertSame( '', $render() );
     }
 }

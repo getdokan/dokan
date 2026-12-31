@@ -17,6 +17,7 @@
 
 use WeDevs\Dokan\Blocks\Styles;
 use WeDevs\Dokan\Blocks\VendorResolver;
+use WeDevs\Dokan\Product\Hooks as ProductHooks;
 
 if ( ! defined( 'ABSPATH' ) ) {
     exit; // Exit if accessed directly
@@ -156,14 +157,48 @@ if ( '' !== $current_tab && 'products' !== $current_tab ) {
  */
 $dokan_before_products = '';
 
+// Unset follows the "Hide product filter" setting, so sites that hide the bar keep it hidden.
+$dokan_search_sorting_set = isset( $attributes['showSearchSorting'] );
+
 if ( ! did_action( 'dokan_store_profile_frame_after' ) && $vendor->data instanceof WP_User ) {
-    $dokan_before_products = $resolver->render_in_store_context(
-        $vendor,
-        function () use ( $vendor ) {
-            /** This action is documented in templates/store.php */
-            do_action( 'dokan_store_profile_frame_after', $vendor->data, $vendor->get_shop_info() );
+    // Only the search and sorting bar is toggled; the other listeners on the hook still run.
+    $dokan_search_sorting_filter = null;
+
+    if ( $dokan_search_sorting_set ) {
+        $dokan_hide_search_sorting   = ! $attributes['showSearchSorting'];
+        $dokan_search_sorting_filter = static function () use ( $dokan_hide_search_sorting ) {
+            return $dokan_hide_search_sorting;
+        };
+
+        // The block's own switch has the last word over other callbacks.
+        add_filter( 'dokan_store_products_filter_hidden', $dokan_search_sorting_filter, PHP_INT_MAX );
+    }
+
+    try {
+        $dokan_before_products = $resolver->render_in_store_context(
+            $vendor,
+            function () use ( $vendor ) {
+                /** This action is documented in templates/store.php */
+                do_action( 'dokan_store_profile_frame_after', $vendor->data, $vendor->get_shop_info() );
+            }
+        );
+    } finally {
+        if ( $dokan_search_sorting_filter ) {
+            remove_filter( 'dokan_store_products_filter_hidden', $dokan_search_sorting_filter, PHP_INT_MAX );
         }
-    );
+    }
+} elseif ( $dokan_preview ) {
+    /** This filter is documented in includes/Product/Hooks.php */
+    $dokan_show_search_sorting = $dokan_search_sorting_set
+        ? (bool) $attributes['showSearchSorting']
+        : ! apply_filters( 'dokan_store_products_filter_hidden', dokan_is_store_product_filter_hidden(), 0 );
+
+    // The preview vendor never fires the hook, so show the bar on its own.
+    if ( $dokan_show_search_sorting ) {
+        ob_start();
+        dokan_get_container()->get( ProductHooks::class )->render_store_products_filter( 0 );
+        $dokan_before_products = ob_get_clean();
+    }
 }
 
 /*

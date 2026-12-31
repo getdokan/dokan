@@ -47,6 +47,7 @@ type SSREditProps = {
     setAttributes?: ( attrs: Record< string, unknown > ) => void;
     children?: any;
     interactive?: boolean;
+    unsetOnReset?: string[];
 };
 
 /**
@@ -73,6 +74,7 @@ type SSREditProps = {
  * @param root0.setAttributes
  * @param root0.children
  * @param root0.interactive
+ * @param root0.unsetOnReset  Attributes with no default that Reset returns to unset.
  */
 const SSREdit = ( {
     name,
@@ -80,6 +82,7 @@ const SSREdit = ( {
     setAttributes,
     children,
     interactive = false,
+    unsetOnReset = [],
 }: SSREditProps ) => {
     const blockProps = useBlockProps();
     const previewAttributes = withoutStackingSupports( attributes );
@@ -92,8 +95,8 @@ const SSREdit = ( {
         }
 
         /*
-         * Only the block's own settings reset. Every attribute these blocks
-         * declare carries a default, which is what separates them from the
+         * Only the block's own settings reset. Attributes these blocks declare
+         * carry a default (or are listed in unsetOnReset), which is what separates them from the
          * editor-injected ones (lock, metadata, className, align, style…) a
          * reset must not touch — wiping those would unlock locked blocks and
          * throw away template alignment.
@@ -107,6 +110,13 @@ const SSREdit = ( {
                 if ( attributes[ key ] !== value ) {
                     defaults[ key ] = value;
                 }
+            }
+        }
+
+        // Attributes left unset on purpose (they follow a site setting) go back to unset.
+        for ( const key of unsetOnReset ) {
+            if ( attributes[ key ] !== undefined ) {
+                defaults[ key ] = undefined;
             }
         }
 
