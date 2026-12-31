@@ -1,3 +1,8 @@
+### v5.4.1 ( Dec 31, 2026 ) ###
+
+- **update:** Removed the Black Friday 2026 offers page and its menu entry from the Dokan admin, as the campaign has ended.
+- **fix:** Total Sales and Total Commissions under All-Time Marketplace Stats on the Dokan admin dashboard now count all orders instead of only the last 7 days.
+
 ### v5.4.0 ( Dec 28, 2026 ) ###
 
 - **new:** Variable products are now part of Dokan Lite, so vendors can sell products with attributes and variations from both the legacy and the new vendor dashboard.

@@ -4,6 +4,24 @@
  */
 $changelog = [
     [
+        'version'  => 'Version 5.4.1',
+        'released' => '2026-12-31',
+        'changes'  => [
+            'Improvement' => [
+                [
+                    'title'       => 'Removed the Black Friday 2026 offers page and its menu entry from the Dokan admin, as the campaign has ended.',
+                    'description' => '',
+                ],
+            ],
+            'Fix' => [
+                [
+                    'title'       => 'Total Sales and Total Commissions under All-Time Marketplace Stats on the Dokan admin dashboard now count all orders instead of only the last 7 days.',
+                    'description' => '',
+                ],
+            ],
+        ],
+    ],
+    [
         'version'  => 'Version 5.4.0',
         'released' => '2026-12-28',
         'changes'  => [

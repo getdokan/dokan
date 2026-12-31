@@ -1,14 +1,14 @@
 # Copyright (c) 2026 Dokan Inc. All Rights Reserved.
 msgid ""
 msgstr ""
-"Project-Id-Version: Dokan 5.4.0\n"
+"Project-Id-Version: Dokan 5.4.1\n"
 "Report-Msgid-Bugs-To: https://dokan.co/contact/\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-28T12:15:52+00:00\n"
+"POT-Creation-Date: 2026-12-31T11:33:09+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.11.0\n"
 "X-Domain: dokan-lite\n"
@@ -17,8 +17,8 @@ msgstr ""
 #: dokan.php
 #: includes/Abilities/DokanAbilityRegistrar.php:65
 #: includes/Admin/AdminBar.php:46
+#: includes/Admin/Menu.php:51
 #: includes/Admin/Menu.php:52
-#: includes/Admin/Menu.php:53
 #: includes/Blocks/Manager.php:181
 #: includes/Customizer.php:56
 #: includes/Privacy.php:30
@@ -149,7 +149,7 @@ msgstr ""
 #: dokan-class.php:422
 #: includes/Admin/AdminBar.php:74
 #: includes/Admin/Dashboard/Pages/Settings.php:25
-#: includes/Admin/Menu.php:101
+#: includes/Admin/Menu.php:97
 #: includes/Dashboard/Templates/Settings.php:62
 #: includes/Dashboard/Templates/Settings.php:69
 #: includes/functions-dashboard-navigation.php:75
@@ -549,7 +549,7 @@ msgstr ""
 
 #: includes/Admin/AdminBar.php:56
 #: includes/Admin/Dashboard/Dashboard.php:108
-#: includes/Admin/Menu.php:62
+#: includes/Admin/Menu.php:61
 #: includes/Admin/Settings.php:798
 #: includes/Admin/Settings/Schema/SettingsSchema.php:284
 #: includes/Admin/Tools/ToolsActions.php:25
@@ -564,8 +564,8 @@ msgstr ""
 
 #: includes/Admin/AdminBar.php:65
 #: includes/Admin/Dashboard/Pages/Withdraw.php:31
-#: includes/Admin/Menu.php:41
-#: includes/Admin/Menu.php:63
+#: includes/Admin/Menu.php:40
+#: includes/Admin/Menu.php:62
 #: includes/Admin/OnboardingSetup/Steps/WithdrawStep.php:37
 #: includes/Admin/Settings/Schema/SettingsSchema.php:802
 #: includes/Admin/SetupWizard.php:287
@@ -632,20 +632,6 @@ msgstr ""
 #: includes/Admin/Dashboard/Dashboard.php:240
 #: assets/js/vue-admin.js:2
 msgid "Import dummy data"
-msgstr ""
-
-#: includes/Admin/Dashboard/Pages/BlackFriday.php:77
-msgid "75% OFF"
-msgstr ""
-
-#: includes/Admin/Dashboard/Pages/BlackFriday.php:77
-#: assets/js/dokan-black-friday.js:1
-msgid "60% OFF"
-msgstr ""
-
-#: includes/Admin/Dashboard/Pages/BlackFriday.php:82
-#: assets/js/dokan-black-friday.js:1
-msgid "Black Friday"
 msgstr ""
 
 #: includes/Admin/Dashboard/Pages/Extensions.php:32
@@ -749,7 +735,6 @@ msgid "Build a self-serve help center for your marketplace. Publish vendor-speci
 msgstr ""
 
 #: includes/Admin/Dashboard/Pages/Extensions.php:214
-#: assets/js/dokan-black-friday.js:1
 msgid "TryAura"
 msgstr ""
 
@@ -1221,7 +1206,7 @@ msgid "Reverse Withdrawal Management"
 msgstr ""
 
 #: includes/Admin/Dashboard/Pages/ReverseWithdrawal.php:24
-#: includes/Admin/Menu.php:64
+#: includes/Admin/Menu.php:63
 #: includes/Admin/Settings.php:362
 #: includes/Admin/Settings/Schema/SettingsSchema.php:1006
 #: includes/ReverseWithdrawal/Hooks.php:252
@@ -1280,7 +1265,7 @@ msgid "Dokan Tools"
 msgstr ""
 
 #: includes/Admin/Dashboard/Pages/Tools.php:28
-#: includes/Admin/Menu.php:78
+#: includes/Admin/Menu.php:77
 #: assets/js/dokan-admin-dashboard.js:2
 msgid "Tools"
 msgstr ""
@@ -1292,7 +1277,7 @@ msgstr ""
 
 #: includes/Admin/Dashboard/Pages/Vendors.php:19
 #: includes/Admin/Dashboard/Pages/Vendors.php:22
-#: includes/Admin/Menu.php:68
+#: includes/Admin/Menu.php:67
 #: includes/Admin/Settings/Schema/SettingsSchema.php:1300
 #: assets/js/dokan-admin-dashboard.js:2
 #: assets/js/vue-admin.js:2
@@ -1302,7 +1287,7 @@ msgstr ""
 #. translators: %s: Pending withdraw request count badge
 #. translators: %s: withdraw count
 #: includes/Admin/Dashboard/Pages/Withdraw.php:27
-#: includes/Admin/Menu.php:47
+#: includes/Admin/Menu.php:46
 msgid "Withdraw %s"
 msgstr ""
 
@@ -1312,7 +1297,7 @@ msgstr ""
 
 #: includes/Admin/functions.php:210
 #: includes/Admin/functions.php:477
-#: includes/REST/AdminDashboardStatsController.php:569
+#: includes/REST/AdminDashboardStatsController.php:573
 #: includes/REST/AdminReportController.php:141
 #: assets/js/components.js:2
 #: assets/js/dokan-admin-dashboard.js:2
@@ -1385,12 +1370,12 @@ msgstr ""
 msgid "Unauthorized operation"
 msgstr ""
 
-#: includes/Admin/Menu.php:80
+#: includes/Admin/Menu.php:79
 #: assets/js/vue-admin.js:2
 msgid "Help"
 msgstr ""
 
-#: includes/Admin/Menu.php:126
+#: includes/Admin/Menu.php:122
 msgid "Chat with us"
 msgstr ""
 
@@ -1559,7 +1544,6 @@ msgstr ""
 #: includes/Admin/Pointers.php:198
 #: includes/Admin/Pointers.php:215
 #: assets/js/dokan-admin-onboard.js:1
-#: assets/js/dokan-black-friday.js:1
 #: assets/js/frontend.js:2
 #: assets/js/product-editor-utils.js:2
 #: assets/js/vendor-setup-wizard.js:2
@@ -3036,7 +3020,6 @@ msgid "Number of days to wait before enforcing collection actions. Set to 0 for 
 msgstr ""
 
 #: includes/Admin/Settings/Schema/SettingsSchema.php:1167
-#: assets/js/dokan-black-friday.js:1
 msgid "Days"
 msgstr ""
 
@@ -4694,7 +4677,6 @@ msgstr ""
 #: includes/Vendor/SettingsApi/Settings/Pages/Store.php:462
 #: includes/Vendor/SettingsApi/Settings/Pages/Store.php:478
 #: includes/Vendor/SettingsApi/Settings/Pages/Store.php:506
-#: assets/js/dokan-black-friday.js:1
 msgid "No"
 msgstr ""
 
@@ -8362,254 +8344,254 @@ msgstr ""
 msgid "Revenue Insight"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:549
+#: includes/REST/AdminDashboardStatsController.php:553
 #: assets/js/vue-admin.js:2
 msgid "Total Products"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:554
+#: includes/REST/AdminDashboardStatsController.php:558
 #: assets/js/dokan-admin-dashboard.js:2
 #: assets/js/vue-admin.js:2
 msgid "Total Vendors"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:559
+#: includes/REST/AdminDashboardStatsController.php:563
 msgid "Total Customers"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:564
+#: includes/REST/AdminDashboardStatsController.php:568
 #: assets/js/dokan-admin-dashboard.js:2
 msgid "Total Orders"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:574
+#: includes/REST/AdminDashboardStatsController.php:578
 msgid "Total Commissions"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:748
+#: includes/REST/AdminDashboardStatsController.php:752
 msgid "Todo Dashboard Data"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:752
+#: includes/REST/AdminDashboardStatsController.php:756
 msgid "Vendor approval task information"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:756
-#: includes/REST/AdminDashboardStatsController.php:783
-#: includes/REST/AdminDashboardStatsController.php:810
+#: includes/REST/AdminDashboardStatsController.php:760
+#: includes/REST/AdminDashboardStatsController.php:787
+#: includes/REST/AdminDashboardStatsController.php:814
 msgid "Icon name for the task"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:760
-msgid "Number of pending vendor approvals"
-msgstr ""
-
 #: includes/REST/AdminDashboardStatsController.php:764
-#: includes/REST/AdminDashboardStatsController.php:791
-#: includes/REST/AdminDashboardStatsController.php:818
-msgid "Task title"
+msgid "Number of pending vendor approvals"
 msgstr ""
 
 #: includes/REST/AdminDashboardStatsController.php:768
 #: includes/REST/AdminDashboardStatsController.php:795
 #: includes/REST/AdminDashboardStatsController.php:822
+msgid "Task title"
+msgstr ""
+
+#: includes/REST/AdminDashboardStatsController.php:772
+#: includes/REST/AdminDashboardStatsController.php:799
+#: includes/REST/AdminDashboardStatsController.php:826
 msgid "URL to redirect for this task"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:773
-#: includes/REST/AdminDashboardStatsController.php:800
-#: includes/REST/AdminDashboardStatsController.php:827
+#: includes/REST/AdminDashboardStatsController.php:777
+#: includes/REST/AdminDashboardStatsController.php:804
+#: includes/REST/AdminDashboardStatsController.php:831
 msgid "Display position order"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:779
+#: includes/REST/AdminDashboardStatsController.php:783
 msgid "Product approval task information"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:787
+#: includes/REST/AdminDashboardStatsController.php:791
 msgid "Number of pending product approvals"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:806
+#: includes/REST/AdminDashboardStatsController.php:810
 msgid "Pending withdrawal task information"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:814
+#: includes/REST/AdminDashboardStatsController.php:818
 msgid "Number of pending withdrawals"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:846
+#: includes/REST/AdminDashboardStatsController.php:850
 msgid "Analytics Dashboard Data"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:850
-msgid "Sales overview analytics link"
-msgstr ""
-
 #: includes/REST/AdminDashboardStatsController.php:854
-#: includes/REST/AdminDashboardStatsController.php:873
-msgid "Icon name for the analytics item"
+msgid "Sales overview analytics link"
 msgstr ""
 
 #: includes/REST/AdminDashboardStatsController.php:858
 #: includes/REST/AdminDashboardStatsController.php:877
+msgid "Icon name for the analytics item"
+msgstr ""
+
+#: includes/REST/AdminDashboardStatsController.php:862
+#: includes/REST/AdminDashboardStatsController.php:881
 msgid "URL to the analytics page"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:863
-#: includes/REST/AdminDashboardStatsController.php:882
+#: includes/REST/AdminDashboardStatsController.php:867
+#: includes/REST/AdminDashboardStatsController.php:886
 msgid "Analytics item title"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:869
+#: includes/REST/AdminDashboardStatsController.php:873
 msgid "Revenue insight analytics link"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:901
+#: includes/REST/AdminDashboardStatsController.php:905
 msgid "Monthly Overview Dashboard Data"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:905
+#: includes/REST/AdminDashboardStatsController.php:909
 msgid "New products statistics"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:917
+#: includes/REST/AdminDashboardStatsController.php:921
 msgid "Active vendors statistics"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:929
+#: includes/REST/AdminDashboardStatsController.php:933
 msgid "New vendor registration statistics"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:941
+#: includes/REST/AdminDashboardStatsController.php:945
 msgid "New customers statistics"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:953
+#: includes/REST/AdminDashboardStatsController.php:957
 msgid "Order cancellation rate statistics"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:957
+#: includes/REST/AdminDashboardStatsController.php:961
 msgid "Recurring customers statistics"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:974
+#: includes/REST/AdminDashboardStatsController.php:978
 msgid "Sales Chart Data"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:978
+#: includes/REST/AdminDashboardStatsController.php:982
 msgid "Daily sales intervals data"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:1005
+#: includes/REST/AdminDashboardStatsController.php:1009
 msgid "All Time Stats Data"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:1009
+#: includes/REST/AdminDashboardStatsController.php:1013
 msgid "Total products statistics"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:1018
+#: includes/REST/AdminDashboardStatsController.php:1022
 msgid "Total vendors statistics"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:1027
+#: includes/REST/AdminDashboardStatsController.php:1031
 msgid "Total customers statistics"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:1036
+#: includes/REST/AdminDashboardStatsController.php:1040
 msgid "Total orders statistics"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:1045
+#: includes/REST/AdminDashboardStatsController.php:1049
 msgid "Total sales statistics"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:1054
+#: includes/REST/AdminDashboardStatsController.php:1058
 msgid "Total commissions statistics"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:1076
+#: includes/REST/AdminDashboardStatsController.php:1080
 msgid "Top Performing Vendors Data"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:1082
+#: includes/REST/AdminDashboardStatsController.php:1086
 msgid "Vendor ranking position"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:1086
+#: includes/REST/AdminDashboardStatsController.php:1090
 msgid "Vendor shop name"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:1090
+#: includes/REST/AdminDashboardStatsController.php:1094
 msgid "Total earnings amount"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:1094
+#: includes/REST/AdminDashboardStatsController.php:1098
 msgid "Total number of orders"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:1098
+#: includes/REST/AdminDashboardStatsController.php:1102
 msgid "Total commission amount"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:1116
+#: includes/REST/AdminDashboardStatsController.php:1120
 msgid "Most Reviewed Products Data"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:1122
+#: includes/REST/AdminDashboardStatsController.php:1126
 msgid "Product ranking position"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:1126
+#: includes/REST/AdminDashboardStatsController.php:1130
 msgid "Product ID"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:1130
+#: includes/REST/AdminDashboardStatsController.php:1134
 msgid "Product title"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:1134
+#: includes/REST/AdminDashboardStatsController.php:1138
 msgid "Number of reviews"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:1152
+#: includes/REST/AdminDashboardStatsController.php:1156
 msgid "Vendor Metrics Data"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:1156
+#: includes/REST/AdminDashboardStatsController.php:1160
 msgid "Subscribed vendors metrics"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:1160
-#: includes/REST/AdminDashboardStatsController.php:1178
-#: includes/REST/AdminDashboardStatsController.php:1196
+#: includes/REST/AdminDashboardStatsController.php:1164
+#: includes/REST/AdminDashboardStatsController.php:1182
+#: includes/REST/AdminDashboardStatsController.php:1200
 msgid "Icon name for the metric"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:1164
+#: includes/REST/AdminDashboardStatsController.php:1168
 msgid "Number of subscribed vendors"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:1168
-#: includes/REST/AdminDashboardStatsController.php:1186
-#: includes/REST/AdminDashboardStatsController.php:1204
+#: includes/REST/AdminDashboardStatsController.php:1172
+#: includes/REST/AdminDashboardStatsController.php:1190
+#: includes/REST/AdminDashboardStatsController.php:1208
 msgid "Metric title"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:1174
+#: includes/REST/AdminDashboardStatsController.php:1178
 msgid "Vendors on vacation metrics"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:1182
+#: includes/REST/AdminDashboardStatsController.php:1186
 msgid "Number of vendors on vacation"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:1192
+#: includes/REST/AdminDashboardStatsController.php:1196
 msgid "Verified vendors metrics"
 msgstr ""
 
-#: includes/REST/AdminDashboardStatsController.php:1200
+#: includes/REST/AdminDashboardStatsController.php:1204
 msgid "Number of verified vendors"
 msgstr ""
 
@@ -11891,7 +11873,6 @@ msgstr ""
 #: includes/Vendor/Settings/Schema/StoreSettingsSchema.php:199
 #: templates/settings/bank-payment-method-settings.php:48
 #: assets/js/dokan-admin-dashboard.js:2
-#: assets/js/dokan-black-friday.js:1
 #: assets/js/vue-admin.js:2
 #: assets/js/vue-bootstrap.js:2
 msgid "Business"
@@ -12386,7 +12367,6 @@ msgstr ""
 #: includes/Vendor/SettingsApi/Settings/Pages/Store.php:461
 #: includes/Vendor/SettingsApi/Settings/Pages/Store.php:477
 #: includes/Vendor/SettingsApi/Settings/Pages/Store.php:505
-#: assets/js/dokan-black-friday.js:1
 msgid "Yes"
 msgstr ""
 
@@ -12622,7 +12602,6 @@ msgid "Most Recent"
 msgstr ""
 
 #: includes/Vendor/StoreListsFilter.php:147
-#: assets/js/dokan-black-friday.js:1
 msgid "Most Popular"
 msgstr ""
 
@@ -15626,7 +15605,6 @@ msgid "Opening hours"
 msgstr ""
 
 #: assets/blocks/store-info/index.js:1
-#: assets/js/dokan-black-friday.js:1
 msgid "Hours"
 msgstr ""
 
@@ -16616,7 +16594,6 @@ msgid "Fully refunded"
 msgstr ""
 
 #: assets/js/dashboard-charts.js:1
-#: assets/js/dokan-black-friday.js:1
 msgid "None"
 msgstr ""
 
@@ -18561,7 +18538,6 @@ msgid "See Details"
 msgstr ""
 
 #: assets/js/dokan-admin-dashboard.js:2
-#: assets/js/dokan-black-friday.js:1
 #: assets/js/dokan-pro-features.js:2
 #: assets/js/vue-admin.js:2
 msgid "Lite"
@@ -18569,7 +18545,6 @@ msgstr ""
 
 #: assets/js/dokan-admin-dashboard.js:2
 #: assets/js/dokan-admin-panel-header.js:2
-#: assets/js/dokan-black-friday.js:1
 #: assets/js/dokan-pro-features.js:2
 msgid "Pro"
 msgstr ""
@@ -19077,376 +19052,6 @@ msgstr ""
 msgid "Click Here"
 msgstr ""
 
-#: assets/js/dokan-black-friday.js:1
-msgid "Mins"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Secs"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Save up to"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "off"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "+ $2,085 in free add-ons"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Black Friday Deals"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Up to 55% Off Dokan Pro"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "You're running Dokan Lite. Upgrade now at the lowest price of the year and unlock 42+ premium modules for your marketplace."
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Claim My Deal"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Compare Plans"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Early Bird"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Up to 60% off"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Entrepreneur Pack: $999 lifetime"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Up to 55% off"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Enterprise bundle worth $8,227"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Cyber Monday"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Last chance this year"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Live Now"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Later"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Ended"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "%1$s – %2$s"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Min"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Black Friday Exclusive Bundle"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Dokan Enterprise Lifetime"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "10 sites, all features and modules"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "55% OFF"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "wePOS Starter Lifetime"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Point of sale for WooCommerce"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "AI virtual try on"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "StoreGrowth Starter Lifetime"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Upsells and conversion tools"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "FlyAffiliate Lifetime"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Run your own affiliate program"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Dokan Mobile App, 1 Year"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Branded app for your marketplace"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Dokan Vendor App, 1 Year"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Vendors manage their stores on the go"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "FREE"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Bought separately"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Total value $<s>8,227</s>"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "72% Savings"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "You save <strong>$5,979</strong>"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Limited time offer"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "%d%% Claimed"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Get the Enterprise Bundle"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Deal ends in <time>%1$dd %2$dh %3$dm</time>"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "One time payment"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Unlimited vendors and vendor dashboard"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Premium modules"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "42+"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Stripe Connect and PayPal Marketplace payouts"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Multiple commission types"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Vendor subscriptions"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Bookings and auctions"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Seller verification and badges"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Table rate shipping"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Vendor analytics and reports"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Support"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "WordPress.org"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Ticket, priority on Enterprise"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "What You Unlock with Dokan Pro"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Your marketplace runs on Lite today. Here is what Pro adds."
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Feature"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-#: assets/js/dokan-pro-features.js:2
-msgid "Annual"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-#: assets/js/dokan-pro-features.js:2
-msgid "Lifetime"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "/yr"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "one time"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Black Friday Prices"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Black Friday Prices on Every Dokan Plan"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "The bigger the plan, the bigger the discount."
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Billing period"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Starter"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "1 site"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "25% OFF"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "1 site license"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "30% OFF"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Professional"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "3 sites"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "3 site licenses"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "35% OFF"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "5 sites"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "5 site licenses"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "40% OFF"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Enterprise"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Biggest Saving"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Managed Marketplace"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "20 sites"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "/first year"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "10 site licenses"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Upgrade to %s"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Not sure which plan fits? <a>Book a free 1:1 call with a Dokan expert</a>"
-msgstr ""
-
-#: assets/js/dokan-black-friday.js:1
-msgid "Discounts apply to first purchase only. Prices exclude VAT."
-msgstr ""
-
 #: assets/js/dokan-intelligence.js:1
 #: assets/js/frontend.js:2
 msgid "No content generated, please try again."
@@ -19920,11 +19525,19 @@ msgid "Annually"
 msgstr ""
 
 #: assets/js/dokan-pro-features.js:2
+msgid "Lifetime"
+msgstr ""
+
+#: assets/js/dokan-pro-features.js:2
 msgid "The Packages We Provide"
 msgstr ""
 
 #: assets/js/dokan-pro-features.js:2
 msgid "Get 10% instant off in all packages with coupon code"
+msgstr ""
+
+#: assets/js/dokan-pro-features.js:2
+msgid "Annual"
 msgstr ""
 
 #: assets/js/dokan-pro-features.js:2

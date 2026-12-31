@@ -7,7 +7,7 @@ Tested up to: 7.2
 WC requires at least: 8.5.0
 WC tested up to: 11.0.1
 Requires PHP: 7.4
-Stable tag: 5.4.0
+Stable tag: 5.4.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -390,6 +390,10 @@ A. Please report security bugs found in the source code of the plugin through th
 
 == Changelog ==
 
+= v5.4.1 ( Dec 31, 2026 ) =
+- **update:** Removed the Black Friday 2026 offers page and its menu entry from the Dokan admin, as the campaign has ended.
+- **fix:** Total Sales and Total Commissions under All-Time Marketplace Stats on the Dokan admin dashboard now count all orders instead of only the last 7 days.
+
 = v5.4.0 ( Dec 28, 2026 ) =
 - **new:** Variable products are now part of Dokan Lite, so vendors can sell products with attributes and variations from both the legacy and the new vendor dashboard.
 - **update:** The vendor setup wizard has a new design, used by default on new sites and available on existing ones from Appearance → Vendor Panel in Dokan's settings.
@@ -456,9 +460,5 @@ A. Please report security bugs found in the source code of the plugin through th
 - **fix:** The Orders widget on the vendor dashboard home now sizes its chart to match the order list and moves the chart below the list on narrow screens.
 - **fix:** On phones, tapping a menu item that has a submenu, such as Settings, in the legacy vendor dashboard now opens the submenu instead of leaving the page.
 - **fix:** WooCommerce logs no longer fill up with "Attempted to determine the edit URL for order 0" entries when Dokan is active.
-
-= v5.3.8 ( Nov 27, 2026 ) =
-- **fix:** Prevented crafted links to the vendor edit and reverse withdrawal store pages in the Dokan admin from sending requests on the admin's behalf.
-- **fix:** Prevented product REST responses from showing a vendor's store address to customers, guests and other vendors when the admin hides store addresses in the Vendor Info Visibility setting.
 
 [See changelog for all versions](https://github.com/getdokan/dokan/blob/develop/CHANGELOG.md).
