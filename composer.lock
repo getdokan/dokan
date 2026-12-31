@@ -8,28 +8,28 @@
     "packages": [
         {
             "name": "appsero/client",
-            "version": "v2.0.7",
+            "version": "v2.0.8",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Appsero/client.git",
-                "reference": "dc54c071df32604af1236a180abb83e2d181c3ba"
+                "reference": "b8fca6113772a8b10e7e2956e0721643e28956ad"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Appsero/client/zipball/dc54c071df32604af1236a180abb83e2d181c3ba",
-                "reference": "dc54c071df32604af1236a180abb83e2d181c3ba",
+                "url": "https://api.github.com/repos/Appsero/client/zipball/b8fca6113772a8b10e7e2956e0721643e28956ad",
+                "reference": "b8fca6113772a8b10e7e2956e0721643e28956ad",
                 "shasum": ""
             },
             "require": {
-                "php": ">=5.6"
+                "php": ">=7.4"
             },
             "require-dev": {
-                "dealerdirect/phpcodesniffer-composer-installer": "^0.7.2",
-                "phpcompatibility/phpcompatibility-wp": "dev-master",
+                "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
+                "phpcompatibility/phpcompatibility-wp": "^2.1",
                 "phpunit/phpunit": "^8.5.31",
                 "squizlabs/php_codesniffer": "^3.7",
                 "tareq1988/wp-php-cs-fixer": "dev-master",
-                "wp-coding-standards/wpcs": "dev-develop"
+                "wp-coding-standards/wpcs": "^3.0"
             },
             "type": "library",
             "autoload": {
@@ -56,22 +56,22 @@
             ],
             "support": {
                 "issues": "https://github.com/Appsero/client/issues",
-                "source": "https://github.com/Appsero/client/tree/v2.0.7"
+                "source": "https://github.com/Appsero/client/tree/v2.0.8"
             },
-            "time": "2026-10-07T03:40:47+00:00"
+            "time": "2026-12-31T04:40:41+00:00"
         },
         {
             "name": "appsero/updater",
-            "version": "v2.3.7",
+            "version": "v2.3.8",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Appsero/updater.git",
-                "reference": "72edcf042c0326fa4c8a37cdd64c496fd1bdc7e2"
+                "reference": "77b5196829fda5a64e1820c71e1da0699082af37"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Appsero/updater/zipball/72edcf042c0326fa4c8a37cdd64c496fd1bdc7e2",
-                "reference": "72edcf042c0326fa4c8a37cdd64c496fd1bdc7e2",
+                "url": "https://api.github.com/repos/Appsero/updater/zipball/77b5196829fda5a64e1820c71e1da0699082af37",
+                "reference": "77b5196829fda5a64e1820c71e1da0699082af37",
                 "shasum": ""
             },
             "require-dev": {
@@ -98,9 +98,9 @@
             "description": "Appsero client updater module",
             "support": {
                 "issues": "https://github.com/Appsero/updater/issues",
-                "source": "https://github.com/Appsero/updater/tree/v2.3.7"
+                "source": "https://github.com/Appsero/updater/tree/v2.3.8"
             },
-            "time": "2026-07-21T10:05:42+00:00"
+            "time": "2026-12-31T04:40:45+00:00"
         },
         {
             "name": "jakeasmith/http_build_url",
@@ -2953,16 +2953,16 @@
         },
         {
             "name": "squizlabs/php_codesniffer",
-            "version": "3.13.6",
+            "version": "3.13.7",
             "source": {
                 "type": "git",
                 "url": "https://github.com/PHPCSStandards/PHP_CodeSniffer.git",
-                "reference": "4c378e1a528ea066890fc2397cbdd2f94eb2fc91"
+                "reference": "d655d7de448273a19d999ed0a5101877848a513e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/PHPCSStandards/PHP_CodeSniffer/zipball/4c378e1a528ea066890fc2397cbdd2f94eb2fc91",
-                "reference": "4c378e1a528ea066890fc2397cbdd2f94eb2fc91",
+                "url": "https://api.github.com/repos/PHPCSStandards/PHP_CodeSniffer/zipball/d655d7de448273a19d999ed0a5101877848a513e",
+                "reference": "d655d7de448273a19d999ed0a5101877848a513e",
                 "shasum": ""
             },
             "require": {
@@ -3028,7 +3028,7 @@
                     "type": "thanks_dev"
                 }
             ],
-            "time": "2026-08-06T00:17:32+00:00"
+            "time": "2026-12-31T10:07:41+00:00"
         },
         {
             "name": "symfony/console",
