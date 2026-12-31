@@ -521,6 +521,10 @@ class AdminDashboardStatsController extends DokanBaseAdminController {
         $query_args = apply_filters(
             'dokan_rest_admin_dashboard_all_time_stats_sales_args',
             [
+                // Without an explicit start date, WooCommerce only reports the last 7 days.
+                'after'  => '1970-01-01 00:00:00',
+                // An end date that stays the same all day lets WooCommerce reuse its cached totals until an order changes.
+                'before' => current_time( 'Y-m-d' ) . ' 23:59:59',
                 'fields' => [
                     'total_sales',
                     'total_admin_commission',
