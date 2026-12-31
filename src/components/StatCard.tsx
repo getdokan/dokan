@@ -70,6 +70,8 @@ const StatCard = ( {
                     }
                     content={ decodeEntities( content ) }
                     maxLength={ 10 }
+                    // Prices and counts only: a store's currency symbol may contain markup.
+                    useRawHTML
                 />
             </div>
         </DokanCard>

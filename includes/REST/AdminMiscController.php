@@ -2,8 +2,11 @@
 
 namespace WeDevs\Dokan\REST;
 
+use WP_Error;
 use WP_REST_Server;
 use WeDevs\Dokan\Abstracts\DokanRESTAdminController;
+use WeDevs\Dokan\Admin\Settings;
+use WeDevs\Dokan\Admin\Settings\Migration\LegacySettingsBridge;
 
 /**
 * Admin Dashboard
@@ -89,6 +92,37 @@ class AdminMiscController extends DokanRESTAdminController {
         $option  = $request->get_param( 'option' );
         $default = '';
 
+        if ( ! in_array( $section, $this->get_allowed_sections(), true ) ) {
+            return new WP_Error( 'dokan_settings_invalid_section', __( 'Invalid section name.', 'dokan-lite' ), [ 'status' => 400 ] );
+        }
+
         return rest_ensure_response( dokan_get_option( $option, $section, $default ) );
+    }
+
+    /**
+     * Get the settings sections the option route may read.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return string[]
+     */
+    protected function get_allowed_sections(): array {
+        $container = dokan_get_container();
+
+        // Some modules register their classic section only inside wp-admin, so a REST request
+        // also needs the sections the settings schema maps to.
+        $sections = array_merge(
+            wp_list_pluck( $container->get( Settings::class )->get_settings_sections(), 'id' ),
+            $container->get( LegacySettingsBridge::class )->known_sections()
+        );
+
+        /**
+         * Filter the settings sections that can be read through the admin option route.
+         *
+         * @since DOKAN_SINCE
+         *
+         * @param string[] $sections Option names of the readable settings sections.
+         */
+        return (array) apply_filters( 'dokan_rest_admin_option_allowed_sections', array_values( array_unique( $sections ) ) );
     }
 }
