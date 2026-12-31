@@ -183,21 +183,21 @@ class AdminDashboardStatsStore extends BaseDataStore {
             'select',
             $wpdb->prepare(
                 'SUM(CASE WHEN u.user_registered BETWEEN %s AND %s THEN 1 ELSE 0 END) as current_count,',
-                $date_range['current_month_start'],
-                $date_range['current_month_end']
+                $date_range['current_month_start'] . ' 00:00:00',
+                $date_range['current_month_end'] . ' 23:59:59'
             )
         );
         $this->add_sql_clause(
             'select',
             $wpdb->prepare(
                 'SUM(CASE WHEN u.user_registered BETWEEN %s AND %s THEN 1 ELSE 0 END) as previous_count',
-                $date_range['previous_month_start'],
-                $date_range['previous_month_end']
+                $date_range['previous_month_start'] . ' 00:00:00',
+                $date_range['previous_month_end'] . ' 23:59:59'
             )
         );
         $this->add_sql_clause( 'from', "{$wpdb->users} u" );
         $this->add_sql_clause( 'join', "JOIN {$wpdb->usermeta} um ON u.ID = um.user_id" );
-        $this->add_sql_clause( 'where', $wpdb->prepare( ' AND u.user_registered BETWEEN %s AND %s', $date_range['previous_month_start'], $date_range['current_month_end'] ) );
+        $this->add_sql_clause( 'where', $wpdb->prepare( ' AND u.user_registered BETWEEN %s AND %s', $date_range['previous_month_start'] . ' 00:00:00', $date_range['current_month_end'] . ' 23:59:59' ) );
         $this->add_sql_clause( 'where', $wpdb->prepare( ' AND um.meta_key = %s', $wpdb->prefix . 'capabilities' ) );
         $this->add_sql_clause( 'where', $wpdb->prepare( ' AND um.meta_value LIKE %s', '%customer%' ) );
 

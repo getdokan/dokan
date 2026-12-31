@@ -128,8 +128,10 @@ class VendorOrderStatsStore extends BaseDataStore {
         $this->add_sql_clause( 'select', 'SUM(dos.admin_commission) as total_commission' );
         $this->add_sql_clause( 'from', $this->get_table_name_with_prefix() . ' dos' );
         $this->add_sql_clause( 'join', "JOIN {$wpdb->prefix}wc_order_stats wos ON dos.order_id = wos.order_id" );
+        // A deleted vendor has no store to list, and would leave the top five short.
+        $this->add_sql_clause( 'join', "JOIN {$wpdb->users} u ON dos.vendor_id = u.ID" );
         $this->add_sql_clause( 'where', $wpdb->prepare( ' AND DATE(wos.date_created) BETWEEN %s AND %s', $start_date, $end_date ) );
-        
+
         $this->add_sql_clause( 'group_by', 'dos.vendor_id' );
         $this->add_sql_clause( 'order_by', 'total_earning DESC' );
         $this->add_sql_clause( 'limit', 'LIMIT ' . $limit );
