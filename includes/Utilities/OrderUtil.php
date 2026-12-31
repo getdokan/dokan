@@ -2,6 +2,7 @@
 namespace WeDevs\Dokan\Utilities;
 
 use Automattic\WooCommerce\Utilities\OrderUtil as WCOrderUtil;
+use WC_Abstract_Order;
 use WC_Order;
 use WC_Order_Refund;
 use WP_Post;
@@ -111,11 +112,40 @@ class OrderUtil {
      */
     public static function is_order( $order_id, $types = [] ): bool {
         $types = empty( $types ) ? wc_get_order_types() : $types;
+
+        // A loaded order knows its own type. The orders list asks this for every column of every row.
+        if ( $order_id instanceof WC_Abstract_Order ) {
+            return $order_id->get_id() && in_array( $order_id->get_type(), $types, true );
+        }
+
         if ( self::is_hpos_enabled() ) {
-            return WCOrderUtil::is_order( $order_id, $types );
+            return ! self::is_non_order_post( $order_id ) && WCOrderUtil::is_order( $order_id, $types );
         }
 
         return in_array( get_post_type( $order_id ), $types, true );
+    }
+
+    /**
+     * Checks if passed id or post object belongs to a post that is not an order, such as a product.
+     *
+     * Reads the post only, which WordPress keeps in cache, so it is much cheaper than looking for an order.
+     * An order without a post returns false, because only the orders table can tell what it is.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param int|WP_Post|WC_Order $post_id Post ID, post object or order object.
+     *
+     * @return bool
+     */
+    public static function is_non_order_post( $post_id ): bool {
+        if ( ! is_numeric( $post_id ) && ! $post_id instanceof WP_Post ) {
+            return false;
+        }
+
+        $post_type = get_post_type( $post_id );
+
+        // With HPOS, WooCommerce can keep a placeholder post in place of the order.
+        return $post_type && 'shop_order_placehold' !== $post_type && ! in_array( $post_type, wc_get_order_types(), true );
     }
 
     /**

@@ -57,7 +57,7 @@ class Permissions {
 
         if ( $cap === 'edit_post' || $cap === 'edit_others_shop_orders' ) {
             $post_id = ! empty( $args[0] ) ? $args[0] : ( is_object( $post ) ? $post->ID : 0 );
-            if ( empty( $post_id ) ) {
+            if ( empty( $post_id ) || OrderUtil::is_non_order_post( $post_id ) ) {
                 return $caps;
             }
 
