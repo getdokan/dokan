@@ -179,8 +179,11 @@ class StorePageLayoutSettingsTest extends DokanTestCase {
         dokan_get_container()->get( LegacySettingsBridge::class )->get_mapping();
         $this->assertSame( 0, $calls, 'The front-end bridge never runs the closures.' );
 
-        $notice = $this->element( 'lazy_notice' );
-        remove_filter( 'dokan_get_admin_settings_schema', $inject );
+        try {
+            $notice = $this->element( 'lazy_notice' );
+        } finally {
+            remove_filter( 'dokan_get_admin_settings_schema', $inject );
+        }
 
         $this->assertFalse( $notice['display'] );
         $this->assertSame( 'https://example.org/store/acme/', $notice['link_url'] );
@@ -245,5 +248,36 @@ class StorePageLayoutSettingsTest extends DokanTestCase {
         $this->assertNotFalse( $seller );
         $this->assertSame( dokan_get_store_url( $seller->ID ), $preview['link_url'] );
         $this->assertTrue( dokan_is_user_seller( $seller->ID ) );
+    }
+
+    public function test_a_customizer_theme_preview_keeps_mapping_the_active_theme(): void {
+        global $wp_customize;
+
+        $previous_manager = $wp_customize;
+        $active           = get_option( 'stylesheet' );
+        $preview          = static function () {
+            return 'dokan-test-preview-theme';
+        };
+
+        require_once ABSPATH . WPINC . '/class-wp-customize-manager.php';
+        $wp_customize = new \WP_Customize_Manager( [ 'theme' => 'dokan-test-preview-theme' ] ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Simulates a theme preview.
+        add_filter( 'pre_option_stylesheet', $preview );
+
+        try {
+            $this->flush();
+            $option = dokan_get_container()->get( LegacySettingsBridge::class )->get_mapping()['store_sidebar_position']['option'] ?? '';
+        } finally {
+            remove_filter( 'pre_option_stylesheet', $preview );
+            $wp_customize = $previous_manager; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Restores the global.
+            $this->flush();
+        }
+
+        $this->assertSame( 'theme_mods_' . $active, $option );
+    }
+
+    public function test_an_invalid_saved_layout_reads_as_left(): void {
+        $this->write_raw_row( $this->theme_mods, [ 'store_layout' => 'center' ] );
+
+        $this->assertSame( 'left', $this->element( 'store_sidebar_position' )['value'] );
     }
 }

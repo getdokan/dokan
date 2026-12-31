@@ -30,16 +30,18 @@ class Customizer {
     }
 
     /**
-     * Adopt the new theme's own sidebar position into Dokan settings on a theme switch.
-     *
-     * Dokan settings hold one sidebar position, shared with the active theme's `store_layout`
-     * theme mod; without this the previous theme's value would show until wp-admin reconciles.
+     * Adopt the new theme's own saved sidebar position into Dokan settings on a theme switch.
      *
      * @since DOKAN_SINCE
      *
      * @return void
      */
     public function adopt_store_layout_of_new_theme() {
+        // The settings snapshot belongs to the original blog; that site reconciles on its next admin load.
+        if ( is_multisite() && ms_is_switched() ) {
+            return;
+        }
+
         $mods = BridgeBootstrap::without_overlay(
             static function () {
                 return get_option( 'theme_mods_' . get_option( 'stylesheet' ) );
@@ -59,7 +61,7 @@ class Customizer {
             return;
         }
 
-        // The bridge still maps the previous theme in this request; don't write the value back there.
+        // The bridge may still map the previous theme in this request; don't write the value there.
         $no_mirror = static function () {
             return false;
         };
@@ -121,7 +123,7 @@ class Customizer {
                 'panel'       => 'dokan',
                 'description' => sprintf(
                     /* translators: %s: Dokan Appearance > Store settings URL */
-                    __( 'More store page options are in <a href="%s">Dokan settings</a>.', 'dokan-lite' ),
+                    __( 'More store page options are in <a href="%s" target="_blank" rel="noopener noreferrer">Dokan settings</a>.', 'dokan-lite' ),
                     esc_url( admin_url( 'admin.php?page=dokan-dashboard#/settings?page_id=appearance&subpage_id=store' ) )
                 ),
             ]

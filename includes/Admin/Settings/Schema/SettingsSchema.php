@@ -1620,6 +1620,13 @@ class SettingsSchema {
      * @return string Empty when the marketplace has no approved vendor.
      */
     private static function preview_store_url(): string {
+        // Both the link and its visibility ask; cache briefly so one settings load runs the query once.
+        $url = wp_cache_get( 'store_page_preview_url', 'dokan_settings' );
+
+        if ( false !== $url ) {
+            return (string) $url;
+        }
+
         // Prefer a seller: get_vendors() also counts administrators, whose store is rarely set up.
         $vendors = dokan()->vendor->get_vendors(
             [
@@ -1633,8 +1640,46 @@ class SettingsSchema {
         }
 
         $vendor = reset( $vendors );
+        $url    = $vendor ? dokan_get_store_url( $vendor->get_id() ) : '';
 
-        return $vendor ? dokan_get_store_url( $vendor->get_id() ) : '';
+        wp_cache_set( 'store_page_preview_url', $url, 'dokan_settings', MINUTE_IN_SECONDS );
+
+        return $url;
+    }
+
+    /**
+     * Stylesheet of the theme that is really active, also while the Customizer previews another theme.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return string
+     */
+    private static function active_stylesheet(): string {
+        global $wp_customize;
+
+        // A theme preview filters `stylesheet`; the autoloaded option still holds the active theme.
+        if ( $wp_customize instanceof \WP_Customize_Manager && ! $wp_customize->is_theme_active() ) {
+            $alloptions = wp_load_alloptions();
+
+            if ( ! empty( $alloptions['stylesheet'] ) ) {
+                return (string) $alloptions['stylesheet'];
+            }
+        }
+
+        return (string) get_option( 'stylesheet' );
+    }
+
+    /**
+     * A sidebar position the store templates understand: `left`, `right` or `full`.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param mixed $value Stored value.
+     *
+     * @return string Falls back to `left`, the templates' default.
+     */
+    public static function sanitize_store_layout( $value ): string {
+        return in_array( $value, [ 'left', 'right', 'full' ], true ) ? $value : 'left';
     }
 
     /**
@@ -2029,9 +2074,13 @@ class SettingsSchema {
                     ],
                 ],
                 // The Customizer's theme mod, so both screens share one value.
-                'legacy_key' => [
-                    'option' => 'theme_mods_' . get_option( 'stylesheet' ),
+                'legacy_key'         => [
+                    'option' => 'theme_mods_' . self::active_stylesheet(),
                     'field'  => 'store_layout',
+                ],
+                'legacy_transformer' => [
+                    'to_new'    => [ self::class, 'sanitize_store_layout' ],
+                    'to_legacy' => [ self::class, 'sanitize_store_layout' ],
                 ],
             ],
             [
