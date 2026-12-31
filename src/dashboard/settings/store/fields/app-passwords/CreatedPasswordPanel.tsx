@@ -2,8 +2,10 @@ import { useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { DokanButton, DokanTooltip } from '@dokan/components';
 import { Check, Copy, Eye, EyeOff } from 'lucide-react';
-import CopyIcon, { fieldIconClass, useCopy } from './CopyIcon';
-import { basicToken, type CreatedPassword } from './utils';
+import { basicToken } from '@src/utilities/basicToken';
+import { useCopy } from '@src/utilities/useCopy';
+import CopyIcon, { fieldIconClass } from './CopyIcon';
+import { type CreatedPassword } from './utils';
 
 type Props = {
     created: CreatedPassword;

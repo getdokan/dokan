@@ -2,8 +2,8 @@ import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Button, Input, type SettingsElement } from '@wedevs/plugin-ui';
 import { Check, Copy } from 'lucide-react';
-import { useCopy } from '@src/dashboard/settings/store/fields/app-passwords/CopyIcon';
-import { basicToken } from '@src/dashboard/settings/store/fields/app-passwords/utils';
+import { basicToken } from '@src/utilities/basicToken';
+import { useCopy } from '@src/utilities/useCopy';
 
 // `app_password_token` variant: turns a pasted application password into the token an assistant sends, with the Vendor Dashboard's own conversion.
 export default function AppPasswordTokenField( {
