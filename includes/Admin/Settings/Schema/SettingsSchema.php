@@ -2551,6 +2551,20 @@ class SettingsSchema {
             ]
         );
 
+        // The profile screen shows a new password but no token, so the Store Admin pastes it here to copy one.
+        $elements[] = $field(
+            'mcp_token',
+            'app_password_token',
+            [
+                // Printed as text by the field, like a notice title.
+                'title'       => __( 'Token', 'dokan-lite' ),
+                'description' => __( 'Paste your application password to copy its token, for an assistant that signs in with an Authorization: Basic header. The token is made in your browser and is never saved.', 'dokan-lite' ),
+                'placeholder' => __( 'Application password', 'dokan-lite' ),
+                // The browser pairs it with the pasted password; the password itself never comes back here.
+                'username'    => wp_get_current_user()->user_login,
+            ]
+        );
+
         return $elements;
     }
 

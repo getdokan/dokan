@@ -1,35 +1,7 @@
-import { useEffect, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { toast } from '@wedevs/plugin-ui';
 import { DokanTooltip } from '@dokan/components';
 import { Check, Copy } from 'lucide-react';
-import { copyText } from './utils';
-
-// Copies on click and reports it for two seconds; shared by the token button and the in-field icon.
-export const useCopy = ( text: string ) => {
-    const [ copied, setCopied ] = useState( false );
-    const timer = useRef< number >();
-
-    useEffect( () => () => window.clearTimeout( timer.current ), [] );
-
-    const copy = async () => {
-        if ( ! ( await copyText( text ) ) ) {
-            toast.error(
-                __(
-                    'Could not copy. Select the text and copy it.',
-                    'dokan-lite'
-                )
-            );
-            return;
-        }
-
-        setCopied( true );
-        window.clearTimeout( timer.current );
-        timer.current = window.setTimeout( () => setCopied( false ), 2000 );
-    };
-
-    return { copied, copy };
-};
+import { useCopy } from '@src/utilities/useCopy';
 
 // An icon at a field's right end, like the built-in copy and show/hide icons; the reset keeps the theme's button chrome off it.
 export const fieldIconClass =

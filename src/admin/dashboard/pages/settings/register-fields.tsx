@@ -7,6 +7,7 @@ import DokanRepeaterField from './fields/DokanRepeaterField';
 import DokanCombineInput from './fields/commission-fields/DokanCombineInput';
 import DokanCategoryBasedCommission from './fields/commission-fields/DokanCategoryBasedCommission';
 import DokanCommissionInheritanceSwitch from './fields/commission-fields/DokanCommissionInheritanceSwitch';
+import AppPasswordTokenField from './fields/AppPasswordTokenField';
 
 /**
  * Registers Dokan-specific field renderers with plugin-ui's filter system.
@@ -102,6 +103,15 @@ export function registerSettingsFields(): void {
             ) : (
                 defaultComponent
             )
+    );
+
+    // MCP Server: a pasted application password becomes the token an assistant sends.
+    addFilter(
+        'dokan_settings_app_password_token_field',
+        'dokan-lite/app-password-token',
+        ( _defaultComponent: React.ReactNode, element: SettingsElement ) => (
+            <AppPasswordTokenField element={ element } />
+        )
     );
 
     // Add additional Dokan-unique field renderers here. The pattern is:

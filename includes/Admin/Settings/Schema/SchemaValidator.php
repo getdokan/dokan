@@ -190,6 +190,7 @@ class SchemaValidator {
         'delivery_days',
         'google_auth',
         'verification_methods',
+        'app_password_token',
     ];
 
     /**
