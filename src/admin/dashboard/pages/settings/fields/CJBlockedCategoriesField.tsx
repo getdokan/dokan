@@ -7,6 +7,7 @@ import {
     useSettings,
     type SettingsElement,
 } from '@wedevs/plugin-ui';
+import { CJ_CONNECTION_EVENT } from './CJConnectionField';
 
 type Category = { id: string; name: string; parent: string };
 type Blocked = { id: string; name: string; mode: 'imports' | 'existing' };
@@ -34,20 +35,30 @@ export default function CJBlockedCategoriesField( {
     const save = ( next: Blocked[] ) =>
         updateValue( element.dependency_key ?? element.id, next );
 
+    // Load on mount and again when the CJ account connects or disconnects.
     useEffect( () => {
-        apiFetch< Category[] >( {
-            path: 'dokan/v1/admin/cj-dropshipping/categories',
-        } )
-            .then( setCategories )
-            .catch( ( e ) =>
-                setError(
-                    e?.message ||
-                        __(
-                            "CJ's categories couldn't be loaded.",
-                            'dokan-lite'
-                        )
-                )
-            );
+        const load = () => {
+            setError( '' );
+            apiFetch< Category[] >( {
+                path: 'dokan/v1/admin/cj-dropshipping/categories',
+            } )
+                .then( setCategories )
+                .catch( ( e ) => {
+                    setCategories( null );
+                    setError(
+                        e?.message ||
+                            __(
+                                "CJ's categories couldn't be loaded.",
+                                'dokan-lite'
+                            )
+                    );
+                } );
+        };
+
+        load();
+        window.addEventListener( CJ_CONNECTION_EVENT, load );
+
+        return () => window.removeEventListener( CJ_CONNECTION_EVENT, load );
     }, [] );
 
     const matches = useMemo( () => {

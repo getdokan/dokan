@@ -112,6 +112,12 @@ class Fulfilment {
         }
 
         $previous = $groups[ $warehouse ]['ref'] ?? [];
+        $cleared  = '' === $cj_order_no && '' === $tracking_no;
+
+        // A tracking number belongs to a CJ order; empty boxes only clear numbers saved before.
+        if ( '' === $cj_order_no && ( ! $cleared || ( empty( $previous['cj_order_no'] ) && empty( $previous['tracking_no'] ) ) ) ) {
+            return new WP_Error( 'dokan_cj_order_no_missing', __( 'Enter the CJ order number first.', 'dokan-lite' ), [ 'status' => 400 ] );
+        }
 
         $this->refs->save(
             $order->get_id(),
@@ -145,6 +151,7 @@ class Fulfilment {
 
         return [
             'duplicates' => $cj_order_no ? $this->refs->orders_with_number( $vendor_id, $cj_order_no, $order->get_id() ) : [],
+            'cleared'    => $cleared,
         ];
     }
 

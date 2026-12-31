@@ -152,12 +152,29 @@ const ImportForm = ( { product, status }: Props ) => {
     }
 
     if ( ! importable.length ) {
+        let reason = __(
+            'CJ has no stock of this product right now. Check again later.',
+            'dokan-lite'
+        );
+
+        if ( inStore.length === product.variants.length ) {
+            reason = __(
+                'You already sell every variant of this product.',
+                'dokan-lite'
+            );
+        } else if ( inStore.length ) {
+            reason = __(
+                'Nothing left to import: you already sell every variant CJ has in stock.',
+                'dokan-lite'
+            );
+        }
+
         return (
-            <p className="text-sm text-gray-600">
-                { __(
-                    'Nothing left to import: you already sell every variant in stock.',
-                    'dokan-lite'
-                ) }
+            <p
+                className="text-sm text-gray-600"
+                data-testid="cj-nothing-to-import"
+            >
+                { reason }
             </p>
         );
     }

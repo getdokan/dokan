@@ -394,6 +394,7 @@ class ApiClientTest extends DokanTestCase {
     public function test_notices_follow_connection_state() {
         update_option( Settings::OPTION, [ 'enabled' => 'on' ] );
         wp_set_current_user( $this->admin_id );
+        $zone = $this->add_shipping_zone();
         $monitor = new Monitor();
 
         $this->assertSame( [], $monitor->add_notices( [] ) );
@@ -409,6 +410,39 @@ class ApiClientTest extends DokanTestCase {
 
         wp_set_current_user( $this->seller_id1 );
         $this->assertSame( [], $monitor->add_notices( [] ) );
+        $zone->delete();
+    }
+
+    public function test_admin_is_told_to_set_up_shipping_when_woocommerce_has_no_method() {
+        update_option( Settings::OPTION, [ 'enabled' => 'on' ] );
+        update_option( Status::OPTION, [ 'state' => Status::CONNECTED, 'active_since' => time() ] );
+        wp_set_current_user( $this->admin_id );
+        $monitor = new Monitor();
+
+        update_option( 'woocommerce_ship_to_countries', 'disabled' );
+        $titles = array_column( $monitor->add_notices( [] ), 'title' );
+        $this->assertContains( 'Set up shipping to sell CJ products', $titles );
+
+        update_option( 'woocommerce_ship_to_countries', '' );
+        $zone   = $this->add_shipping_zone();
+        $titles = array_column( $monitor->add_notices( [] ), 'title' );
+        $this->assertNotContains( 'Set up shipping to sell CJ products', $titles );
+        $zone->delete();
+    }
+
+    /**
+     * A zone with one flat rate, so WooCommerce has a shipping method.
+     *
+     * @return \WC_Shipping_Zone
+     */
+    protected function add_shipping_zone(): \WC_Shipping_Zone {
+        $zone = new \WC_Shipping_Zone();
+        $zone->set_zone_name( 'Everywhere' );
+        $zone->save();
+        $zone->add_shipping_method( 'flat_rate' );
+        \WC_Cache_Helper::get_transient_version( 'shipping', true );
+
+        return $zone;
     }
 
     public function test_disconnect_forgets_credentials() {

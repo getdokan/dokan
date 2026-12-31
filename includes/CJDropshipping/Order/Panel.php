@@ -175,6 +175,7 @@ class Panel implements Hookable {
             'nonce'     => wp_create_nonce( 'wp_rest' ),
             'copied'    => __( 'Copied', 'dokan-lite' ),
             'saved'     => __( 'Saved.', 'dokan-lite' ),
+            'cleared'   => __( 'Cleared.', 'dokan-lite' ),
             /* translators: %s: other order numbers */
             'duplicate' => __( 'Saved, but this CJ order number is also on order %s. Check you didn\'t paste the wrong one.', 'dokan-lite' ),
             'failed'    => __( 'Could not save. Try again.', 'dokan-lite' ),
@@ -201,7 +202,7 @@ class Panel implements Hookable {
                     t.disabled = true;
                     post( '', { warehouse: group.getAttribute( 'data-warehouse' ), cj_order_no: group.querySelector( '.dokan-cj-order-no' ).value, tracking_no: group.querySelector( '.dokan-cj-tracking-no' ).value } )
                         .then( function ( d ) {
-                            msg.textContent = d.duplicates && d.duplicates.length ? cfg.duplicate.replace( '%s', '#' + d.duplicates.join( ', #' ) ) : cfg.saved;
+                            msg.textContent = d.cleared ? cfg.cleared : ( d.duplicates && d.duplicates.length ? cfg.duplicate.replace( '%s', '#' + d.duplicates.join( ', #' ) ) : cfg.saved );
                             var deliver = panel.querySelector( '.dokan-cj-delivered' ); if ( deliver ) { deliver.disabled = ! d.fully_ordered; }
                         } )
                         .catch( function ( err ) { msg.textContent = ( err && err.message ) || cfg.failed; } )
