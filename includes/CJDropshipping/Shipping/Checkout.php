@@ -650,29 +650,67 @@ class Checkout implements Hookable {
     }
 
     /**
-     * Whether WooCommerce skips shipping for a cart with CJ items, e.g. no shipping method set up.
+     * Whether a CJ item in the cart gets no shipping, e.g. no shipping method set up.
      *
      * @since DOKAN_SINCE
      *
      * @return bool
      */
     public static function shipping_skipped(): bool {
-        return self::cart_has_cj_items() && ! WC()->cart->needs_shipping();
+        return ! empty( self::unshipped_cj_items() );
     }
 
     /**
-     * Message naming the CJ items that can't ship while shipping is skipped.
+     * CJ cart items left out of shipping, so CJ never prices or checks them.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return array Cart items.
+     */
+    protected static function unshipped_cj_items(): array {
+        if ( ! function_exists( 'WC' ) || ! WC()->cart ) {
+            return [];
+        }
+
+        $links = new LinkRepository();
+        $cj    = array_filter( WC()->cart->get_cart(), static fn( $item ) => self::is_cj_item( (array) $item, $links ) );
+
+        // WooCommerce skips shipping for the whole cart, e.g. no shipping method.
+        if ( ! $cj || ! WC()->cart->needs_shipping() ) {
+            return $cj;
+        }
+
+        // Packages not worked out yet: nothing to compare against.
+        $packages = WC()->shipping()->get_packages();
+
+        if ( ! $packages ) {
+            return [];
+        }
+
+        // An item can still be left out of every package, e.g. Pro's "This product does not need shipping".
+        $packed = [];
+
+        foreach ( $packages as $package ) {
+            foreach ( array_keys( (array) ( $package['contents'] ?? [] ) ) as $key ) {
+                $packed[ (string) $key ] = true;
+            }
+        }
+
+        return array_filter( $cj, static fn( $key ) => ! isset( $packed[ (string) $key ] ), ARRAY_FILTER_USE_KEY );
+    }
+
+    /**
+     * Message naming the CJ items that get no shipping.
      *
      * @since DOKAN_SINCE
      *
      * @return string
      */
     public static function shipping_skipped_message(): string {
-        $links = new LinkRepository();
         $names = [];
 
-        foreach ( WC()->cart->get_cart() as $item ) {
-            if ( self::is_cj_item( $item, $links ) && $item['data'] instanceof \WC_Product ) {
+        foreach ( self::unshipped_cj_items() as $item ) {
+            if ( $item['data'] instanceof \WC_Product ) {
                 $names[] = $item['data']->get_name();
             }
         }

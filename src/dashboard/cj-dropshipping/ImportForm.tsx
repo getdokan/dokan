@@ -157,7 +157,7 @@ const ImportForm = ( { product, status }: Props ) => {
             'dokan-lite'
         );
 
-        if ( inStore.length === product.variants.length ) {
+        if ( inStore.length && inStore.length === product.variants.length ) {
             reason = __(
                 'You already sell every variant of this product.',
                 'dokan-lite'

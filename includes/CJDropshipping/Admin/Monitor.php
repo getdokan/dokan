@@ -191,7 +191,7 @@ class Monitor implements Hookable {
         }
 
         // WooCommerce skips shipping without a method, and checkout then refuses CJ items.
-        if ( function_exists( 'wc_shipping_enabled' ) && ( ! wc_shipping_enabled() || 0 === wc_get_shipping_method_count( true ) ) ) {
+        if ( Status::DISCONNECTED !== $state && function_exists( 'wc_shipping_enabled' ) && ( ! wc_shipping_enabled() || 0 === wc_get_shipping_method_count( true ) ) ) {
             $notices[] = [
                 'type'        => 'alert',
                 'scope'       => 'global',

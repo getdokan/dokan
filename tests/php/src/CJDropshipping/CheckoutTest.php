@@ -778,6 +778,42 @@ class CheckoutTest extends DokanTestCase {
         WC()->cart->empty_cart();
     }
 
+    public function test_cj_item_left_out_of_every_package_cannot_be_ordered() {
+        $cj    = $this->factory()->product->create_and_get( [ 'regular_price' => 9, 'name' => 'Walnut Case' ] );
+        $plain = $this->factory()->product->create_and_get( [ 'regular_price' => 5, 'name' => 'Mug' ] );
+        ( new LinkRepository() )->link( $cj->get_id(), $cj->get_id(), $this->seller_id1, 'VA', 'P1' );
+        $line = static fn( $product ) => [
+            'product_id'   => $product->get_id(),
+            'variation_id' => 0,
+            'quantity'     => 1,
+            'data'         => $product,
+        ];
+
+        // Shipping is set up, so the cart needs shipping.
+        $zone = new \WC_Shipping_Zone();
+        $zone->set_zone_name( 'Everywhere' );
+        $zone->save();
+        $zone->add_shipping_method( 'flat_rate' );
+        \WC_Cache_Helper::get_transient_version( 'shipping', true );
+
+        WC()->cart->set_cart_contents( [ 'p' => $line( $plain ), 'c' => $line( $cj ) ] );
+        $this->assertTrue( WC()->cart->needs_shipping() );
+
+        // Like Pro's "This product does not need shipping": only the mug is packed.
+        WC()->shipping()->packages = [ [ 'contents' => [ 'p' => $line( $plain ) ] ] ];
+        $this->assertTrue( Checkout::shipping_skipped() );
+        $this->assertSame( "Walnut Case can't be shipped right now. Remove this item to continue.", Checkout::shipping_skipped_message(), 'Names only the left-out CJ item' );
+
+        WC()->shipping()->packages[] = [ Checkout::PACKAGE_KEY => true, 'contents' => [ 'c' => $line( $cj ) ] ];
+        $this->assertFalse( Checkout::shipping_skipped(), 'Packed CJ items are fine' );
+
+        WC()->shipping()->packages = [];
+        $this->assertFalse( Checkout::shipping_skipped(), 'No packages worked out yet: no guess' );
+
+        WC()->cart->empty_cart();
+        $zone->delete();
+    }
+
     public function test_tax_id_label_never_says_optional() {
         $checkout = new Checkout();
         $html     = '<label for="x">Tax ID (needed for customs in some countries)&nbsp;<span class="optional">(optional)</span></label>';

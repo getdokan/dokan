@@ -423,6 +423,11 @@ class ApiClientTest extends DokanTestCase {
         $titles = array_column( $monitor->add_notices( [] ), 'title' );
         $this->assertContains( 'Set up shipping to sell CJ products', $titles );
 
+        Status::mark_disconnected();
+        $titles = array_column( $monitor->add_notices( [] ), 'title' );
+        $this->assertNotContains( 'Set up shipping to sell CJ products', $titles, 'Not before a CJ account is connected' );
+
+        Status::mark_connected();
         update_option( 'woocommerce_ship_to_countries', '' );
         $zone   = $this->add_shipping_zone();
         $titles = array_column( $monitor->add_notices( [] ), 'title' );
