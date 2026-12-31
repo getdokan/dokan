@@ -2,6 +2,11 @@
 
 namespace WeDevs\Dokan;
 
+use WeDevs\Dokan\Admin\Settings\Migration\BridgeBootstrap;
+use WeDevs\Dokan\Admin\Settings\Migration\LegacyMirror;
+use WeDevs\Dokan\Admin\Settings\Migration\LegacySettingsBridge;
+use WeDevs\Dokan\Admin\Settings\Repository\SettingsRepository;
+use WeDevs\Dokan\Admin\Settings\Schema\SettingsSchema;
 use WP_Customize_Control;
 use WP_Customize_Manager;
 
@@ -24,6 +29,46 @@ class Customizer {
         add_action( 'customize_register', [ $this, 'add_sections' ] );
         add_action( 'customize_controls_enqueue_scripts', [ $this, 'enqueue_control_scripts' ] );
         add_action( 'customize_preview_init', [ $this, 'enqueue_preview_scripts' ] );
+        add_action( 'switch_theme', [ $this, 'adopt_store_layout_of_new_theme' ] );
+    }
+
+    /**
+     * Adopt the new theme's own saved sidebar position into Dokan settings on a theme switch.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @return void
+     */
+    public function adopt_store_layout_of_new_theme() {
+        // The settings snapshot belongs to the original blog; that site reconciles on its next admin load.
+        if ( is_multisite() && ms_is_switched() ) {
+            return;
+        }
+
+        // Point the settings bridge at the new theme now: the Customizer's "Activate & Publish" saves its theme mods later in this request.
+        $container = dokan_get_container();
+        $container->get( LegacySettingsBridge::class )->flush_cache();
+        $container->get( BridgeBootstrap::class )->register_overlay_filters();
+        $container->get( LegacyMirror::class )->register_write_listeners();
+
+        $mods = BridgeBootstrap::without_overlay(
+            static function () {
+                return get_option( 'theme_mods_' . get_option( 'stylesheet' ) );
+            }
+        );
+
+        $layout = is_array( $mods ) ? ( $mods['store_layout'] ?? null ) : null;
+
+        // A theme with no saved position keeps the shared value.
+        if ( ! in_array( $layout, SettingsSchema::STORE_LAYOUTS, true ) ) {
+            return;
+        }
+
+        $settings = $container->get( SettingsRepository::class );
+
+        if ( $layout !== $settings->get( 'store_sidebar_position' ) ) {
+            $settings->update( [ 'store_sidebar_position' => $layout ] );
+        }
     }
 
     /**
@@ -69,9 +114,14 @@ class Customizer {
         $wp_customize->add_section(
             'dokan_store',
             [
-                'title'    => __( 'Store Page', 'dokan-lite' ),
-                'priority' => 10,
-                'panel'    => 'dokan',
+                'title'       => __( 'Store Page', 'dokan-lite' ),
+                'priority'    => 10,
+                'panel'       => 'dokan',
+                'description' => sprintf(
+                    /* translators: %s: Dokan Appearance > Store settings URL */
+                    __( 'More store page options are in <a href="%s" target="_blank" rel="noopener noreferrer">Dokan settings</a>.', 'dokan-lite' ),
+                    esc_url( admin_url( 'admin.php?page=dokan-dashboard#/settings?page_id=appearance&subpage_id=store' ) )
+                ),
             ]
         );
 
