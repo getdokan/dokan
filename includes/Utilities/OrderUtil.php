@@ -2,6 +2,7 @@
 namespace WeDevs\Dokan\Utilities;
 
 use Automattic\WooCommerce\Utilities\OrderUtil as WCOrderUtil;
+use WC_Abstract_Order;
 use WC_Order;
 use WC_Order_Refund;
 use WP_Post;
@@ -111,6 +112,12 @@ class OrderUtil {
      */
     public static function is_order( $order_id, $types = [] ): bool {
         $types = empty( $types ) ? wc_get_order_types() : $types;
+
+        // A loaded order knows its own type. The orders list asks this for every column of every row.
+        if ( $order_id instanceof WC_Abstract_Order ) {
+            return $order_id->get_id() && in_array( $order_id->get_type(), $types, true );
+        }
+
         if ( self::is_hpos_enabled() ) {
             return ! self::is_non_order_post( $order_id ) && WCOrderUtil::is_order( $order_id, $types );
         }

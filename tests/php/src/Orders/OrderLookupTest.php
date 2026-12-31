@@ -2,6 +2,7 @@
 
 namespace WeDevs\Dokan\Test\Orders;
 
+use WC_Order;
 use WC_Product_Simple;
 use WeDevs\Dokan\Order\Admin\Permissions;
 use WeDevs\Dokan\Test\DokanTestCase;
@@ -112,6 +113,24 @@ class OrderLookupTest extends DokanTestCase {
         $this->assertTrue( OrderUtil::is_order( $order_id ) );
         $this->assertTrue( OrderUtil::is_order( wc_get_order( $order_id ) ) );
         $this->assertFalse( OrderUtil::is_order( $order_id, [ 'shop_order_refund' ] ) );
+    }
+
+    /**
+     * The orders list hands the loaded order to every column of every row.
+     */
+    public function test_order_object_is_checked_without_querying_orders() {
+        $order = wc_get_order( $this->create_single_vendor_order( $this->seller_id1 ) );
+
+        $this->order_queries = 0;
+
+        $this->assertTrue( OrderUtil::is_order( $order ) );
+        $this->assertTrue( OrderUtil::is_order( $order, [ 'shop_order' ] ) );
+        $this->assertFalse( OrderUtil::is_order( $order, [ 'shop_order_refund' ] ) );
+        $this->assertSame( 0, $this->order_queries );
+    }
+
+    public function test_unsaved_order_object_is_not_an_order() {
+        $this->assertFalse( OrderUtil::is_order( new WC_Order() ) );
     }
 
     /**
