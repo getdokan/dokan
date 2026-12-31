@@ -1490,7 +1490,6 @@ class StoreController extends WP_REST_Controller {
             'show_email'                => [
                 'description' => esc_html__( 'Show email in store.', 'dokan-lite' ),
                 'type'        => 'boolean',
-                'default'     => false,
             ],
             'gravatar_id'               => [
                 'description' => esc_html__( 'Gravatar ID.', 'dokan-lite' ),

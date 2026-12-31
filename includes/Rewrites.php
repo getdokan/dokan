@@ -263,10 +263,19 @@ class Rewrites {
             $store_name = get_query_var( $this->custom_store_url );
 
             if ( ! empty( $store_name ) ) {
+                // store_template() runs first and has already answered 404 for anyone without a store.
+                if ( is_404() ) {
+                    return $template;
+                }
+
                 $seller = get_user_by( 'slug', $store_name );
 
-                //redirect to 404 if no seller found
-                if ( ! $seller ) {
+                // Terms switched off by the vendor, or for the marketplace: the store exists, so this 404 is set here.
+                if ( '' === dokan_get_toc_url( $seller->ID ) ) {
+                    global $wp_query;
+                    $wp_query->set_404();
+                    status_header( 404 );
+
                     return get_404_template();
                 }
 
