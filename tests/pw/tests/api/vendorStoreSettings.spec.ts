@@ -320,12 +320,21 @@ test.describe('vendor store settings api - migration integrity', () => {
             expect(stored.seller_vacation_schedules).toEqual([expect.objectContaining(past)]);
         });
 
-        test('vendor discount settings (legacy-only section) survive a React save', { tag: ['@pro', '@vendor'] }, async () => {
-            const discount = { show_min_order_discount: 'yes', setting_minimum_order_amount: '100', setting_order_percentage: '10' };
+        test('vendor discount settings saved on the legacy page survive a React save', { tag: ['@pro', '@vendor'] }, async () => {
+            // The legacy form stores both amounts with the price decimals.
+            const discount = { show_min_order_discount: 'yes', setting_minimum_order_amount: '100.00', setting_order_percentage: '10.00' };
             await seedMeta(discount);
             const [response] = await api.put(endpoint, { data: { values: valuesOf(await getSchema()) }, headers: payloads.vendorAuth });
             expect(response.ok()).toBeTruthy();
             expect(await dbUtils.getUserMeta(VENDOR_ID as string, PROFILE_META)).toEqual(expect.objectContaining(discount));
+        });
+
+        test('vendor discount settings are saved from the React page', { tag: ['@pro', '@vendor'] }, async () => {
+            const values = { show_min_order_discount: 'yes', setting_minimum_order_amount: 150, setting_order_percentage: 5 };
+            const [response] = await api.put(endpoint, { data: { values }, headers: payloads.vendorAuth });
+            expect(response.ok()).toBeTruthy();
+            const saved = { show_min_order_discount: 'yes', setting_minimum_order_amount: '150.00', setting_order_percentage: '5.00' };
+            expect(await dbUtils.getUserMeta(VENDOR_ID as string, PROFILE_META)).toEqual(expect.objectContaining(saved));
         });
 
         test('vendor staff access follows the store settings capability', { tag: ['@pro', '@vendor'] }, async () => {
