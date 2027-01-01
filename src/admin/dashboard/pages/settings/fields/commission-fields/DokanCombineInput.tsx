@@ -53,7 +53,8 @@ export default function DokanCombineInput( { element }: Props ) {
             title={ element.title }
             description={ element.description }
             hookKey={ element.id }
-            // plugin-ui can't validate the object value, so flag an empty commission here.
+            keepOutOfRange
+            // plugin-ui can't validate the object value, so flag an empty or out-of-range commission here.
             validationError={
                 fixedCommissionError( values, element.title ) ||
                 element.validationError

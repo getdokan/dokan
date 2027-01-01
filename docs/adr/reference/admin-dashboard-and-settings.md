@@ -465,7 +465,7 @@ Internal: container (shared repository instances are required so snapshots do no
 
 1. **Legacy PHP setup wizard** (`Admin\SetupWizard`): the `dokan-setup` page. In the admin context it now renders only an HTML shell and enqueues the React onboarding app.
 2. **React onboarding app** (`dokan-admin-onboard` bundle) backed by `dokan/v1/admin/onboarding`.
-3. **Admin setup guide** (`AdminSetupGuide` + steps) shown inside the React admin dashboard, backed by `dokan/v1/admin/setup-guide`. Steps write directly to the canonical store.
+3. **Admin setup guide** (`AdminSetupGuide` + steps) shown inside the React admin dashboard, backed by `dokan/v1/admin/setup-guide`. Steps write directly to the canonical store, after the settings route's own sanitizing and validation (`AdminSettingsController::prepare_values()`).
 
 `SetupWizardNoWC` handles the no-WooCommerce case; `SetupWizardWCAdmin` is reached only through `SetupWizardNoWC` when `WC_VERSION < 4.6.0` (guarded by the "temporary fix" condition in `SetupWizard::__construct`), so it is inert on WooCommerce 11.2.1.
 
@@ -474,7 +474,7 @@ Internal: container (shared repository instances are required so snapshots do no
 | Entry point | Location |
 |---|---|
 | Activation redirect transient `_dokan_setup_page_redirect` | Set in `lite:includes/Install/Installer.php::do_install()`; consumed by `Core::redirect_after_activate()` (`lite:includes/Core.php::redirect_after_activate()`) and `WeDevs_Dokan::woocommerce_not_loaded()` |
-| `dokan_redirect_to_admin_setup_wizard()` | `lite:includes/functions.php::dokan_redirect_to_admin_setup_wizard()`; redirects to `admin_url( 'index.php' )` with `page=dokan-setup` |
+| `dokan_redirect_to_admin_setup_wizard()` | `lite:includes/functions.php::dokan_redirect_to_admin_setup_wizard()`; redirects to `admin_url( 'admin.php' )` with `page=dokan-setup`; skips AJAX requests and users without `manage_options`, which leaves the redirect for the administrator who activated the plugin |
 | `SetupWizard::__construct()` | `lite:includes/Admin/SetupWizard.php::__construct()` |
 | `SetupWizard::setup_wizard()` | `lite:includes/Admin/SetupWizard.php::setup_wizard()` (`admin_init` priority 99) |
 | `SetupWizardNoWC` | `lite:dokan-class.php::woocommerce_not_loaded()` (instantiated when WooCommerce is not loaded, admin only) |
@@ -509,7 +509,7 @@ sequenceDiagram
     participant SR as "SettingsRepository"
 
     WP->>Core: "transient _dokan_setup_page_redirect (30s)"
-    Core->>SW: "redirect to index.php?page=dokan-setup"
+    Core->>SW: "redirect to admin.php?page=dokan-setup"
     SW->>SW: "manage_woocommerce check, set_steps, enqueue dokan-admin-onboard-app"
     SW->>App: "HTML shell (header + footer), exit"
     App->>OC: "POST dokan/v1/admin/onboarding"
@@ -1192,6 +1192,6 @@ Permissions: inherited from callers. WooCommerce touchpoints: `WC_Data`, `SqlQue
 - `Emails\Manager::register_email_actions()` registers `dokan_after_withdraw_request`, while `VendorWithdrawRequest` hooks `dokan_withdraw_created`, which is not in that list. Whether the WooCommerce mailer is always instantiated before `dokan_withdraw_created` fires (so the trigger is attached) was not determined from source. Likewise, how deferred transactional emails (`woocommerce_defer_transactional_emails`) interact with Dokan emails that listen on the raw action rather than on `{action}_notification` was not verified. (Deferral is handled for WooCommerce's own customer status emails on synced orders: since 5.3.4 `Order\EmailHooks` checks them at send time through `woocommerce_email_enabled_{id}` and the `_dokan_synced_status` order meta, `lite:includes/Order/EmailHooks.php::__construct()`, `::skip_synced_status_email()`.)
 - The JavaScript consumers of `dokan_admin_localize_script`, `dokanAdminDashboardSettings`, `onboardingData` and the React setup guide were not traced; endpoint usage is inferred from PHP route registration only.
 - The `AdminSetupGuideController` request/response shapes were not read in detail.
-- The legacy wizard redirect targets `index.php?page=dokan-setup` while the hidden page is registered with an empty parent slug; the resulting URL resolution is WordPress behaviour and was not traced further.
+- The setup wizard page is registered with an empty parent slug, so it is reached through `admin.php?page=dokan-setup`; `index.php?page=dokan-setup` is refused for a shop manager.
 
 _Verified against Lite @863e6f9c5 / WooCommerce 11.2.1 — 2026-11-19._

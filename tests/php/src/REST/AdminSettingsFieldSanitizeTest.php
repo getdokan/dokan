@@ -58,6 +58,16 @@ class AdminSettingsFieldSanitizeTest extends DokanTestCase {
         $this->assertSame( 12, ( new SettingsRepository() )->get( 'store_products_per_page' ) );
     }
 
+    public function test_withdraw_limit_rejects_a_negative_value(): void {
+        ( new SettingsRepository() )->update( [ 'minimum_withdraw_limit' => 50 ] );
+
+        $response = $this->save( 'transaction', [ 'minimum_withdraw_limit' => -5 ] );
+
+        $this->assertSame( 400, $response->get_status() );
+        $this->assertSame( [ "Minimum Withdraw Limit can't be negative value." ], $response->get_data()['data']['errors']['minimum_withdraw_limit'] );
+        $this->assertSame( 50, ( new SettingsRepository() )->get( 'minimum_withdraw_limit' ) );
+    }
+
     public function test_text_field_accepts_a_value_that_looks_like_a_huge_number(): void {
         $response = $this->save( 'marketplace', [ 'vendor_store_url_slug' => '1e400' ] );
 

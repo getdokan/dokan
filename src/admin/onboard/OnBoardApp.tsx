@@ -29,6 +29,8 @@ const OnboardingApp = () => {
     const [ initialData, setInitialData ] = useState( null );
     const [ isLoading, setIsLoading ] = useState( false );
     const [ apiError, setApiError ] = useState( '' );
+    const [ submitFailed, setSubmitFailed ] = useState( false );
+    const [ lastSkipPlugins, setLastSkipPlugins ] = useState( false );
     const [ hasPlugins, setHasPlugins ] = useState( true );
 
     // Form data
@@ -51,6 +53,7 @@ const OnboardingApp = () => {
     const fetchOnboardingData = async () => {
         try {
             setIsLoading( true );
+            setApiError( '' );
             const response = await getOnboardingData();
             setInitialData( response );
 
@@ -84,9 +87,11 @@ const OnboardingApp = () => {
     };
 
     const submitOnboardingData = async ( skipPlugins = false ) => {
+        setLastSkipPlugins( skipPlugins );
         // Show loading screen
         setCurrentStep( insertLoadingAfter( currentStep ) );
         setIsLoading( true );
+        setApiError( '' );
 
         try {
             // Prepare the data for submission
@@ -103,6 +108,7 @@ const OnboardingApp = () => {
             // Go to success
             setCurrentStep( skipToSuccess() );
         } catch ( error ) {
+            setSubmitFailed( true );
             setApiError(
                 __( 'Failed to submit data. Please try again.', 'dokan-lite' )
             );
@@ -195,7 +201,14 @@ const OnboardingApp = () => {
                     <p>{ apiError }</p>
                     <button
                         className="mt-4 bg-blue-500 text-white px-4 py-2 rounded"
-                        onClick={ fetchOnboardingData }
+                        onClick={ () => {
+                            setSubmitFailed( false );
+                            if ( submitFailed ) {
+                                submitOnboardingData( lastSkipPlugins );
+                            } else {
+                                fetchOnboardingData();
+                            }
+                        } }
                     >
                         { __( 'Try Again', 'dokan-lite' ) }
                     </button>

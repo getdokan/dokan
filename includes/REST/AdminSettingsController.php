@@ -180,6 +180,63 @@ class AdminSettingsController extends DokanBaseAdminController {
             );
         }
 
+        $sanitized = $this->prepare_values( $fields, $flat_values );
+        if ( is_wp_error( $sanitized ) ) {
+            return $sanitized;
+        }
+
+        // Legacy listeners (validation, capabilities, crons) still hook the per-section save actions.
+        $legacy_before = $this->legacy_mirror->before_save( $sanitized );
+        if ( is_wp_error( $legacy_before ) ) {
+            return $legacy_before;
+        }
+
+        /**
+         * Fired before saving admin settings.
+         *
+         * @since 5.2.0
+         *
+         * @param string $page_id     The page being saved.
+         * @param array  $sanitized   Sanitized values keyed by field id.
+         * @param string $storage_key The wp_options key.
+         */
+        do_action( 'dokan_rest_before_saving_settings', $page_id, $sanitized, SettingsRepository::OPTION_KEY );
+
+        $this->settings_repo->update( $sanitized );
+        $merged = $this->settings_repo->all();
+
+        $this->legacy_mirror->after_save( $legacy_before );
+
+        /**
+         * Fired after saving admin settings.
+         *
+         * @since 5.2.0
+         *
+         * @param string $page_id     The page that was saved.
+         * @param array  $sanitized   Sanitized values that were saved.
+         * @param string $storage_key The wp_options key.
+         * @param array  $merged      The full merged settings array.
+         */
+        do_action( 'dokan_rest_after_saving_settings', $page_id, $sanitized, SettingsRepository::OPTION_KEY, $merged );
+
+        $this->registry->clear_cache();
+
+        return rest_ensure_response( apply_filters( 'dokan_rest_admin_settings_response', $this->registry->get_schema() ) );
+    }
+
+    /**
+     * Sanitize and validate submitted values against their field definitions.
+     *
+     * Shared with the setup guide, so both routes accept and refuse the same values.
+     *
+     * @since DOKAN_SINCE
+     *
+     * @param array $fields      Field elements the values may belong to.
+     * @param array $flat_values Submitted values keyed by field id or dot-path.
+     *
+     * @return array|WP_Error Sanitized values keyed by field id, or the validation errors.
+     */
+    public function prepare_values( array $fields, array $flat_values ) {
         // Build lookup by field id (each id is globally unique per SchemaValidator).
         $by_id = [];
         foreach ( $fields as $field ) {
@@ -231,43 +288,7 @@ class AdminSettingsController extends DokanBaseAdminController {
             );
         }
 
-        // Legacy listeners (validation, capabilities, crons) still hook the per-section save actions.
-        $legacy_before = $this->legacy_mirror->before_save( $sanitized );
-        if ( is_wp_error( $legacy_before ) ) {
-            return $legacy_before;
-        }
-
-        /**
-         * Fired before saving admin settings.
-         *
-         * @since 5.2.0
-         *
-         * @param string $page_id     The page being saved.
-         * @param array  $sanitized   Sanitized values keyed by field id.
-         * @param string $storage_key The wp_options key.
-         */
-        do_action( 'dokan_rest_before_saving_settings', $page_id, $sanitized, SettingsRepository::OPTION_KEY );
-
-        $this->settings_repo->update( $sanitized );
-        $merged = $this->settings_repo->all();
-
-        $this->legacy_mirror->after_save( $legacy_before );
-
-        /**
-         * Fired after saving admin settings.
-         *
-         * @since 5.2.0
-         *
-         * @param string $page_id     The page that was saved.
-         * @param array  $sanitized   Sanitized values that were saved.
-         * @param string $storage_key The wp_options key.
-         * @param array  $merged      The full merged settings array.
-         */
-        do_action( 'dokan_rest_after_saving_settings', $page_id, $sanitized, SettingsRepository::OPTION_KEY, $merged );
-
-        $this->registry->clear_cache();
-
-        return rest_ensure_response( apply_filters( 'dokan_rest_admin_settings_response', $this->registry->get_schema() ) );
+        return $sanitized;
     }
 
     /**
