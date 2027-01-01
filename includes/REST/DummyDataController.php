@@ -101,8 +101,14 @@ class DummyDataController extends DokanRESTController {
         $total_vendors   = $request->get_param( 'total_vendors' ) ? absint( $request->get_param( 'total_vendors' ) ) : 0;
 
         try {
-            $created_vendor          = dokan()->dummy_data_importer->create_dummy_vendor( $vendor_data );
-            $created_products_result = dokan()->dummy_data_importer->create_dummy_products_for_vendor( $created_vendor->id, $vendor_products );
+            $created_vendor = dokan()->dummy_data_importer->create_dummy_vendor( $vendor_data );
+
+            // Without a vendor the products would have no owner.
+            if ( is_wp_error( $created_vendor ) ) {
+                return $created_vendor;
+            }
+
+            $created_products_result = dokan()->dummy_data_importer->create_dummy_products_for_vendor( $created_vendor->get_id(), $vendor_products );
         } catch ( \Exception $exception ) {
             return new WP_Error( 'dummy-data-import-error', $exception->getMessage() );
         }
